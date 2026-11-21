@@ -4,6 +4,7 @@ import { DB, type Database } from '../db/db.module.js';
 import {
   users,
   users_roles,
+  type NewUser,
   type Role,
   type User,
 } from '../db/schema/index.js';
@@ -27,5 +28,16 @@ export class UsersRepository {
       .where(eq(users_roles.user_id, userId));
 
     return rows.map((row) => row.role);
+  }
+
+  async createWithRoles(data: NewUser, roles: Role[]): Promise<User> {
+    return this.db.transaction(async (tx) => {
+      const [user] = await tx.insert(users).values(data).returning();
+      await tx
+        .insert(users_roles)
+        .values(roles.map((role) => ({ user_id: user.id, role: role })));
+
+      return user;
+    });
   }
 }
