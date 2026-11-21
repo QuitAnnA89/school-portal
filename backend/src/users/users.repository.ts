@@ -1,0 +1,31 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+import { DB, type Database } from '../db/db.module.js';
+import {
+  users,
+  users_roles,
+  type Role,
+  type User,
+} from '../db/schema/index.js';
+
+@Injectable()
+export class UsersRepository {
+  constructor(@Inject(DB) private readonly db: Database) {}
+
+  async findUserByEmail(email: string): Promise<User | undefined> {
+    const rows = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.email, email));
+    return rows.at(0);
+  }
+
+  async findRolesByUserId(userId: string): Promise<Role[]> {
+    const rows = await this.db
+      .select({ role: users_roles.role })
+      .from(users_roles)
+      .where(eq(users_roles.user_id, userId));
+
+    return rows.map((row) => row.role);
+  }
+}

@@ -8,3 +8,4 @@ export const rolesEnum = pgEnum('roles', [
   'deputy',
   'parent',
 ]);
+export type Role = (typeof rolesEnum.enumValues)[number];

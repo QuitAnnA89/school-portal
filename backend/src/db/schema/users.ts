@@ -21,3 +21,4 @@ export const users = pgTable(
     check('users_email_normalized', sql`${t.email} = lower(trim(${t.email}))`),
   ],
 );
+export type User = typeof users.$inferSelect;
