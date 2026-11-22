@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import { DB, type Database } from '../db/db.module.js';
+import { DB, type Database } from '@/infrastructure/db/db.module.js';
 import {
   users,
   users_roles,
   type NewUser,
   type Role,
   type User,
-} from '../db/schema/index.js';
+} from '@/infrastructure/db/schema/index.js';
 
 @Injectable()
 export class UsersRepository {

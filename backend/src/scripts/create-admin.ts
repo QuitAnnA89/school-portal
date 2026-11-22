@@ -1,9 +1,9 @@
+import { AppModule } from '@/app.module.js';
+import { hashPassword } from '@/auth/password.js';
+import { UsersRepository } from '@/features/users/users.repository.js';
 import { NestFactory } from '@nestjs/core';
 import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
-import { AppModule } from '../app.module.js';
-import { hashPassword } from '../auth/password.js';
-import { UsersRepository } from '../users/index.js';
 
 process.loadEnvFile('../.env');
 const app = await NestFactory.createApplicationContext(AppModule, {
