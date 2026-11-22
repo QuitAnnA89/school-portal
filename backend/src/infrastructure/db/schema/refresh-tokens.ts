@@ -15,3 +15,5 @@ export const refresh_tokens = pgTable(
   },
   (t) => [index().on(t.user_id)],
 );
+export type RefreshToken = typeof refresh_tokens.$inferSelect;
+export type NewRefreshToken = typeof refresh_tokens.$inferInsert;
