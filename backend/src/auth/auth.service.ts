@@ -1,3 +1,5 @@
+import { hashPassword, verifyPassword } from '@/common/security/password.js';
+import { generateToken, hashToken } from '@/common/security/token.js';
 import { REFRESH_TTL_MS } from '@/configs/jwt.config.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
 import {
@@ -8,8 +10,6 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AuthRepository } from './auth.repository.js';
 import { type LoginDto } from './dto/login.dto.js';
-import { hashPassword, verifyPassword } from './password.js';
-import { generateToken, hashToken } from './token.js';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -37,19 +37,50 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Неверный email или пароль');
     }
 
-    const roles = await this.usersRepository.findRolesByUserId(user.id);
+    return this.issueTokens(user.id);
+  }
+
+  async refresh(
+    refreshToken: string | undefined,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    if (refreshToken === undefined) {
+      throw new UnauthorizedException('Требуется повторный вход');
+    }
+
+    const tokenHash = hashToken(refreshToken);
+    const userId = await this.authRepository.revokeRefreshToken(tokenHash);
+
+    if (userId === undefined) {
+      const token = await this.authRepository.findRefreshTokenByHash(tokenHash);
+      if (token !== undefined && token.revoked_at !== null) {
+        await this.authRepository.revokeAllUserRefreshTokens(token.user_id);
+      }
+      throw new UnauthorizedException('Требуется повторный вход');
+    }
+
+    const user = await this.usersRepository.findUserById(userId);
+    if (user === undefined || user.deleted_at !== null) {
+      await this.authRepository.revokeAllUserRefreshTokens(userId);
+      throw new UnauthorizedException('Требуется повторный вход');
+    }
+
+    return this.issueTokens(userId);
+  }
+
+  private async issueTokens(
+    userId: string,
+  ): Promise<{ accessToken: string; refreshToken: string }> {
+    const roles = await this.usersRepository.findRolesByUserId(userId);
     const accessToken = await this.jwtService.signAsync({
-      sub: user.id,
+      sub: userId,
       roles,
     });
-
     const refreshToken = generateToken();
     await this.authRepository.createRefreshToken({
-      user_id: user.id,
+      user_id: userId,
       token_hash: hashToken(refreshToken),
       expires_at: new Date(Date.now() + REFRESH_TTL_MS),
     });
-
     return { accessToken, refreshToken };
   }
 }

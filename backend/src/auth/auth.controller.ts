@@ -1,11 +1,8 @@
-import {
-  REFRESH_COOKIE_NAME,
-  refreshCookieOptions,
-} from '@/configs/cookie.config.js';
-import { Body, Controller, HttpCode, Post, Res } from '@nestjs/common';
-import { type Response } from 'express';
+import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { type Request, type Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
+import { getRefreshCookie, setRefreshCookie } from './utils/refresh-cookie.js';
 
 @Controller('auth')
 export class AuthController {
@@ -18,7 +15,20 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ accessToken: string }> {
     const { accessToken, refreshToken } = await this.authService.login(dto);
-    res.cookie(REFRESH_COOKIE_NAME, refreshToken, refreshCookieOptions());
+    setRefreshCookie(res, refreshToken);
+    return { accessToken };
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ accessToken: string }> {
+    const { accessToken, refreshToken } = await this.authService.refresh(
+      getRefreshCookie(req),
+    );
+    setRefreshCookie(res, refreshToken);
     return { accessToken };
   }
 }

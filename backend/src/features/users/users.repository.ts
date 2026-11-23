@@ -1,5 +1,3 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
 import { DB, type Database } from '@/infrastructure/db/db.module.js';
 import {
   users,
@@ -8,6 +6,8 @@ import {
   type Role,
   type User,
 } from '@/infrastructure/db/schema/index.js';
+import { Inject, Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 
 @Injectable()
 export class UsersRepository {
@@ -39,5 +39,10 @@ export class UsersRepository {
 
       return user;
     });
+  }
+
+  async findUserById(id: string): Promise<User | undefined> {
+    const rows = await this.db.select().from(users).where(eq(users.id, id));
+    return rows.at(0);
   }
 }

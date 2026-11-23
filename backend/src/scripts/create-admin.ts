@@ -1,5 +1,5 @@
 import { AppModule } from '@/app.module.js';
-import { hashPassword } from '@/auth/password.js';
+import { hashPassword } from '@/common/security/password.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
 import { NestFactory } from '@nestjs/core';
 import { stdin, stdout } from 'node:process';
