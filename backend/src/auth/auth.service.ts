@@ -83,4 +83,11 @@ export class AuthService implements OnModuleInit {
     });
     return { accessToken, refreshToken };
   }
+
+  async logout(refreshToken: string | undefined): Promise<void> {
+    if (refreshToken === undefined) {
+      return;
+    }
+    await this.authRepository.revokeRefreshToken(hashToken(refreshToken));
+  }
 }

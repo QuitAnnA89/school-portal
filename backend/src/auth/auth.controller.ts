@@ -2,7 +2,11 @@ import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { type Request, type Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
-import { getRefreshCookie, setRefreshCookie } from './utils/refresh-cookie.js';
+import {
+  clearRefreshCookie,
+  getRefreshCookie,
+  setRefreshCookie,
+} from './utils/refresh-cookie.js';
 
 @Controller('auth')
 export class AuthController {
@@ -30,5 +34,14 @@ export class AuthController {
     );
     setRefreshCookie(res, refreshToken);
     return { accessToken };
+  }
+  @Post('logout')
+  @HttpCode(204)
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.authService.logout(getRefreshCookie(req));
+    clearRefreshCookie(res);
   }
 }
