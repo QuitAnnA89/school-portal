@@ -10,6 +10,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AuthRepository } from './auth.repository.js';
 import { type LoginDto } from './dto/login.dto.js';
+import { ReloginRequiredException } from './exceptions/relogin-required.exception.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 @Injectable()
@@ -45,7 +46,7 @@ export class AuthService implements OnModuleInit {
     refreshToken: string | undefined,
   ): Promise<{ accessToken: string; refreshToken: string }> {
     if (refreshToken === undefined) {
-      throw new UnauthorizedException('Требуется повторный вход');
+      throw new ReloginRequiredException();
     }
 
     const tokenHash = hashToken(refreshToken);
@@ -56,13 +57,13 @@ export class AuthService implements OnModuleInit {
       if (token !== undefined && token.revoked_at !== null) {
         await this.authRepository.revokeAllUserRefreshTokens(token.user_id);
       }
-      throw new UnauthorizedException('Требуется повторный вход');
+      throw new ReloginRequiredException();
     }
 
     const user = await this.usersRepository.findUserById(userId);
     if (user === undefined || user.deleted_at !== null) {
       await this.authRepository.revokeAllUserRefreshTokens(userId);
-      throw new UnauthorizedException('Требуется повторный вход');
+      throw new ReloginRequiredException();
     }
 
     return this.issueTokens(userId);

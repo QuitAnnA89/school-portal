@@ -2,12 +2,12 @@ import {
   type CanActivate,
   type ExecutionContext,
   Injectable,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { type Request } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { AuthRequiredException } from '../exceptions/auth-required.exception.js';
 import { type JwtPayload } from '../interfaces/jwt-payload.js';
 
 const BEARER_PREFIX = 'Bearer ';
@@ -31,14 +31,14 @@ export class JwtAuthGuard implements CanActivate {
 
     const header = request.headers.authorization;
     if (header === undefined || !header.startsWith(BEARER_PREFIX)) {
-      throw new UnauthorizedException('Требуется авторизация');
+      throw new AuthRequiredException();
     }
     const token = header.slice(BEARER_PREFIX.length);
 
     try {
       request.user = await this.jwtService.verifyAsync<JwtPayload>(token);
     } catch {
-      throw new UnauthorizedException('Требуется авторизация');
+      throw new AuthRequiredException();
     }
 
     return true;
