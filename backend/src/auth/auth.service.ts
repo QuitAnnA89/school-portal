@@ -10,6 +10,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AuthRepository } from './auth.repository.js';
 import { type LoginDto } from './dto/login.dto.js';
+import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -71,10 +72,8 @@ export class AuthService implements OnModuleInit {
     userId: string,
   ): Promise<{ accessToken: string; refreshToken: string }> {
     const roles = await this.usersRepository.findRolesByUserId(userId);
-    const accessToken = await this.jwtService.signAsync({
-      sub: userId,
-      roles,
-    });
+    const payload: JwtPayload = { sub: userId, roles };
+    const accessToken = await this.jwtService.signAsync(payload);
     const refreshToken = generateToken();
     await this.authRepository.createRefreshToken({
       user_id: userId,

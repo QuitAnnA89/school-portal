@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { type Request, type Response } from 'express';
 import { AuthService } from './auth.service.js';
+import { Public } from './decorators/public.decorator.js';
 import { LoginDto } from './dto/login.dto.js';
 import {
   clearRefreshCookie,
@@ -12,6 +13,7 @@ import {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Public()
   @Post('login')
   @HttpCode(200)
   async login(
@@ -23,6 +25,7 @@ export class AuthController {
     return { accessToken };
   }
 
+  @Public()
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -35,6 +38,8 @@ export class AuthController {
     setRefreshCookie(res, refreshToken);
     return { accessToken };
   }
+
+  @Public()
   @Post('logout')
   @HttpCode(204)
   async logout(
