@@ -5,7 +5,7 @@ import {
   type RefreshToken,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 
 @Injectable()
 export class AuthRepository {
@@ -50,5 +50,11 @@ export class AuthRepository {
           isNull(refresh_tokens.revoked_at),
         ),
       );
+  }
+  async deleteExpiredRefreshTokens(): Promise<number> {
+    const result = await this.db
+      .delete(refresh_tokens)
+      .where(lt(refresh_tokens.expires_at, sql`now()`));
+    return result.rowCount ?? 0;
   }
 }

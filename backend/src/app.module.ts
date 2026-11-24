@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './features/users/users.module.js';
 import { DbModule } from './infrastructure/db/db.module.js';
 
 @Module({
-  imports: [DbModule, UsersModule, AuthModule],
+  imports: [ScheduleModule.forRoot(), DbModule, UsersModule, AuthModule],
 })
 export class AppModule {}

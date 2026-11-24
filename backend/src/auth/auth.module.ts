@@ -8,10 +8,12 @@ import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
+import { RefreshTokensCleanupService } from './refresh-tokens-cleanup.service.js';
 
 @Module({
   imports: [UsersModule, JwtModule.registerAsync({ useFactory: jwtConfig })],
   providers: [
+    RefreshTokensCleanupService,
     AuthService,
     AuthRepository,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
