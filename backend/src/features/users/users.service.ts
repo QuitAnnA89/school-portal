@@ -1,0 +1,26 @@
+import { ReloginRequiredException } from '@/auth/exceptions/relogin-required.exception.js';
+import { Injectable } from '@nestjs/common';
+import { type ResponseUser } from './interfaces/user-response.dto.js';
+import { UsersRepository } from './users.repository.js';
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly usersRepository: UsersRepository) {}
+
+  async getMe(userId: string): Promise<ResponseUser> {
+    const user = await this.usersRepository.findUserById(userId);
+
+    if (user === undefined || user.deleted_at !== null) {
+      throw new ReloginRequiredException();
+    }
+    const roles = await this.usersRepository.findRolesByUserId(userId);
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      middleName: user.middle_name,
+      lastName: user.last_name,
+      roles,
+    };
+  }
+}
