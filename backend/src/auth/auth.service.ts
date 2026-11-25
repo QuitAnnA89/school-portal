@@ -76,6 +76,7 @@ export class AuthService implements OnModuleInit {
     const payload: JwtPayload = { sub: userId, roles };
     const accessToken = await this.jwtService.signAsync(payload);
     const refreshToken = generateToken();
+
     await this.authRepository.createRefreshToken({
       user_id: userId,
       token_hash: hashToken(refreshToken),
