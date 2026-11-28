@@ -1,12 +1,17 @@
 import { hashPassword } from '@/common/security/password.js';
 import { hashToken } from '@/common/security/token.js';
+import { REFRESH_TTL_MS } from '@/configs/jwt.config.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
-import { type User } from '@/infrastructure/db/schema/index.js';
+import {
+  type RefreshToken,
+  type User,
+} from '@/infrastructure/db/schema/index.js';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
+import { ReloginRequiredException } from './exceptions/relogin-required.exception.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 function createAuthRepositoryMock() {
@@ -132,6 +137,111 @@ describe('AuthService', () => {
         }),
       ).rejects.toThrow(UnauthorizedException);
       expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
+    });
+  });
+
+  const TOKEN = 'refresh-token';
+  function makeRefreshToken(
+    overrides: Partial<RefreshToken> = {},
+  ): RefreshToken {
+    return {
+      id: 'refreshToken',
+      user_id: 'user-1',
+      token_hash: hashToken(TOKEN),
+      expires_at: new Date(Date.now() + REFRESH_TTL_MS),
+      revoked_at: null,
+      created_at: new Date(),
+      ...overrides,
+    };
+  }
+  describe('refresh', () => {
+    it('401, если cookie с токеном нет', async () => {
+      await expect(service.refresh(undefined)).rejects.toThrow(
+        ReloginRequiredException,
+      );
+      expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('кража: токен уже погашен → гасит все сессии и 401', async () => {
+      authRepository.revokeRefreshToken.mockResolvedValue(undefined);
+      const token = makeRefreshToken({ revoked_at: new Date() });
+      authRepository.findRefreshTokenByHash.mockResolvedValue(token);
+
+      await expect(service.refresh(TOKEN)).rejects.toThrow(
+        ReloginRequiredException,
+      );
+      expect(authRepository.revokeAllUserRefreshTokens).toHaveBeenCalledWith(
+        token.user_id,
+      );
+    });
+
+    it('401 без гашения всех сессий, если токена нет в базе', async () => {
+      authRepository.findRefreshTokenByHash.mockResolvedValue(undefined);
+      authRepository.revokeRefreshToken.mockResolvedValue(undefined);
+      await expect(service.refresh(TOKEN)).rejects.toThrow(
+        ReloginRequiredException,
+      );
+      expect(authRepository.revokeAllUserRefreshTokens).not.toHaveBeenCalled();
+      expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('401 без гашения всех сессий, если токен истёк', async () => {
+      const expiredToken = makeRefreshToken({
+        expires_at: new Date(Date.now() - REFRESH_TTL_MS),
+      });
+      authRepository.findRefreshTokenByHash.mockResolvedValue(expiredToken);
+      authRepository.revokeRefreshToken.mockResolvedValue(undefined);
+      await expect(service.refresh(TOKEN)).rejects.toThrow(
+        ReloginRequiredException,
+      );
+      expect(authRepository.revokeAllUserRefreshTokens).not.toHaveBeenCalled();
+      expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
+    });
+
+    it('удалённый пользователь → гасит все сессии и 401', async () => {
+      const user = makeUser({ deleted_at: new Date() });
+      usersRepository.findUserById.mockResolvedValue(user);
+      authRepository.revokeRefreshToken.mockResolvedValue(user.id);
+      await expect(service.refresh(TOKEN)).rejects.toThrow(
+        ReloginRequiredException,
+      );
+      expect(authRepository.revokeAllUserRefreshTokens).toHaveBeenCalledWith(
+        user.id,
+      );
+    });
+
+    it('ротация: гасит старый токен и выдаёт новую пару', async () => {
+      const user = makeUser();
+      usersRepository.findUserById.mockResolvedValue(user);
+      authRepository.revokeRefreshToken.mockResolvedValue(user.id);
+      usersRepository.findRolesByUserId.mockResolvedValue(['teacher']);
+      const newTokens = await service.refresh(TOKEN);
+      const accessPayload = await jwtService.verifyAsync<JwtPayload>(
+        newTokens.accessToken,
+      );
+      expect(authRepository.revokeRefreshToken).toHaveBeenCalledWith(
+        hashToken(TOKEN),
+      );
+      expect(authRepository.createRefreshToken).toHaveBeenCalledWith(
+        expect.objectContaining({
+          user_id: user.id,
+          token_hash: hashToken(newTokens.refreshToken),
+        }),
+      );
+      expect(accessPayload).toMatchObject({ sub: user.id, roles: ['teacher'] });
+      expect(authRepository.revokeAllUserRefreshTokens).not.toHaveBeenCalled();
+    });
+  });
+  describe('logout', () => {
+    it('выход: гасит токен', async () => {
+      await service.logout(TOKEN);
+      expect(authRepository.revokeRefreshToken).toHaveBeenCalledWith(
+        hashToken(TOKEN),
+      );
+    });
+    it('выход: выходит, если нет токена', async () => {
+      await service.logout(undefined);
+      expect(authRepository.revokeRefreshToken).not.toHaveBeenCalled();
     });
   });
 });
