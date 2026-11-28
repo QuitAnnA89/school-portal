@@ -98,11 +98,11 @@ describe('JwtAuthGuard', () => {
   });
 
   it('401, если токен истёк', async () => {
-    const expiresToken = await jwtService.signAsync(payload, {
+    const expiredToken = await jwtService.signAsync(payload, {
       expiresIn: -60,
     });
     const request: FakeRequest = {
-      headers: { authorization: `Bearer ${expiresToken}` },
+      headers: { authorization: `Bearer ${expiredToken}` },
     };
     const context = createContext(
       FakeController.prototype.privateRoute,

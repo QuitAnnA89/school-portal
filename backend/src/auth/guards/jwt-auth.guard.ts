@@ -25,7 +25,7 @@ export class JwtAuthGuard implements CanActivate {
       IS_PUBLIC_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (isPublic) {
+    if (isPublic === true) {
       return true;
     }
 
