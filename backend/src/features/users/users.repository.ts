@@ -1,0 +1,48 @@
+import { DB, type Database } from '@/infrastructure/db/db.module.js';
+import {
+  users,
+  users_roles,
+  type NewUser,
+  type Role,
+  type User,
+} from '@/infrastructure/db/schema/index.js';
+import { Inject, Injectable } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
+
+@Injectable()
+export class UsersRepository {
+  constructor(@Inject(DB) private readonly db: Database) {}
+
+  async findUserByEmail(email: string): Promise<User | undefined> {
+    const rows = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.email, email));
+    return rows.at(0);
+  }
+
+  async findRolesByUserId(userId: string): Promise<Role[]> {
+    const rows = await this.db
+      .select({ role: users_roles.role })
+      .from(users_roles)
+      .where(eq(users_roles.user_id, userId));
+
+    return rows.map((row) => row.role);
+  }
+
+  async createWithRoles(data: NewUser, roles: Role[]): Promise<User> {
+    return this.db.transaction(async (tx) => {
+      const [user] = await tx.insert(users).values(data).returning();
+      await tx
+        .insert(users_roles)
+        .values(roles.map((role) => ({ user_id: user.id, role: role })));
+
+      return user;
+    });
+  }
+
+  async findUserById(id: string): Promise<User | undefined> {
+    const rows = await this.db.select().from(users).where(eq(users.id, id));
+    return rows.at(0);
+  }
+}
