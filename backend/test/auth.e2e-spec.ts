@@ -91,11 +91,19 @@ describe('Auth (e2e)', () => {
   });
   it('204,logout с удалением cookie', async () => {
     const tokens = await login(app, USER_EMAIL, USER_PASSWORD);
-    await request(app.getHttpServer())
+    const logoutResponse = await request(app.getHttpServer())
       .post('/auth/logout')
       .set('Cookie', tokens.refreshCookie)
       .expect(204);
+    const cookie = logoutResponse.get('Set-Cookie')?.[0];
 
+    expect(cookie?.split('; ')).toEqual(
+      expect.arrayContaining([
+        'Path=/auth',
+        'refresh_token=',
+        'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+      ]),
+    );
     await request(app.getHttpServer())
       .post('/auth/refresh')
       .set('Cookie', tokens.refreshCookie)
