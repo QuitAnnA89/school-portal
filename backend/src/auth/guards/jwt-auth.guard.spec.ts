@@ -126,4 +126,17 @@ describe('JwtAuthGuard', () => {
     expect(await guard.canActivate(context)).toBe(true);
     expect(request.user).toMatchObject(payload);
   });
+  it('пропускает с валидным токеном и кладёт payload в request.user, пропускает bearer в нижнем регистре', async () => {
+    const token = await jwtService.signAsync(payload);
+    const request: FakeRequest = {
+      headers: { authorization: `bearer ${token}` },
+    };
+    const context = createContext(
+      FakeController.prototype.privateRoute,
+      request,
+    );
+
+    expect(await guard.canActivate(context)).toBe(true);
+    expect(request.user).toMatchObject(payload);
+  });
 });
