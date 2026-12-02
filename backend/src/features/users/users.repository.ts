@@ -55,4 +55,17 @@ export class UsersRepository {
 
     return rows.map((row) => row.role);
   }
+  async findCredentialsByEmail(
+    email: string,
+  ): Promise<{ id: string; password_hash: string } | undefined> {
+    const rows = await this.db
+      .select({
+        id: users.id,
+        password_hash: users.password_hash,
+      })
+      .from(users)
+      .where(and(eq(users.email, email), isNull(users.deleted_at)));
+
+    return rows.at(0);
+  }
 }

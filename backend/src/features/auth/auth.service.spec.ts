@@ -2,7 +2,6 @@ import { ReloginRequiredException } from '@/common/exceptions/relogin-required.e
 import { hashPassword } from '@/common/security/password.js';
 import { hashToken } from '@/common/security/token.js';
 import { REFRESH_TTL_MS } from '@/features/auth/configs/jwt.config.js';
-import { UsersRepository } from '@/features/users/users.repository.js';
 import {
   type RefreshToken,
   type User,
@@ -10,6 +9,7 @@ import {
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import { UsersService } from '../users/users.service.js';
 import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
@@ -24,11 +24,10 @@ function createAuthRepositoryMock() {
   };
 }
 
-function createUsersRepositoryMock() {
+function createUsersServiceMock() {
   return {
-    findUserByEmail: vi.fn<UsersRepository['findUserByEmail']>(),
-    findUserById: vi.fn<UsersRepository['findUserById']>(),
-    findRolesByUserId: vi.fn<UsersRepository['findRolesByUserId']>(),
+    getCredentialsByEmail: vi.fn<UsersService['getCredentialsByEmail']>(),
+    getActiveUserRoles: vi.fn<UsersService['getActiveUserRoles']>(),
   };
 }
 const PASSWORD = 'correct-password';
@@ -38,7 +37,7 @@ describe('AuthService', () => {
 
   let service: AuthService;
   let authRepository: ReturnType<typeof createAuthRepositoryMock>;
-  let usersRepository: ReturnType<typeof createUsersRepositoryMock>;
+  let usersService: ReturnType<typeof createUsersServiceMock>;
 
   let passwordHash: string;
   beforeAll(async () => {
@@ -47,13 +46,13 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     authRepository = createAuthRepositoryMock();
-    usersRepository = createUsersRepositoryMock();
+    usersService = createUsersServiceMock();
 
     const module = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: AuthRepository, useValue: authRepository },
-        { provide: UsersRepository, useValue: usersRepository },
+        { provide: UsersService, useValue: usersService },
         { provide: JwtService, useValue: jwtService },
       ],
     }).compile();
@@ -81,8 +80,8 @@ describe('AuthService', () => {
   describe('login', () => {
     it('выдаёт токены и сохраняет хэш refresh-токена', async () => {
       const user = makeUser();
-      usersRepository.findUserByEmail.mockResolvedValue(user);
-      usersRepository.findRolesByUserId.mockResolvedValue(['teacher']);
+      usersService.getCredentialsByEmail.mockResolvedValue(user);
+      usersService.getActiveUserRoles.mockResolvedValue(['teacher']);
 
       const result = await service.login({
         email: user.email,
@@ -104,7 +103,7 @@ describe('AuthService', () => {
     });
 
     it('401, если пользователя с таким email нет', async () => {
-      usersRepository.findUserByEmail.mockResolvedValue(undefined);
+      usersService.getCredentialsByEmail.mockResolvedValue(undefined);
       await expect(
         service.login({
           email: 'fake@mail.com',
@@ -114,21 +113,25 @@ describe('AuthService', () => {
       expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
     });
 
-    it('401, если пользователь удалён', async () => {
-      const user = makeUser({ deleted_at: new Date() });
-      usersRepository.findUserByEmail.mockResolvedValue(user);
+    it('401, если у пользователя нет ролей', async () => {
+      const user = makeUser();
+
+      usersService.getCredentialsByEmail.mockResolvedValue(user);
+      usersService.getActiveUserRoles.mockResolvedValue(undefined);
+
       await expect(
         service.login({
           email: user.email,
           password: PASSWORD,
         }),
       ).rejects.toThrow(UnauthorizedException);
+
       expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
     });
 
     it('401, если пароль неверный', async () => {
       const user = makeUser();
-      usersRepository.findUserByEmail.mockResolvedValue(user);
+      usersService.getCredentialsByEmail.mockResolvedValue(user);
       const wrongPass = 'wrongPass';
       await expect(
         service.login({
@@ -162,7 +165,7 @@ describe('AuthService', () => {
       expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
     });
 
-    it('кража: токен уже погашен → гасит все сессии и 401', async () => {
+    it('кража: токен уже погашен, гасит все сессии и 401', async () => {
       authRepository.revokeRefreshToken.mockResolvedValue(undefined);
       const token = makeRefreshToken({ revoked_at: new Date() });
       authRepository.findRefreshTokenByHash.mockResolvedValue(token);
@@ -198,10 +201,12 @@ describe('AuthService', () => {
       expect(authRepository.createRefreshToken).not.toHaveBeenCalled();
     });
 
-    it('удалённый пользователь → гасит все сессии и 401', async () => {
+    it('401 удалённый пользователь, гасит все сессии', async () => {
       const user = makeUser({ deleted_at: new Date() });
-      usersRepository.findUserById.mockResolvedValue(user);
+
+      usersService.getActiveUserRoles.mockResolvedValue(undefined);
       authRepository.revokeRefreshToken.mockResolvedValue(user.id);
+
       await expect(service.refresh(TOKEN)).rejects.toThrow(
         ReloginRequiredException,
       );
@@ -212,9 +217,8 @@ describe('AuthService', () => {
 
     it('ротация: гасит старый токен и выдаёт новую пару', async () => {
       const user = makeUser();
-      usersRepository.findUserById.mockResolvedValue(user);
       authRepository.revokeRefreshToken.mockResolvedValue(user.id);
-      usersRepository.findRolesByUserId.mockResolvedValue(['teacher']);
+      usersService.getActiveUserRoles.mockResolvedValue(['teacher']);
       const newTokens = await service.refresh(TOKEN);
       const accessPayload = await jwtService.verifyAsync<JwtPayload>(
         newTokens.accessToken,

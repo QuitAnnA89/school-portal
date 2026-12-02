@@ -33,4 +33,9 @@ export class UsersService {
     }
     return roles;
   }
+  async getCredentialsByEmail(
+    email: string,
+  ): Promise<{ id: string; password_hash: string } | undefined> {
+    return await this.usersRepository.findCredentialsByEmail(email);
+  }
 }
