@@ -1,5 +1,5 @@
-import { CurrentUser } from '@/auth/decorators/current-user.decorator.js';
-import type { JwtPayload } from '@/auth/interfaces/jwt-payload.js';
+import { CurrentUser } from '@/features/auth/decorators/current-user.decorator.js';
+import type { JwtPayload } from '@/features/auth/interfaces/jwt-payload.js';
 import { Controller, Get } from '@nestjs/common';
 import type { ResponseUser } from './interfaces/user-response.dto.js';
 import { UsersService } from './users.service.js';

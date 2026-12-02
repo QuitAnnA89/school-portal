@@ -1,6 +1,6 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import { type Request } from 'express';
-import { AuthRequiredException } from '../exceptions/auth-required.exception.js';
+import { AuthRequiredException } from '@/common/exceptions/auth-required.exception.js';
 import { type JwtPayload } from '../interfaces/jwt-payload.js';
 
 export const CurrentUser = createParamDecorator(

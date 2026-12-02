@@ -11,7 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
-import { ReloginRequiredException } from './exceptions/relogin-required.exception.js';
+import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 function createAuthRepositoryMock() {

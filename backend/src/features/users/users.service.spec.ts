@@ -1,4 +1,4 @@
-import { ReloginRequiredException } from '@/auth/exceptions/relogin-required.exception.js';
+import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type User } from '@/infrastructure/db/schema/index.js';
 import { Test } from '@nestjs/testing';
 import { UsersRepository } from './users.repository.js';

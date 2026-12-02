@@ -1,4 +1,4 @@
-import { ReloginRequiredException } from '@/auth/exceptions/relogin-required.exception.js';
+import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { Injectable } from '@nestjs/common';
 import { type ResponseUser } from './interfaces/user-response.dto.js';
 import { UsersRepository } from './users.repository.js';

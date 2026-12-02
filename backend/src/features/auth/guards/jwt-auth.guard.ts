@@ -7,7 +7,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { type Request } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
-import { AuthRequiredException } from '../exceptions/auth-required.exception.js';
+import { AuthRequiredException } from '@/common/exceptions/auth-required.exception.js';
 import { type JwtPayload } from '../interfaces/jwt-payload.js';
 
 const BEARER_PREFIX = 'Bearer ';

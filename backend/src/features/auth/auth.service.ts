@@ -10,7 +10,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AuthRepository } from './auth.repository.js';
 import { type LoginDto } from './dto/login.dto.js';
-import { ReloginRequiredException } from './exceptions/relogin-required.exception.js';
+import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 @Injectable()

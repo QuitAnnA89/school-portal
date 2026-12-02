@@ -2,7 +2,7 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
 import { JwtService } from '@nestjs/jwt';
 import { Public } from '../decorators/public.decorator.js';
-import { AuthRequiredException } from '../exceptions/auth-required.exception.js';
+import { AuthRequiredException } from '@/common/exceptions/auth-required.exception.js';
 import { type JwtPayload } from '../interfaces/jwt-payload.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 
