@@ -7,7 +7,7 @@
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
-    "node": "^24"
+    "node": "^24.15.0"
   },
   "scripts": {
     "admin:create": "node dist/scripts/create-admin.js",

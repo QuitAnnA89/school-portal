@@ -8,13 +8,14 @@
 
 ## Что нужно установить
 
-- **Node.js 24** — проект требует `^24` (`engines` в `backend/package.json`). На другой версии `npm ci` остановится с ошибкой: так задано в `backend/.npmrc`.
+- **Node.js 24.15 или новее в линейке 24** — проект требует `^24.15.0` (`engines` в `backend/package.json`): ниже 24.15 не работают инструменты Nest CLI. На другой версии `npm ci` остановится с ошибкой: так задано в `backend/.npmrc`. Проверить: `node -v`.
 - **Docker** — для Postgres, Mailpit и pgAdmin, а также для интеграционных тестов.
 
 ## Запуск
 
 1. Скопируйте `.env.example` в `.env` (в корне репозитория) и заполните:
    - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` — те же значения подставьте в `DATABASE_URL`;
+   - `PGADMIN_EMAIL`, `PGADMIN_PASSWORD` — вход в pgAdmin (`docker compose up` поднимает его вместе с базой). Email должен быть в правильном формате, например `admin@example.com`, иначе pgAdmin не запустится;
    - `JWT_SECRET` — случайная строка, например:
      ```bash
      node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
