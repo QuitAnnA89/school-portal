@@ -1,0 +1,8 @@
+# Все текстовые файлы в репозитории и в рабочей папке — с окончаниями LF,
+# на любой ОС. Иначе git на Windows подменяет их на CRLF, и prettier ругается.
+* text=auto eol=lf
+
+# Скрипты Windows должны оставаться с CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
