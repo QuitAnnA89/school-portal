@@ -1,4 +1,4 @@
-import { jwtConfig } from '@/configs/jwt.config.js';
+import { jwtConfig } from '@/features/auth/configs/jwt.config.js';
 import { UsersModule } from '@/features/users/users.module.js';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';

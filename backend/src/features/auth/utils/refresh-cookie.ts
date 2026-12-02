@@ -1,7 +1,7 @@
 import {
   REFRESH_COOKIE_NAME,
   refreshCookieOptions,
-} from '@/configs/cookie.config.js';
+} from '@/features/auth/configs/cookie.config.js';
 import { type Request, type Response } from 'express';
 
 export function getRefreshCookie(req: Request): string | undefined {

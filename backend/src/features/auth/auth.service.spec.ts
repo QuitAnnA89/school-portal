@@ -1,6 +1,7 @@
+import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { hashPassword } from '@/common/security/password.js';
 import { hashToken } from '@/common/security/token.js';
-import { REFRESH_TTL_MS } from '@/configs/jwt.config.js';
+import { REFRESH_TTL_MS } from '@/features/auth/configs/jwt.config.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
 import {
   type RefreshToken,
@@ -11,7 +12,6 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { AuthRepository } from './auth.repository.js';
 import { AuthService } from './auth.service.js';
-import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 function createAuthRepositoryMock() {

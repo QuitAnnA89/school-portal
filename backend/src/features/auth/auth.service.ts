@@ -1,6 +1,7 @@
+import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { hashPassword, verifyPassword } from '@/common/security/password.js';
 import { generateToken, hashToken } from '@/common/security/token.js';
-import { REFRESH_TTL_MS } from '@/configs/jwt.config.js';
+import { REFRESH_TTL_MS } from '@/features/auth/configs/jwt.config.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
 import {
   Injectable,
@@ -10,7 +11,6 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { AuthRepository } from './auth.repository.js';
 import { type LoginDto } from './dto/login.dto.js';
-import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type JwtPayload } from './interfaces/jwt-payload.js';
 
 @Injectable()
