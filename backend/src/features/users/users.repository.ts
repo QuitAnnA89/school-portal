@@ -7,7 +7,7 @@ import {
   type User,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 
 @Injectable()
 export class UsersRepository {
@@ -44,5 +44,15 @@ export class UsersRepository {
   async findUserById(id: string): Promise<User | undefined> {
     const rows = await this.db.select().from(users).where(eq(users.id, id));
     return rows.at(0);
+  }
+
+  async findActiveUserRoles(userId: string): Promise<Role[]> {
+    const rows = await this.db
+      .select({ role: users_roles.role })
+      .from(users_roles)
+      .innerJoin(users, eq(users_roles.user_id, users.id))
+      .where(and(eq(users.id, userId), isNull(users.deleted_at)));
+
+    return rows.map((row) => row.role);
   }
 }

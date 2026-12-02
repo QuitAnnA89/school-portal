@@ -1,4 +1,5 @@
 import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
+import { type Role } from '@/infrastructure/db/schema/index.js';
 import { Injectable } from '@nestjs/common';
 import { type ResponseUser } from './interfaces/user-response.dto.js';
 import { UsersRepository } from './users.repository.js';
@@ -22,5 +23,14 @@ export class UsersService {
       lastName: user.last_name,
       roles,
     };
+  }
+
+  async getActiveUserRoles(userId: string): Promise<Role[] | undefined> {
+    const roles = await this.usersRepository.findActiveUserRoles(userId);
+
+    if (roles.length === 0) {
+      return undefined;
+    }
+    return roles;
   }
 }
