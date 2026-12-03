@@ -1,3 +1,4 @@
+import { PASSWORD_MAX_LENGTH } from '@/common/security/password.js';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
@@ -10,6 +11,6 @@ export class LoginDto {
 
   @IsString()
   @IsNotEmpty()
-  @MaxLength(64)
+  @MaxLength(PASSWORD_MAX_LENGTH)
   password: string;
 }

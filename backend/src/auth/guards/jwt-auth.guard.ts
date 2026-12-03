@@ -30,9 +30,14 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const header = request.headers.authorization;
-    if (header === undefined || !header.startsWith(BEARER_PREFIX)) {
+    if (header === undefined) {
       throw new AuthRequiredException();
     }
+    const scheme = header.slice(0, BEARER_PREFIX.length).toLowerCase();
+    if (scheme !== BEARER_PREFIX.toLowerCase()) {
+      throw new AuthRequiredException();
+    }
+
     const token = header.slice(BEARER_PREFIX.length);
 
     try {

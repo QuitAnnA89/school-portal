@@ -12,19 +12,24 @@ declare module 'vitest' {
   }
 }
 
-let container: StartedPostgreSqlContainer;
+let container: StartedPostgreSqlContainer | undefined;
 
 export async function setup(project: TestProject): Promise<void> {
   container = await new PostgreSqlContainer('postgres:18').start();
   const url = container.getConnectionUri();
 
   const db = drizzle(url);
-  await migrate(db, { migrationsFolder: './drizzle' });
-  await db.$client.end();
+  try {
+    await migrate(db, { migrationsFolder: './drizzle' });
+  } finally {
+    await db.$client.end();
+  }
 
   project.provide('databaseUrl', url);
 }
 
 export async function teardown(): Promise<void> {
-  await container.stop();
+  if (container !== undefined) {
+    await container.stop();
+  }
 }

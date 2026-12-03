@@ -1,62 +1,69 @@
-import { AppModule } from '@/app.module.js';
 import { hashPassword } from '@/common/security/password.js';
+import { UsersModule } from '@/features/users/users.module.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
+import { DbModule } from '@/infrastructure/db/db.module.js';
+import { input, password } from '@inquirer/prompts';
+import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { stdin, stdout } from 'node:process';
-import { createInterface } from 'node:readline/promises';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { CreateAdminDto } from './dto/create-admin.dto.js';
+@Module({
+  imports: [DbModule, UsersModule],
+})
+export class CreateAdminModule {}
 
 process.loadEnvFile('../.env');
-const app = await NestFactory.createApplicationContext(AppModule, {
+const app = await NestFactory.createApplicationContext(CreateAdminModule, {
   logger: ['error', 'warn'],
 });
 try {
-  const rl = createInterface({ input: stdin, output: stdout });
-  try {
-    const usersRepository = app.get(UsersRepository);
+  const usersRepository = app.get(UsersRepository);
 
-    const email = (await rl.question('Email: ')).trim().toLowerCase();
-    const name = (await rl.question('Имя: ')).trim();
-    const lastName = (await rl.question('Фамилия: ')).trim();
-    const middleNameInput = (
-      await rl.question('Отчество (Enter — пропустить): ')
-    ).trim();
-    const middleName = middleNameInput === '' ? null : middleNameInput;
-    const password = await rl.question('Пароль (минимум 8 символов): ');
+  const email = (await input({ message: 'Email:' })).trim().toLowerCase();
+  const name = (await input({ message: 'Имя:' })).trim();
+  const lastName = (await input({ message: 'Фамилия:' })).trim();
+  const middleNameInput = (
+    await input({ message: 'Отчество: (Enter — пропустить)' })
+  ).trim();
+  const middleName = middleNameInput === '' ? undefined : middleNameInput;
+  const pass = await password({
+    message: 'Пароль (минимум 8 символов): ',
+    mask: '*',
+  });
 
-    if (email === '') {
-      throw new Error('email не может быть пустым');
-    }
-    if (name === '') {
-      throw new Error('Имя не может быть пустым');
-    }
-    if (lastName === '') {
-      throw new Error('Фамилия не может быть пустой');
-    }
-    if (password.length < 8) {
-      throw new Error('Пароль должен быть не короче 8 символов');
-    }
-
-    const existing = await usersRepository.findUserByEmail(email);
-    if (existing !== undefined) {
-      throw new Error(`Пользователь с email ${email} уже существует`);
-    }
-
-    const passwordHash = await hashPassword(password);
-
-    const admin = await usersRepository.createWithRoles(
-      {
-        email,
-        password_hash: passwordHash,
-        name,
-        last_name: lastName,
-        middle_name: middleName,
-      },
-      ['admin'],
-    );
-    console.log(`admin создан: ${admin.email}`);
-  } finally {
-    rl.close();
+  const dto = plainToInstance(CreateAdminDto, {
+    email,
+    name,
+    lastName,
+    middleName,
+    password: pass,
+  });
+  const errors = await validate(dto);
+  const messages = errors.flatMap((error) =>
+    Object.values(error.constraints ?? {}),
+  );
+  if (errors.length !== 0) {
+    throw new Error(messages.join(', '));
   }
+  const existing = await usersRepository.findUserByEmail(dto.email);
+  if (existing !== undefined) {
+    throw new Error(`Пользователь с email ${dto.email} уже существует`);
+  }
+
+  const passwordHash = await hashPassword(dto.password);
+
+  const admin = await usersRepository.createWithRoles(
+    {
+      email: dto.email,
+      password_hash: passwordHash,
+      name: dto.name,
+      middle_name: dto.middleName,
+      last_name: dto.lastName,
+    },
+    ['admin'],
+  );
+  console.log(`admin создан: ${admin.email}`);
 } finally {
   await app.close();
 }

@@ -1,4 +1,10 @@
-import { Global, Inject, Module, OnApplicationShutdown } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  OnApplicationShutdown,
+} from '@nestjs/common';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema/index.js';
@@ -16,7 +22,16 @@ export type Database = NodePgDatabase<typeof schema> & { $client: Pool };
         if (!url) {
           throw new Error('DATABASE_URL не задан в .env');
         }
-        const pool = new Pool({ connectionString: url });
+        const pool = new Pool({
+          connectionString: url,
+          connectionTimeoutMillis: 5000,
+        });
+        const logger = new Logger(DbModule.name);
+        pool.on('error', (error) => {
+          logger.error(
+            `Postgres: оборвалось простаивающее соединение: ${error.stack}`,
+          );
+        });
         return drizzle({ client: pool, schema });
       },
     },
