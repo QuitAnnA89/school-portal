@@ -6,7 +6,8 @@ import { type App } from 'supertest/types.js';
 import { createTestApp } from './utils/create-test-app.js';
 import { login } from './utils/login.js';
 
-const USER_EMAIL = 'auth-teacher@school.test';
+const DELETED_USER_EMAIL = 'auth-deleted@school.test';
+const USER_EMAIL = 'auth-user@school.test';
 const USER_PASSWORD = 'password';
 
 describe('Auth (e2e)', () => {
@@ -145,5 +146,24 @@ describe('Auth (e2e)', () => {
     ]);
     const statuses = responses.map((response) => response.status);
     expect(statuses).toEqual(expect.arrayContaining([200, 401]));
+  });
+  it('401, если пользователь удалён', async () => {
+    const usersRepository = app.get(UsersRepository);
+    await usersRepository.createWithRoles(
+      {
+        email: DELETED_USER_EMAIL,
+        password_hash: await hashPassword(USER_PASSWORD),
+        name: 'name',
+        last_name: 'lastName',
+        middle_name: 'middleName',
+        deleted_at: new Date(),
+      },
+      ['teacher'],
+    );
+
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: DELETED_USER_EMAIL, password: USER_PASSWORD })
+      .expect(401);
   });
 });
