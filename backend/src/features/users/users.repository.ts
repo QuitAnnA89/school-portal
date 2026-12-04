@@ -21,15 +21,6 @@ export class UsersRepository {
     return rows.at(0);
   }
 
-  async findRolesByUserId(userId: string): Promise<Role[]> {
-    const rows = await this.db
-      .select({ role: users_roles.role })
-      .from(users_roles)
-      .where(eq(users_roles.user_id, userId));
-
-    return rows.map((row) => row.role);
-  }
-
   async createWithRoles(data: NewUser, roles: Role[]): Promise<User> {
     return this.db.transaction(async (tx) => {
       const [user] = await tx.insert(users).values(data).returning();
@@ -41,11 +32,6 @@ export class UsersRepository {
     });
   }
 
-  async findUserById(id: string): Promise<User | undefined> {
-    const rows = await this.db.select().from(users).where(eq(users.id, id));
-    return rows.at(0);
-  }
-
   async findActiveUserRoles(userId: string): Promise<Role[]> {
     const rows = await this.db
       .select({ role: users_roles.role })
@@ -55,9 +41,10 @@ export class UsersRepository {
 
     return rows.map((row) => row.role);
   }
+
   async findCredentialsByEmail(
     email: string,
-  ): Promise<{ id: string; password_hash: string } | undefined> {
+  ): Promise<Pick<User, 'id' | 'password_hash'> | undefined> {
     const rows = await this.db
       .select({
         id: users.id,
@@ -65,6 +52,26 @@ export class UsersRepository {
       })
       .from(users)
       .where(and(eq(users.email, email), isNull(users.deleted_at)));
+
+    return rows.at(0);
+  }
+
+  async findActiveProfileById(
+    id: string,
+  ): Promise<
+    | Pick<User, 'id' | 'email' | 'name' | 'middle_name' | 'last_name'>
+    | undefined
+  > {
+    const rows = await this.db
+      .select({
+        id: users.id,
+        email: users.email,
+        name: users.name,
+        middle_name: users.middle_name,
+        last_name: users.last_name,
+      })
+      .from(users)
+      .where(and(eq(users.id, id), isNull(users.deleted_at)));
 
     return rows.at(0);
   }

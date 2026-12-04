@@ -1,4 +1,3 @@
-import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type Role } from '@/infrastructure/db/schema/index.js';
 import { Injectable } from '@nestjs/common';
 import { type ResponseUser } from './interfaces/user-response.dto.js';
@@ -8,13 +7,14 @@ import { UsersRepository } from './users.repository.js';
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
 
-  async getMe(userId: string): Promise<ResponseUser> {
-    const user = await this.usersRepository.findUserById(userId);
+  async getMe(userId: string): Promise<ResponseUser | undefined> {
+    const user = await this.usersRepository.findActiveProfileById(userId);
+    const roles = await this.getActiveUserRoles(userId);
 
-    if (user === undefined || user.deleted_at !== null) {
-      throw new ReloginRequiredException();
+    if (user === undefined || roles === undefined) {
+      return undefined;
     }
-    const roles = await this.usersRepository.findRolesByUserId(userId);
+
     return {
       id: user.id,
       email: user.email,

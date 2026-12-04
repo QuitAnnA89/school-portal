@@ -1,4 +1,3 @@
-import { ReloginRequiredException } from '@/common/exceptions/relogin-required.exception.js';
 import { type User } from '@/infrastructure/db/schema/index.js';
 import { Test } from '@nestjs/testing';
 import { UsersRepository } from './users.repository.js';
@@ -6,8 +5,8 @@ import { UsersService } from './users.service.js';
 
 function createUsersRepositoryMock() {
   return {
-    findUserById: vi.fn<UsersRepository['findUserById']>(),
-    findRolesByUserId: vi.fn<UsersRepository['findRolesByUserId']>(),
+    findActiveProfileById: vi.fn<UsersRepository['findActiveProfileById']>(),
+    findActiveUserRoles: vi.fn<UsersRepository['findActiveUserRoles']>(),
   };
 }
 describe('UsersService', () => {
@@ -42,17 +41,24 @@ describe('UsersService', () => {
     };
   }
   describe('getMe', () => {
-    it('удалённый пользователь → 401', async () => {
-      const user = makeUser({ deleted_at: new Date() });
-      usersRepository.findUserById.mockResolvedValue(user);
-      await expect(service.getMe(user.id)).rejects.toThrow(
-        ReloginRequiredException,
-      );
+    it('undefined, если пользователь не найден или удалён', async () => {
+      usersRepository.findActiveProfileById.mockResolvedValue(undefined);
+      usersRepository.findActiveUserRoles.mockResolvedValue(['teacher']);
+
+      expect(await service.getMe('user-1')).toBeUndefined();
+    });
+
+    it('undefined, если нет ролей', async () => {
+      const user = makeUser();
+      usersRepository.findActiveProfileById.mockResolvedValue(user);
+      usersRepository.findActiveUserRoles.mockResolvedValue([]);
+
+      expect(await service.getMe(user.id)).toBeUndefined();
     });
     it('пользователь найден, возвращаем его профиль', async () => {
       const user = makeUser();
-      usersRepository.findUserById.mockResolvedValue(user);
-      usersRepository.findRolesByUserId.mockResolvedValue(['teacher']);
+      usersRepository.findActiveProfileById.mockResolvedValue(user);
+      usersRepository.findActiveUserRoles.mockResolvedValue(['teacher']);
       const profile = await service.getMe(user.id);
       expect(profile).toEqual({
         id: user.id,
