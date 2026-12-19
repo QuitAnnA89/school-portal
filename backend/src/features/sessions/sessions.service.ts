@@ -46,10 +46,6 @@ export class SessionsService {
     return isSessionActive(lifetime, new Date());
   }
 
-  async markActivity(userId: string, sessionId: string): Promise<void> {
-    await this.sessionsRepository.markActivity(userId, sessionId);
-  }
-
   async getRefreshTokenOwner(
     tokenHash: string,
   ): Promise<RefreshTokenOwner | undefined> {

@@ -10,11 +10,7 @@ import type {
   SessionTransaction,
 } from './interfaces/index.js';
 import { lifetimeFields } from './session-lifetime-fields.js';
-import {
-  classifyRefreshToken,
-  isSessionActive,
-  SESSION_IDLE_TIMEOUT_MS,
-} from './session-policy.js';
+import { classifyRefreshToken, isSessionActive } from './session-policy.js';
 
 @Injectable()
 export class SessionsRepository {
@@ -99,25 +95,6 @@ export class SessionsRepository {
     });
   }
 
-  async markActivity(userId: string, sessionId: string): Promise<void> {
-    return this.db.transaction(async (tx) => {
-      const [session] = await tx
-        .select(lifetimeFields)
-        .from(sessions)
-        .where(and(eq(sessions.id, sessionId), eq(sessions.user_id, userId)))
-        .for('update');
-
-      const now = new Date();
-      if (!session || !isSessionActive(session, now)) {
-        return;
-      }
-      await tx
-        .update(sessions)
-        .set({ last_activity_at: now })
-        .where(eq(sessions.id, sessionId));
-    });
-  }
-
   async revokeSessionByTokenHash(tokenHash: string): Promise<void> {
     return this.db.transaction(async (tx) => {
       const session = await this.lockSessionByToken(tx, tokenHash);
@@ -165,14 +142,7 @@ export class SessionsRepository {
       const deletedSessions = await tx
         .delete(sessions)
         .where(
-          or(
-            isNotNull(sessions.revoked_at),
-            lte(sessions.expires_at, now),
-            lte(
-              sessions.last_activity_at,
-              new Date(now.getTime() - SESSION_IDLE_TIMEOUT_MS),
-            ),
-          ),
+          or(isNotNull(sessions.revoked_at), lte(sessions.expires_at, now)),
         );
       const deletedTokens = await tx
         .delete(refresh_tokens)

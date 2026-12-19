@@ -1,4 +1,9 @@
-import { AuthRequiredException } from '@/common/exceptions/index.js';
+import {
+  AuthRequiredException,
+  ReloginRequiredException,
+} from '@/common/exceptions/index.js';
+import { SessionsService } from '@/features/sessions/index.js';
+import { UsersService } from '@/features/users/index.js';
 import {
   type CanActivate,
   type ExecutionContext,
@@ -9,7 +14,6 @@ import { JwtService } from '@nestjs/jwt';
 import { isUUID } from 'class-validator';
 import { type Request } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/index.js';
-import { type JwtPayload } from '../interfaces/index.js';
 
 const BEARER_PREFIX = 'Bearer ';
 
@@ -18,6 +22,8 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly reflector: Reflector,
+    private readonly sessionsService: SessionsService,
+    private readonly usersService: UsersService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -42,17 +48,37 @@ export class JwtAuthGuard implements CanActivate {
 
     const token = header.slice(BEARER_PREFIX.length);
 
-    let payload: JwtPayload;
+    let payload: Record<string, unknown>;
     try {
-      payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+      payload =
+        await this.jwtService.verifyAsync<Record<string, unknown>>(token);
     } catch {
       throw new AuthRequiredException();
     }
 
-    if (!isUUID(payload.sub) || !isUUID(payload.sid)) {
+    const { sub, sid, exp } = payload;
+
+    if (
+      typeof exp !== 'number' ||
+      typeof sub !== 'string' ||
+      !isUUID(sub) ||
+      typeof sid !== 'string' ||
+      !isUUID(sid)
+    ) {
       throw new AuthRequiredException();
     }
-    request.user = payload;
+
+    const sessionActive = await this.sessionsService.getActiveSession(sub, sid);
+    if (!sessionActive) {
+      throw new AuthRequiredException();
+    }
+
+    const roles = await this.usersService.getActiveUserRoles(sub);
+    if (roles === undefined) {
+      throw new ReloginRequiredException();
+    }
+
+    request.user = { sub, sid, roles };
     return true;
   }
 }

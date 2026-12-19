@@ -1,10 +1,8 @@
 import { hashPassword } from '@/common/security/index.js';
-import { type JwtPayload } from '@/features/auth/interfaces/index.js';
 import { UsersRepository, UsersService } from '@/features/users/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
-import { users } from '@/infrastructure/db/schema/index.js';
+import { users, users_roles } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -25,7 +23,6 @@ describe('Пользователи (e2e)', () => {
   let adultAccessToken: string;
   let studentId: string;
   let studentAccessToken: string;
-  let deletedStudentId: string;
   let passwordHash: string;
   const createdIds: string[] = [];
 
@@ -33,11 +30,6 @@ describe('Пользователи (e2e)', () => {
     request(app.getHttpServer())
       .get('/users/me')
       .set('Authorization', `Bearer ${token}`);
-
-  const studentToken = (sub: string) => {
-    const payload: JwtPayload = { sub, roles: ['student'], sid: randomUUID() };
-    return app.get(JwtService).signAsync(payload);
-  };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -75,12 +67,11 @@ describe('Пользователи (e2e)', () => {
       { ...newUser, login: deletedLogin, deleted_at: new Date() },
       ['student'],
     );
-    deletedStudentId = deletedStudent.id;
     const deletedAdult = await repository.createWithRoles(
       { ...newUser, email: deletedEmail, deleted_at: new Date() },
       ['parent'],
     );
-    createdIds.push(adultId, studentId, deletedStudentId, deletedAdult.id);
+    createdIds.push(adultId, studentId, deletedStudent.id, deletedAdult.id);
   });
 
   afterAll(async () => {
@@ -121,21 +112,43 @@ describe('Пользователи (e2e)', () => {
     });
   });
 
-  it('требует повторного входа, если профиль удалён, не найден или лишён ролей', async () => {
-    const [roleless] = await db
-      .insert(users)
-      .values({ ...newUser, login: 'roleless' })
-      .returning({ id: users.id });
-    createdIds.push(roleless.id);
+  it.each(['удалён', 'лишён ролей'] as const)(
+    'требует повторного входа, если пользователь %s после входа',
+    async (state) => {
+      const repository = app.get(UsersRepository);
+      const identifier =
+        state === 'удалён'
+          ? 'delete.soon@school.test'
+          : 'roleless.soon@school.test';
+      const user = await repository.createWithRoles(
+        {
+          email: identifier,
+          password_hash: passwordHash,
+          name: 'Тест',
+          last_name: 'Тестов',
+        },
+        ['student'],
+      );
+      createdIds.push(user.id);
+      const signedIn = await login(app, identifier, password);
 
-    for (const id of [deletedStudentId, randomUUID(), roleless.id]) {
-      await getMe(await studentToken(id)).expect(401, {
+      if (state === 'удалён') {
+        await db
+          .update(users)
+          .set({ deleted_at: new Date() })
+          .where(eq(users.id, user.id));
+      } else {
+        await db.delete(users_roles).where(eq(users_roles.user_id, user.id));
+      }
+
+      const res = await getMe(signedIn.accessToken).expect(401, {
         statusCode: 401,
         message: 'Требуется повторный вход',
         error: 'Unauthorized',
       });
-    }
-  });
+      expect(res.get('Set-Cookie')).toBeUndefined();
+    },
+  );
 
   it('ищет учётные данные по email и логину и не находит удалённого', async () => {
     const usersService = app.get(UsersService);

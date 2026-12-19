@@ -1,8 +1,5 @@
 import { hashToken } from '@/common/security/index.js';
-import {
-  SessionsRepository,
-  SessionsService,
-} from '@/features/sessions/index.js';
+import { SessionsRepository } from '@/features/sessions/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   sessions,
@@ -13,6 +10,7 @@ import {
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { eq, inArray, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import type { App } from 'supertest/types.js';
 import { assert, onTestFinished } from 'vitest';
@@ -71,11 +69,29 @@ describe('Сессии (e2e)', () => {
   const logout = (cookie: string) => post('logout').set('Cookie', cookie);
   const logoutAll = (token: string) =>
     post('logout-all').set('Authorization', 'Bearer ' + token);
+  const getMe = (token: string) =>
+    request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', 'Bearer ' + token);
 
-  function claims(body: unknown) {
+  const teacherProfile = () => ({
+    id: accounts.teacher.id,
+    email,
+    login: null,
+    name: 'Анна',
+    middleName: 'Сергеевна',
+    lastName: 'Иванова',
+    roles: ['teacher'],
+  });
+
+  function accessTokenOf(body: unknown) {
     assert(body && typeof body === 'object' && 'accessToken' in body);
     assert(typeof body.accessToken === 'string');
-    const data: unknown = jwt.verify(body.accessToken);
+    return body.accessToken;
+  }
+
+  function claims(body: unknown) {
+    const data: unknown = jwt.verify(accessTokenOf(body));
     assert(data && typeof data === 'object' && 'sid' in data && 'sub' in data);
     assert(typeof data.sid === 'string' && typeof data.sub === 'string');
     return { sid: data.sid, sub: data.sub };
@@ -144,7 +160,7 @@ describe('Сессии (e2e)', () => {
     },
   );
 
-  it('выход закрывает только один вход и допускает повтор', async () => {
+  it('выход закрывает только один вход, его JWT перестаёт работать на обычном маршруте', async () => {
     const first = await signIn();
     const second = await signIn();
     expect(first.sid).not.toBe(second.sid);
@@ -155,6 +171,15 @@ describe('Сессии (e2e)', () => {
     );
     await logout(first.refreshCookie).expect(204, '');
     expect((await session(first.sid)).revoked).toEqual(expect.any(Date));
+
+    const denied = await getMe(first.accessToken).expect(401, {
+      statusCode: 401,
+      message: 'Требуется авторизация',
+      error: 'Unauthorized',
+    });
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    await getMe(second.accessToken).expect(200, teacherProfile());
+
     await refresh(first.refreshCookie).expect(401, {
       statusCode: 401,
       message: 'Требуется повторный вход',
@@ -274,6 +299,14 @@ describe('Сессии (e2e)', () => {
           .set({ expires_at: new Date(Date.now() - day) })
           .where(eq(tokens.session_id, expired.sid));
         await db.delete(users_roles).where(eq(users_roles.user_id, owner.sub));
+        // logout-all при действующей сессии, но без ролей: повторный вход, сессия не отозвана.
+        const denied = await logoutAll(owner.accessToken).expect(401, {
+          statusCode: 401,
+          message: 'Требуется повторный вход',
+          error: 'Unauthorized',
+        });
+        expect(denied.get('Set-Cookie')).toBeUndefined();
+        expect((await session(owner.sid)).revoked).toBeNull();
         // Истечение проверяется до отзыва всех входов, а потеря ролей — до конфликта ротации.
         await refresh(expired.refreshCookie).expect(401, {
           statusCode: 401,
@@ -296,43 +329,32 @@ describe('Сессии (e2e)', () => {
     },
   );
 
-  it.each([
-    ['7 суток бездействия', 7, 0],
-    ['30 суток после входа', 30, 29],
-  ] as const)(
-    'не продлевает сессию на границе срока — %s',
-    async (_label, days, last) => {
-      const start = freezeDate();
-      const { sid, sub, refreshCookie } = await signIn();
-      const activity = new Date(start + last * day);
-      if (last > 0) {
-        await db
-          .update(sessions)
-          .set({ last_activity_at: activity })
-          .where(eq(sessions.id, sid));
-        // Токен ещё действителен, чтобы отказ мог дать только срок самой сессии.
-        await db
-          .update(tokens)
-          .set({ expires_at: new Date(start + 31 * day) })
-          .where(eq(tokens.session_id, sid));
-      }
-      vi.setSystemTime(start + days * day);
-      await app.get(SessionsService).markActivity(sub, sid);
-      expect((await session(sid)).activity).toEqual(activity);
-      await refresh(refreshCookie).expect(401, {
-        statusCode: 401,
-        message: 'Требуется повторный вход',
-        error: 'Unauthorized',
-      });
-    },
-  );
-
-  it('отмечает активность до истечения срока', async () => {
+  it('на границе 30 суток отказывает в доступе со свежим JWT и в refresh по cookie', async () => {
     const start = freezeDate();
-    const { sid, sub } = await signIn();
-    vi.setSystemTime(start + 7 * day - 1);
-    await app.get(SessionsService).markActivity(sub, sid);
-    expect((await session(sid)).activity).toEqual(new Date());
+    const { sid, sub, refreshCookie } = await signIn();
+    // Refresh-токен остаётся действительным дольше срока сессии, чтобы отказ давал только срок.
+    await db
+      .update(tokens)
+      .set({ expires_at: new Date(start + 31 * day) })
+      .where(eq(tokens.session_id, sid));
+
+    // Свежий access-токен той же сессии, подписанный за минуту до границы.
+    vi.setSystemTime(start + 30 * day - 60 * 1000);
+    const freshAccess = jwt.sign({ sub, roles: ['teacher'], sid });
+    vi.setSystemTime(start + 30 * day);
+
+    const denied = await getMe(freshAccess).expect(401, {
+      statusCode: 401,
+      message: 'Требуется авторизация',
+      error: 'Unauthorized',
+    });
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    const refreshDenied = await refresh(refreshCookie).expect(401, {
+      statusCode: 401,
+      message: 'Требуется повторный вход',
+      error: 'Unauthorized',
+    });
+    expect(refreshDenied.get('Set-Cookie')).toBeUndefined();
   });
 
   it('частичный индекс запрещает второй непогашенный токен сессии', async () => {
@@ -351,9 +373,9 @@ describe('Сессии (e2e)', () => {
     });
   });
 
-  it('очистка удаляет закрытые, истёкшие и бездействующие входы, сохраняя актуальную историю', async () => {
+  it('очистка удаляет закрытые и истёкшие входы, сохраняя бездействующий вход и историю', async () => {
     const active = await signIn();
-    const next = cookieOf(await refresh(active.refreshCookie).expect(200));
+    await refresh(active.refreshCookie).expect(200);
     const history = await tokenRows(active.sid);
     const finished = await signIn();
     await logout(finished.refreshCookie).expect(204);
@@ -385,9 +407,14 @@ describe('Сессии (e2e)', () => {
       .select({ id: sessions.id })
       .from(sessions)
       .where(inArray(sessions.id, ids));
-    expect(remaining).toEqual([{ id: active.sid }]);
+    expect(remaining.map(({ id }) => id).sort()).toEqual(
+      [active.sid, idle.sid].sort(),
+    );
     expect(await tokenRows(active.sid)).toEqual(history);
-    await refresh(next).expect(200);
+
+    // Бездействующий вход старше 7 суток сохранён: refresh даёт JWT, профиль доступен.
+    const renewed = await refresh(idle.refreshCookie).expect(200);
+    await getMe(accessTokenOf(renewed.body)).expect(200, teacherProfile());
   });
 
   it.each(['refresh', 'logout'])(
@@ -456,16 +483,14 @@ describe('Сессии (e2e)', () => {
     },
   );
 
-  it('отклоняет logout-all без JWT, с отозванным, чужим или отсутствующим sid', async () => {
+  it('отклоняет logout-all без JWT, с отозванным или отсутствующим sid', async () => {
     const owner = await signIn();
     const active = await signIn();
-    const other = await signIn('sessions-deputy@school.test');
     await logout(owner.refreshCookie).expect(204);
     const payload = { sub: owner.sub, roles: ['teacher'] };
     for (const req of [
       post('logout-all'),
       logoutAll(owner.accessToken),
-      logoutAll(jwt.sign({ ...payload, sid: other.sid })),
       logoutAll(jwt.sign(payload)),
     ]) {
       const res = await req.expect(401, {
@@ -476,7 +501,29 @@ describe('Сессии (e2e)', () => {
       expect(res.get('Set-Cookie')).toBeUndefined();
     }
     await refresh(active.refreshCookie).expect(200);
-    await refresh(other.refreshCookie).expect(200);
+  });
+
+  it('отклоняет обычный маршрут с чужим или неизвестным sid', async () => {
+    const owner = await signIn();
+    const other = await signIn('sessions-deputy@school.test');
+    const foreign = jwt.sign({
+      sub: owner.sub,
+      roles: ['teacher'],
+      sid: other.sid,
+    });
+    const unknown = jwt.sign({
+      sub: owner.sub,
+      roles: ['teacher'],
+      sid: randomUUID(),
+    });
+    for (const token of [foreign, unknown]) {
+      const res = await getMe(token).expect(401, {
+        statusCode: 401,
+        message: 'Требуется авторизация',
+        error: 'Unauthorized',
+      });
+      expect(res.get('Set-Cookie')).toBeUndefined();
+    }
   });
 
   it('logout-all закрывает все входы владельца и сохраняет чужой', async () => {
@@ -493,6 +540,12 @@ describe('Сессии (e2e)', () => {
         message: 'Требуется повторный вход',
         error: 'Unauthorized',
       });
+      const denied = await getMe(entry.accessToken).expect(401, {
+        statusCode: 401,
+        message: 'Требуется авторизация',
+        error: 'Unauthorized',
+      });
+      expect(denied.get('Set-Cookie')).toBeUndefined();
     }
     const rows = await db
       .select({ session: sessions.revoked_at, token: tokens.revoked_at })
