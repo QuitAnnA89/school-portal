@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { AcademicYearsModule } from './features/academic-years/academic-years.module.js';
 import { AuthModule } from './features/auth/auth.module.js';
 import { ClassesModule } from './features/classes/classes.module.js';
+import { SubjectsModule } from './features/subjects/subjects.module.js';
 import { UsersModule } from './features/users/users.module.js';
 import { DbModule } from './infrastructure/db/db.module.js';
 
@@ -14,6 +15,7 @@ import { DbModule } from './infrastructure/db/db.module.js';
     AuthModule,
     AcademicYearsModule,
     ClassesModule,
+    SubjectsModule,
   ],
 })
 export class AppModule {}
