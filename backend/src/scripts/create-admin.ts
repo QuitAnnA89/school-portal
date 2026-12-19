@@ -1,4 +1,4 @@
-import { hashPassword } from '@/common/security/password.js';
+import { hashPassword } from '@/common/security/index.js';
 import { UsersModule } from '@/features/users/users.module.js';
 import { UsersRepository } from '@/features/users/users.repository.js';
 import { DbModule } from '@/infrastructure/db/db.module.js';

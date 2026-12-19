@@ -15,6 +15,20 @@
       "when": 1795225787146,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797684578240,
+      "tag": "0002_users_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797684592792,
+      "tag": "0003_sessions",
+      "breakpoints": true
     }
   ]
 }

@@ -19,11 +19,16 @@ Table users {
   last_name     text        [not null]
   name          text        [not null]
   middle_name   text        [null]
-  email         text        [unique, not null, note: 'check email = lower(trim(email))']
+  email         text        [unique, null, note: 'Непустая почта в нижнем регистре без пробельных символов по краям']
+  login         text        [unique, null, note: 'Непустой логин ученика из строчных латинских букв, цифр и точек']
   password_hash text        [not null]
   created_at    timestamptz [not null, default: `now()`]
   deleted_at    timestamptz [null]
   updated_at    timestamptz [not null, default: `now()`]
+
+  checks {
+    `(email IS NOT NULL) <> (login IS NOT NULL)`
+  }
 }
 
 Table users_roles {
@@ -280,18 +285,34 @@ Table password_reset_tokens{
   }
 }
 
+Table sessions {
+  id               uuid        [pk, default: `gen_random_uuid()`]
+  user_id          uuid        [not null, ref: > users.id]
+  created_at       timestamptz [not null, default: `now()`]
+  last_activity_at timestamptz [not null, default: `now()`, note: 'created_at <= last_activity_at < expires_at; 7 суток без активности']
+  expires_at       timestamptz [not null, note: '30 полных суток после входа, не продлевается при ротации']
+  revoked_at       timestamptz [null, note: 'не раньше created_at']
+  remember_me      boolean     [not null, default: false]
+
+  indexes {
+    user_id [note: 'все входы владельца']
+  }
+}
+
 Table refresh_tokens {
   id         uuid        [pk, default: `gen_random_uuid()`]
-  user_id    uuid        [not null, ref: > users.id]
+  session_id uuid        [not null]
   token_hash text        [unique, not null]
   expires_at timestamptz [not null]
   created_at timestamptz [not null, default: `now()`]
   revoked_at timestamptz [null]
 
   indexes {
-    user_id [note: 'reuse detection, отзыв всех токенов']
+    session_id [note: 'история ротаций; дополнительно UNIQUE (session_id) WHERE revoked_at IS NULL']
   }
 }
+
+Ref: refresh_tokens.session_id > sessions.id [delete: cascade]
 
 Table posts {
   id         integer     [pk, increment]

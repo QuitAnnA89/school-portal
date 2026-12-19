@@ -1,53 +1,192 @@
-import { hashPassword } from '@/common/security/password.js';
-import { UsersRepository } from '@/features/users/users.repository.js';
-import { type INestApplication } from '@nestjs/common';
+import { hashPassword } from '@/common/security/index.js';
+import { type JwtPayload } from '@/features/auth/interfaces/index.js';
+import { UsersRepository, UsersService } from '@/features/users/index.js';
+import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { users } from '@/infrastructure/db/schema/index.js';
+import type { INestApplication } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { type App } from 'supertest/types.js';
-import { createTestApp } from './utils/create-test-app.js';
-import { login } from './utils/login.js';
+import type { App } from 'supertest/types.js';
+import { createTestApp, deleteUsersByIds, login } from './utils/index.js';
 
-const USER_EMAIL = 'user-teacher@school.test';
-const USER_PASSWORD = 'password';
+const adultEmail = 'users-adult@school.test';
+const studentLogin = '2orlov..m.';
+const deletedLogin = 'ab';
+const deletedEmail = 'users-deleted@school.test';
+const password = 'password';
+const newUser = { password_hash: 'hash', name: 'Тест', last_name: 'Тестов' };
 
-describe('Users (e2e)', () => {
+describe('Пользователи (e2e)', () => {
   let app: INestApplication<App>;
+  let db: Database;
+  let adultId: string;
+  let adultAccessToken: string;
+  let studentId: string;
+  let studentAccessToken: string;
+  let deletedStudentId: string;
+  let passwordHash: string;
+  const createdIds: string[] = [];
+
+  const getMe = (token: string) =>
+    request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', `Bearer ${token}`);
+
+  const studentToken = (sub: string) => {
+    const payload: JwtPayload = { sub, roles: ['student'], sid: randomUUID() };
+    return app.get(JwtService).signAsync(payload);
+  };
 
   beforeAll(async () => {
     app = await createTestApp();
+    db = app.get<Database>(DB);
+    const repository = app.get(UsersRepository);
+    passwordHash = await hashPassword(password);
 
-    const usersRepository = app.get(UsersRepository);
-    await usersRepository.createWithRoles(
+    const adult = await repository.createWithRoles(
       {
-        email: USER_EMAIL,
-        password_hash: await hashPassword(USER_PASSWORD),
-        name: 'userName',
-        last_name: 'userLastName',
-        middle_name: 'userMiddleName',
+        email: adultEmail,
+        password_hash: passwordHash,
+        name: 'Анна',
+        middle_name: 'Сергеевна',
+        last_name: 'Иванова',
       },
-      ['teacher'],
+      ['teacher', 'parent'],
     );
+    adultId = adult.id;
+    adultAccessToken = (await login(app, adultEmail, password)).accessToken;
+
+    const student = await repository.createWithRoles(
+      {
+        login: studentLogin,
+        password_hash: passwordHash,
+        name: 'Михаил',
+        middle_name: 'Андреевич',
+        last_name: 'Орлов',
+      },
+      ['student'],
+    );
+    studentId = student.id;
+    studentAccessToken = (await login(app, studentLogin, password)).accessToken;
+
+    const deletedStudent = await repository.createWithRoles(
+      { ...newUser, login: deletedLogin, deleted_at: new Date() },
+      ['student'],
+    );
+    deletedStudentId = deletedStudent.id;
+    const deletedAdult = await repository.createWithRoles(
+      { ...newUser, email: deletedEmail, deleted_at: new Date() },
+      ['parent'],
+    );
+    createdIds.push(adultId, studentId, deletedStudentId, deletedAdult.id);
   });
 
   afterAll(async () => {
+    await deleteUsersByIds(db, createdIds);
     await app.close();
   });
-  it('200, если есть jwt-токен', async () => {
-    const tokens = await login(app, USER_EMAIL, USER_PASSWORD);
-    const response = await request(app.getHttpServer())
-      .get('/users/me')
-      .set('Authorization', `Bearer ${tokens.accessToken}`)
-      .expect(200);
 
-    expect(response.body).toEqual({
-      id: expect.any(String),
-      email: USER_EMAIL,
-      name: 'userName',
-      middleName: 'userMiddleName',
-      lastName: 'userLastName',
-      roles: ['teacher'],
+  it('возвращает точный профиль взрослого и ученика', async () => {
+    const adultResponse = await getMe(adultAccessToken).expect(200);
+    const body: unknown = adultResponse.body;
+    expect(body).toHaveProperty('roles.length', 2);
+    expect(body).toEqual({
+      id: adultId,
+      email: adultEmail,
+      login: null,
+      name: 'Анна',
+      middleName: 'Сергеевна',
+      lastName: 'Иванова',
+      roles: expect.arrayContaining(['teacher', 'parent']),
+    });
+
+    await getMe(studentAccessToken).expect(200, {
+      id: studentId,
+      email: null,
+      login: studentLogin,
+      name: 'Михаил',
+      middleName: 'Андреевич',
+      lastName: 'Орлов',
+      roles: ['student'],
     });
   });
-  it('401, если нет jwt-токена', async () => {
-    await request(app.getHttpServer()).get('/users/me').expect(401);
+
+  it('требует входа для профиля', async () => {
+    await request(app.getHttpServer()).get('/users/me').expect(401, {
+      statusCode: 401,
+      message: 'Требуется авторизация',
+      error: 'Unauthorized',
+    });
   });
+
+  it('требует повторного входа, если профиль удалён, не найден или лишён ролей', async () => {
+    const [roleless] = await db
+      .insert(users)
+      .values({ ...newUser, login: 'roleless' })
+      .returning({ id: users.id });
+    createdIds.push(roleless.id);
+
+    for (const id of [deletedStudentId, randomUUID(), roleless.id]) {
+      await getMe(await studentToken(id)).expect(401, {
+        statusCode: 401,
+        message: 'Требуется повторный вход',
+        error: 'Unauthorized',
+      });
+    }
+  });
+
+  it('ищет учётные данные по email и логину и не находит удалённого', async () => {
+    const usersService = app.get(UsersService);
+
+    await expect(
+      usersService.getCredentialsByIdentifier(adultEmail),
+    ).resolves.toEqual({ id: adultId, password_hash: passwordHash });
+    await expect(
+      usersService.getCredentialsByIdentifier(studentLogin),
+    ).resolves.toEqual({ id: studentId, password_hash: passwordHash });
+    await expect(
+      usersService.getCredentialsByIdentifier(deletedLogin),
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    [
+      'оба идентификатора',
+      { email: 'both@school.test', login: 'both' },
+      'users_one_identifier',
+    ],
+    ['ни одного идентификатора', {}, 'users_one_identifier'],
+    ['пустой email', { email: '' }, 'users_email_not_empty'],
+    ['пустой логин', { login: '' }, 'users_login_not_empty'],
+    ['заглавные буквы в логине', { login: 'Orlov.M' }, 'users_login_format'],
+    ['кириллицу в логине', { login: 'орлов.м' }, 'users_login_format'],
+    ['пробел в логине', { login: 'orlov m' }, 'users_login_format'],
+    ['заглавную в email', { email: 'A@b.test' }, 'users_email_normalized'],
+    ['табуляцию в конце email', { email: 'a@b.test\t' }, 'users_email_trimmed'],
+  ] as const)('отклоняет %s', async (_label, values, constraint) => {
+    const id = randomUUID();
+    await expect(
+      db.insert(users).values({ id, ...newUser, ...values }),
+    ).rejects.toMatchObject({ cause: { code: '23514', constraint } });
+    expect(await db.$count(users, eq(users.id, id))).toBe(0);
+  });
+
+  it.each([
+    ['email', deletedEmail, 'users_email_unique'],
+    ['login', deletedLogin, 'users_login_unique'],
+  ] as const)(
+    'сохраняет уникальность %s после мягкого удаления',
+    async (field, value, constraint) => {
+      await expect(
+        db.insert(users).values({ ...newUser, [field]: value }),
+      ).rejects.toMatchObject({ cause: { code: '23505', constraint } });
+      const rows = await db
+        .select({ deletedAt: users.deleted_at })
+        .from(users)
+        .where(eq(users[field], value));
+      expect(rows).toEqual([{ deletedAt: expect.any(Date) }]);
+    },
+  );
 });
