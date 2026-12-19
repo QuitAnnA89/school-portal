@@ -1,4 +1,17 @@
 export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
+  academic_years_start_year_unique: 'Такой год уже создан',
+  one_draft_year: 'Черновик учебного года уже есть, второй создать нельзя',
+  one_current_year: 'Текущий учебный год уже есть',
+  classes_number_year_unique:
+    'Класс с таким номером в этом учебном году уже есть',
+  classes_homeroom_teacher_year_unique:
+    'Этот учитель уже классный руководитель другого класса в этом учебном году',
+  subjects_name_unique: 'Предмет с таким именем существует',
+  class_subjects_class_id_subject_id_unique:
+    'Такой предмет уже есть в этом классе',
+  grade_types_name_unique: 'Тип оценки с таким названием уже есть',
+  terms_academic_year_id_number_unique:
+    'Триместр с таким номером в этом учебном году уже есть',
   users_email_unique: 'Пользователь с таким email уже существует',
   users_login_unique: 'Пользователь с таким логином уже существует',
   one_director: 'Директор уже назначен',
@@ -7,6 +20,21 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
 };
 
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
+  academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
+  classes_class_number_range: 'Номер класса должен быть от 1 до 11',
+  terms_number_range: 'Номер триместра должен быть от 1 до 3',
+  terms_start_date_less_than_end_date:
+    'Начало триместра должно быть раньше его конца',
+  school_breaks_end_after_start: 'Конец каникул не может быть раньше начала',
+  bell_times_lesson_number_range: 'Номер урока должен быть от 1 до 10',
+  bell_times_start_time_less_than_end_time:
+    'Начало урока должно быть раньше его конца',
+  class_subjects_lessons_per_week_range:
+    'Уроков в неделю должно быть от 1 до 20',
+  grade_types_weight_greater_than_zero: 'Неправильно задан вес оценки',
+  subjects_name_length: 'Название предмета должно быть от 1 до 100 символов',
+  subjects_name_trimmed:
+    'Название предмета не должно начинаться или заканчиваться пробелами',
   users_email_not_empty: 'Email не может быть пустым',
   users_email_trimmed: 'Email не должен начинаться или заканчиваться пробелами',
   users_login_not_empty: 'Логин не может быть пустым',
