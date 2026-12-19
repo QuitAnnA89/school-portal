@@ -1,4 +1,4 @@
-import { DecimalId } from '@/common/decorators/decimal-id.decorator.js';
+import { DecimalId } from '@/common/decorators/index.js';
 import { IsUUID } from 'class-validator';
 
 export class ClassSubjectParamsDto {

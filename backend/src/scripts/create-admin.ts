@@ -1,13 +1,12 @@
 import { hashPassword } from '@/common/security/index.js';
-import { UsersModule } from '@/features/users/users.module.js';
-import { UsersRepository } from '@/features/users/users.repository.js';
-import { DbModule } from '@/infrastructure/db/db.module.js';
+import { UsersModule, UsersRepository } from '@/features/users/index.js';
+import { DbModule } from '@/infrastructure/db/index.js';
 import { input, password } from '@inquirer/prompts';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateAdminDto } from './dto/create-admin.dto.js';
+import { CreateAdminDto } from './dto/index.js';
 @Module({
   imports: [DbModule, UsersModule],
 })

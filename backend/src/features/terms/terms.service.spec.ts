@@ -1,4 +1,4 @@
-import { AcademicYearsService } from '@/features/academic-years/academic-years.service.js';
+import { AcademicYearsService } from '@/features/academic-years/index.js';
 import {
   BadRequestException,
   ConflictException,

@@ -1,5 +1,5 @@
-import { AcademicYearsModule } from '@/features/academic-years/academic-years.module.js';
-import { UsersModule } from '@/features/users/users.module.js';
+import { AcademicYearsModule } from '@/features/academic-years/index.js';
+import { UsersModule } from '@/features/users/index.js';
 import { Module } from '@nestjs/common';
 import { ClassesController } from './classes.controller.js';
 import { ClassesRepository } from './classes.repository.js';

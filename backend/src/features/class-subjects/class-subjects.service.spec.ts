@@ -1,7 +1,7 @@
-import { AcademicYearsService } from '@/features/academic-years/academic-years.service.js';
-import { ClassesService } from '@/features/classes/classes.service.js';
-import { SubjectsService } from '@/features/subjects/subjects.service.js';
-import { UsersService } from '@/features/users/users.service.js';
+import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { ClassesService } from '@/features/classes/index.js';
+import { SubjectsService } from '@/features/subjects/index.js';
+import { UsersService } from '@/features/users/index.js';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ClassSubjectsRepository } from './class-subjects.repository.js';

@@ -2,13 +2,13 @@ import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { type Request, type Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { CurrentUser, Public } from './decorators/index.js';
-import { LoginDto } from './dto/login.dto.js';
+import { LoginDto } from './dto/index.js';
 import type { AccessTokenResponse, JwtPayload } from './interfaces/index.js';
 import {
   clearRefreshCookie,
   getRefreshCookie,
   setRefreshCookie,
-} from './utils/refresh-cookie.js';
+} from './utils/index.js';
 
 @Controller('auth')
 export class AuthController {

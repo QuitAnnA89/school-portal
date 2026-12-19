@@ -1,4 +1,4 @@
-import { DB, type Database } from '@/infrastructure/db/db.module.js';
+import { DB, type Database } from '@/infrastructure/db/index.js';
 import { subjects, type NewSubject } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { asc, eq, sql } from 'drizzle-orm';

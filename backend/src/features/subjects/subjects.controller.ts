@@ -1,4 +1,4 @@
-import { Roles } from '@/features/auth/decorators/roles.decorator.js';
+import { Roles } from '@/features/auth/decorators/index.js';
 import {
   Body,
   Controller,
@@ -9,10 +9,12 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { CreateSubjectDto } from './dto/create-subject.dto.js';
-import { SubjectIdParamsDto } from './dto/subject-id-params.dto.js';
-import { UpdateSubjectDto } from './dto/update-subject.dto.js';
-import type { SubjectResponse } from './interfaces/subject-response.dto.js';
+import {
+  CreateSubjectDto,
+  SubjectIdParamsDto,
+  UpdateSubjectDto,
+} from './dto/index.js';
+import type { SubjectResponse } from './interfaces/index.js';
 import { SubjectsService } from './subjects.service.js';
 
 @Controller('subjects')

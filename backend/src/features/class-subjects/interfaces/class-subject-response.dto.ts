@@ -1,4 +1,4 @@
-import type { SubjectResponse } from '@/features/subjects/interfaces/subject-response.dto.js';
+import type { SubjectResponse } from '@/features/subjects/interfaces/index.js';
 import type { ClassSubjectTeacherResponse } from './class-subject-teacher-response.dto.js';
 
 export interface ClassSubjectResponse {

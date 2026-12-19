@@ -1,8 +1,8 @@
 import { ReloginRequiredException } from '@/common/exceptions/index.js';
-import { CurrentUser } from '@/features/auth/decorators/current-user.decorator.js';
-import type { JwtPayload } from '@/features/auth/interfaces/jwt-payload.js';
+import { CurrentUser } from '@/features/auth/decorators/index.js';
+import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import { Controller, Get } from '@nestjs/common';
-import type { ResponseUser } from './interfaces/user-response.dto.js';
+import type { ResponseUser } from './interfaces/index.js';
 import { UsersService } from './users.service.js';
 
 @Controller('users')

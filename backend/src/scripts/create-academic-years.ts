@@ -1,6 +1,8 @@
-import { AcademicYearsModule } from '@/features/academic-years/academic-years.module.js';
-import { AcademicYearsRepository } from '@/features/academic-years/academic-years.repository.js';
-import { DbModule } from '@/infrastructure/db/db.module.js';
+import {
+  AcademicYearsModule,
+  AcademicYearsRepository,
+} from '@/features/academic-years/index.js';
+import { DbModule } from '@/infrastructure/db/index.js';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 @Module({

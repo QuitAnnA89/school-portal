@@ -1,6 +1,6 @@
 import { hashPassword } from '@/common/security/index.js';
 import { UsersRepository } from '@/features/users/index.js';
-import type { Database } from '@/infrastructure/db/db.module.js';
+import type { Database } from '@/infrastructure/db/index.js';
 import {
   type Role,
   sessions,

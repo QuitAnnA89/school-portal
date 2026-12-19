@@ -1,5 +1,4 @@
-import { AppModule } from '@/app.module.js';
-import { setupApp } from '@/app.setup.js';
+import { AppModule, setupApp } from '@/index.js';
 import { type INestApplication, type Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { type App } from 'supertest/types.js';

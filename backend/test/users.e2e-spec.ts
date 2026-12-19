@@ -1,7 +1,7 @@
 import { hashPassword } from '@/common/security/index.js';
 import { type JwtPayload } from '@/features/auth/interfaces/index.js';
 import { UsersRepository, UsersService } from '@/features/users/index.js';
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import { users } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';

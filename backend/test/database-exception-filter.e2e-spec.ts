@@ -1,4 +1,4 @@
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   academic_years,
   classes,
@@ -8,8 +8,7 @@ import type { INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { createTestApp } from './utils/create-test-app.js';
-import { DbFilterTestController } from './utils/db-filter-test.controller.js';
+import { createTestApp, DbFilterTestController } from './utils/index.js';
 
 const subjectName = 'Фильтр-тест';
 

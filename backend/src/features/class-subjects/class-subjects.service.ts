@@ -1,7 +1,7 @@
-import { AcademicYearsService } from '@/features/academic-years/academic-years.service.js';
-import { ClassesService } from '@/features/classes/classes.service.js';
-import { SubjectsService } from '@/features/subjects/subjects.service.js';
-import { UsersService } from '@/features/users/users.service.js';
+import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { ClassesService } from '@/features/classes/index.js';
+import { SubjectsService } from '@/features/subjects/index.js';
+import { UsersService } from '@/features/users/index.js';
 import type { Role } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -11,10 +11,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ClassSubjectsRepository } from './class-subjects.repository.js';
-import type { CreateClassSubjectDto } from './dto/create-class-subject.dto.js';
-import type { UpdateClassSubjectDto } from './dto/update-class-subject.dto.js';
-import type { ClassSubjectResponse } from './interfaces/class-subject-response.dto.js';
-import type { ClassSubjectTeacherResponse } from './interfaces/class-subject-teacher-response.dto.js';
+import type {
+  CreateClassSubjectDto,
+  UpdateClassSubjectDto,
+} from './dto/index.js';
+import type { ClassSubjectResponse } from './interfaces/index.js';
+import type { ClassSubjectTeacherResponse } from './interfaces/index.js';
 
 @Injectable()
 export class ClassSubjectsService {

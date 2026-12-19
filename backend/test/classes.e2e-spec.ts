@@ -1,6 +1,6 @@
-import type { HomeroomTeacherResponse } from '@/features/classes/interfaces/homeroom-teacher-response.dto.js';
+import type { HomeroomTeacherResponse } from '@/features/classes/interfaces/index.js';
 import { UsersRepository } from '@/features/users/index.js';
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   academic_years,
   classes,

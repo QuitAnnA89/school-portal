@@ -1,7 +1,7 @@
-import { AcademicYearsModule } from '@/features/academic-years/academic-years.module.js';
-import { ClassesModule } from '@/features/classes/classes.module.js';
-import { SubjectsModule } from '@/features/subjects/subjects.module.js';
-import { UsersModule } from '@/features/users/users.module.js';
+import { AcademicYearsModule } from '@/features/academic-years/index.js';
+import { ClassesModule } from '@/features/classes/index.js';
+import { SubjectsModule } from '@/features/subjects/index.js';
+import { UsersModule } from '@/features/users/index.js';
 import { Module } from '@nestjs/common';
 import { ClassSubjectsController } from './class-subjects.controller.js';
 import { ClassSubjectsRepository } from './class-subjects.repository.js';

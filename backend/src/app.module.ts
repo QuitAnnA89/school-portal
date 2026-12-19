@@ -1,13 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
-import { AcademicYearsModule } from './features/academic-years/academic-years.module.js';
-import { AuthModule } from './features/auth/auth.module.js';
-import { ClassSubjectsModule } from './features/class-subjects/class-subjects.module.js';
-import { ClassesModule } from './features/classes/classes.module.js';
-import { SubjectsModule } from './features/subjects/subjects.module.js';
-import { TermsModule } from './features/terms/terms.module.js';
-import { UsersModule } from './features/users/users.module.js';
-import { DbModule } from './infrastructure/db/db.module.js';
+import { AcademicYearsModule } from './features/academic-years/index.js';
+import { AuthModule } from './features/auth/index.js';
+import { ClassSubjectsModule } from './features/class-subjects/index.js';
+import { ClassesModule } from './features/classes/index.js';
+import { SubjectsModule } from './features/subjects/index.js';
+import { TermsModule } from './features/terms/index.js';
+import { UsersModule } from './features/users/index.js';
+import { DbModule } from './infrastructure/db/index.js';
 
 @Module({
   imports: [

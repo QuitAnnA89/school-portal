@@ -6,7 +6,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { rolesEnum } from './index.js';
+import { rolesEnum } from './enums/index.js';
 import { users } from './users.js';
 
 export const users_roles = pgTable(

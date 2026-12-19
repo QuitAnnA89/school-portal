@@ -1,6 +1,6 @@
 import { hashPassword } from '@/common/security/index.js';
 import { UsersRepository } from '@/features/users/index.js';
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import { sessions, users } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
 import { inArray } from 'drizzle-orm';

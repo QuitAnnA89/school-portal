@@ -1,4 +1,4 @@
-import { DB, type Database } from '@/infrastructure/db/db.module.js';
+import { DB, type Database } from '@/infrastructure/db/index.js';
 import { refresh_tokens, sessions } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';

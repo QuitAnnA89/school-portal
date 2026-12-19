@@ -1,4 +1,4 @@
-import { AcademicYearsModule } from '@/features/academic-years/academic-years.module.js';
+import { AcademicYearsModule } from '@/features/academic-years/index.js';
 import { Module } from '@nestjs/common';
 import { TermsController } from './terms.controller.js';
 import { TermsRepository } from './terms.repository.js';

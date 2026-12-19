@@ -19,7 +19,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '@/features/users/index.js';
-import { type LoginDto } from './dto/login.dto.js';
+import { type LoginDto } from './dto/index.js';
 import type { IssuedTokens, JwtPayload } from './interfaces/index.js';
 
 @Injectable()

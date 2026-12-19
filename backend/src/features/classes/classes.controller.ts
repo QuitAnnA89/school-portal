@@ -1,6 +1,5 @@
-import { CurrentUser } from '@/features/auth/decorators/current-user.decorator.js';
-import { Roles } from '@/features/auth/decorators/roles.decorator.js';
-import type { JwtPayload } from '@/features/auth/interfaces/jwt-payload.js';
+import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
+import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
   Body,
   Controller,
@@ -12,10 +11,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { ClassesService } from './classes.service.js';
-import { CreateClassDto } from './dto/create-class.dto.js';
-import { GetClassesQueryDto } from './dto/get-classes-query.dto.js';
-import { UpdateHomeroomTeacherDto } from './dto/update-homeroom-teacher.dto.js';
-import type { ClassResponse } from './interfaces/class-response.dto.js';
+import {
+  CreateClassDto,
+  GetClassesQueryDto,
+  UpdateHomeroomTeacherDto,
+} from './dto/index.js';
+import type { ClassResponse } from './interfaces/index.js';
 
 @Controller('classes')
 export class ClassesController {

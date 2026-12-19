@@ -3,7 +3,7 @@ import {
   SessionsRepository,
   SessionsService,
 } from '@/features/sessions/index.js';
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   sessions,
   refresh_tokens as tokens,

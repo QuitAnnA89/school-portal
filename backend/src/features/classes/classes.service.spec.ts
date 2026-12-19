@@ -1,5 +1,5 @@
-import { AcademicYearsService } from '@/features/academic-years/academic-years.service.js';
-import { UsersService } from '@/features/users/users.service.js';
+import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { UsersService } from '@/features/users/index.js';
 import {
   BadRequestException,
   ConflictException,

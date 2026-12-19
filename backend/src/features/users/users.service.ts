@@ -1,6 +1,6 @@
 import { type Role } from '@/infrastructure/db/schema/index.js';
 import { Injectable } from '@nestjs/common';
-import { type ResponseUser } from './interfaces/user-response.dto.js';
+import { type ResponseUser } from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
 
 @Injectable()

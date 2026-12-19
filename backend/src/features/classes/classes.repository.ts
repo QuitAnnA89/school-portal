@@ -1,4 +1,4 @@
-import { DB, type Database } from '@/infrastructure/db/db.module.js';
+import { DB, type Database } from '@/infrastructure/db/index.js';
 import {
   academic_years,
   classes,

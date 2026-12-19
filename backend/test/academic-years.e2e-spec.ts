@@ -1,15 +1,15 @@
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import { academic_years, type Role } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
 import { inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { createTestApp } from './utils/create-test-app.js';
 import {
+  createTestApp,
   createTestUsers,
   deleteTestUsers,
   type TestUsers,
-} from './utils/test-users.js';
+} from './utils/index.js';
 
 const testYears = [2025, 2026, 2027, 2028];
 

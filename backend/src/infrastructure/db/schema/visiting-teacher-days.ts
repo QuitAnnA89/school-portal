@@ -1,5 +1,5 @@
 import { pgTable, primaryKey, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { weekdaysEnum } from './enums/weekdays-enum.js';
+import { weekdaysEnum } from './enums/index.js';
 import { visiting_teachers } from './visiting-teachers.js';
 
 export const visiting_teacher_days = pgTable(

@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateSubjectDto } from './dto/create-subject.dto.js';
-import type { UpdateSubjectDto } from './dto/update-subject.dto.js';
-import type { SubjectResponse } from './interfaces/subject-response.dto.js';
+import type { CreateSubjectDto, UpdateSubjectDto } from './dto/index.js';
+import type { SubjectResponse } from './interfaces/index.js';
 import { SubjectsRepository } from './subjects.repository.js';
 
 @Injectable()

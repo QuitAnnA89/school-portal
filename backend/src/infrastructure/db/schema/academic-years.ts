@@ -6,7 +6,7 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
-import { academicYearStatusEnum } from './enums/academic-year-statuses-enum.js';
+import { academicYearStatusEnum } from './enums/index.js';
 
 export const academic_years = pgTable(
   'academic_years',

@@ -1,7 +1,7 @@
 import type { CreateClassSubjectDto } from '@/features/class-subjects/dto/index.js';
-import type { ClassSubjectTeacherResponse } from '@/features/class-subjects/interfaces/class-subject-teacher-response.dto.js';
-import type { SubjectResponse } from '@/features/subjects/interfaces/subject-response.dto.js';
-import { type Database, DB } from '@/infrastructure/db/db.module.js';
+import type { ClassSubjectTeacherResponse } from '@/features/class-subjects/interfaces/index.js';
+import type { SubjectResponse } from '@/features/subjects/interfaces/index.js';
+import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   academic_years,
   class_subjects,

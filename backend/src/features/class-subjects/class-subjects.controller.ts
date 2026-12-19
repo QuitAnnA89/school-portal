@@ -1,6 +1,5 @@
-import { CurrentUser } from '@/features/auth/decorators/current-user.decorator.js';
-import { Roles } from '@/features/auth/decorators/roles.decorator.js';
-import type { JwtPayload } from '@/features/auth/interfaces/jwt-payload.js';
+import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
+import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
   Body,
   Controller,
@@ -12,11 +11,13 @@ import {
   Post,
 } from '@nestjs/common';
 import { ClassSubjectsService } from './class-subjects.service.js';
-import { ClassIdParamsDto } from './dto/class-id-params.dto.js';
-import { ClassSubjectParamsDto } from './dto/class-subject-params.dto.js';
-import { CreateClassSubjectDto } from './dto/create-class-subject.dto.js';
-import { UpdateClassSubjectDto } from './dto/update-class-subject.dto.js';
-import type { ClassSubjectResponse } from './interfaces/class-subject-response.dto.js';
+import {
+  ClassIdParamsDto,
+  ClassSubjectParamsDto,
+  CreateClassSubjectDto,
+  UpdateClassSubjectDto,
+} from './dto/index.js';
+import type { ClassSubjectResponse } from './interfaces/index.js';
 
 @Controller('classes/:classId/subjects')
 export class ClassSubjectsController {

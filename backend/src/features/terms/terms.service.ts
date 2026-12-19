@@ -1,4 +1,4 @@
-import { AcademicYearsService } from '@/features/academic-years/academic-years.service.js';
+import { AcademicYearsService } from '@/features/academic-years/index.js';
 import type { Role, Term } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -8,8 +8,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { isISO8601 } from 'class-validator';
-import type { SaveTermsDto } from './dto/save-terms.dto.js';
-import type { TermResponse } from './interfaces/term-response.dto.js';
+import type { SaveTermsDto } from './dto/index.js';
+import type { TermResponse } from './interfaces/index.js';
 import { TermsRepository } from './terms.repository.js';
 
 type TermRow = Pick<

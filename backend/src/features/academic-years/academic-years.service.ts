@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AcademicYearsRepository } from './academic-years.repository.js';
-import type { AcademicYearsResponse } from './interfaces/academic-years-response.dto.js';
+import type { AcademicYearsResponse } from './interfaces/index.js';
 
 type YearRow = Pick<AcademicYear, 'id' | 'start_year'>;
 

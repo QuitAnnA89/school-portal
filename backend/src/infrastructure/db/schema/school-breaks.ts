@@ -8,7 +8,7 @@ import {
   timestamp,
 } from 'drizzle-orm/pg-core';
 import { academic_years } from './academic-years.js';
-import { schoolBreakTypeEnum } from './enums/school-break-types-enum.js';
+import { schoolBreakTypeEnum } from './enums/index.js';
 export const school_breaks = pgTable(
   'school_breaks',
   {

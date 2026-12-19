@@ -1,8 +1,8 @@
-import { Roles } from '@/features/auth/decorators/roles.decorator.js';
+import { Roles } from '@/features/auth/decorators/index.js';
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AcademicYearsService } from './academic-years.service.js';
-import { StartNextYearDto } from './dto/start-next-year.dto.js';
-import type { AcademicYearsResponse } from './interfaces/academic-years-response.dto.js';
+import { StartNextYearDto } from './dto/index.js';
+import type { AcademicYearsResponse } from './interfaces/index.js';
 
 @Controller('academic-years')
 export class AcademicYearsController {

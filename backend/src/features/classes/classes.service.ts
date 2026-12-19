@@ -1,5 +1,5 @@
-import { AcademicYearsService } from '@/features/academic-years/academic-years.service.js';
-import { UsersService } from '@/features/users/users.service.js';
+import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { UsersService } from '@/features/users/index.js';
 import type { Role, SchoolClass } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -9,9 +9,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ClassesRepository } from './classes.repository.js';
-import type { CreateClassDto } from './dto/create-class.dto.js';
-import type { ClassResponse } from './interfaces/class-response.dto.js';
-import type { HomeroomTeacherResponse } from './interfaces/homeroom-teacher-response.dto.js';
+import type { CreateClassDto } from './dto/index.js';
+import type { ClassResponse } from './interfaces/index.js';
+import type { HomeroomTeacherResponse } from './interfaces/index.js';
 
 @Injectable()
 export class ClassesService {
