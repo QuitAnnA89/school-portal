@@ -23,7 +23,7 @@
 | `npm run start:dev` | Только NestJS на `http://localhost:3000`. База должна быть доступна |
 | `npm --prefix frontend start` | Только Angular на [localhost:4200](http://localhost:4200/login) |
 
-`npm run dev` дожидается готовности PostgreSQL и запускает оба приложения в одном терминале. Откройте [вход в портал](http://localhost:4200/login). Angular пересылает запросы `/api` в NestJS через [прокси](frontend/proxy.conf.mjs).
+`npm run dev` дожидается готовности PostgreSQL, запускает NestJS и ждёт ответа API до 60 секунд. Затем запускается Angular. Откройте [вход в портал](http://localhost:4200/login). Angular пересылает запросы `/api` в NestJS через [прокси](frontend/proxy.conf.mjs).
 
 Для остановки приложений нажмите `Ctrl+C`. Контейнеры продолжат работу. При необходимости остановите их командой `docker compose stop`.
 

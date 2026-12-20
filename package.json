@@ -2,7 +2,7 @@
   "name": "school-portal",
   "private": true,
   "scripts": {
-    "dev": "docker compose up -d --wait && concurrently --kill-others --names backend,frontend \"npm run start:dev\" \"npm --prefix frontend start\"",
+    "dev": "docker compose up -d --wait && concurrently --kill-others --names backend,frontend \"npm run start:dev\" \"node scripts/wait-for-api.mjs && npm --prefix frontend start\"",
     "start:dev": "npm --prefix backend run start:dev"
   },
   "devDependencies": {
