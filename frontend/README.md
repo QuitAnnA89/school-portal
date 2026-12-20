@@ -22,3 +22,9 @@
 
 - `npm test -- --watch=false` запускает Vitest. Тесты Angular используют подмену HTTP через TestBed. Для этого прогона сервер и БД не требуются.
 - `npm run build` собирает приложение в `dist/frontend/browser/`.
+
+### RxJS и TypeScript 6
+
+При `npm ci` npm 12.0.2 применяет [патч для RxJS 7.8.2](patches/rxjs@7.8.2.patch). В конфигурации исходников библиотеки используется `moduleResolution: "bundler"`, а пути уже заданы относительно каталога конфигурации и обходятся без `baseUrl`. Тип сообщения WebSocket приведён к сигнатуре `WebSocket.send`. Готовый JavaScript и декларации в `rxjs/dist` патч не меняет.
+
+Проверить патч можно командами `npm patch ls` и `npx tsc --noEmit --incremental false -p node_modules/rxjs/tsconfig.json`. При обновлении RxJS проверьте новую версию без патча. Если диагностика исчезла, удалите патч через `npm patch rm rxjs@7.8.2` перед обновлением.
