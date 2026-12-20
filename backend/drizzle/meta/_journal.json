@@ -5,36 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1795181069811,
-      "tag": "0000_users",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1795225787146,
-      "tag": "0001_auth",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797684578240,
-      "tag": "0002_users_login",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797684592792,
-      "tag": "0003_sessions",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1797684636298,
-      "tag": "0004_school_structure",
+      "when": 1797766271227,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]
