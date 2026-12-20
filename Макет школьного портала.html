@@ -3,19 +3,1560 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2340c8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#172560" media="(prefers-color-scheme: dark)">
-<title>Макет школьного портала</title>
+<meta name="theme-color" content="#ffffff">
+<title>Расписание · Школьный портал</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style id="diary-styles">
+:root {
+  color-scheme: light;
+  --bg: #f4f4f8;
+  --ink: #20263b;
+  --muted: #697389;
+  --blue: #496be8;
+  --link: #365bd9;
+  --line: #e8e8ef;
+  --sky: #edf2ff;
+  --shadow: 0 2px 6px #222a5c06, 0 1px 2px #222a5c05;
+  --radius: 20px;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 'Golos Text', 'Segoe UI', sans-serif }
+button, select, input, a { color: inherit; font: inherit; -webkit-tap-highlight-color: transparent }
+button, a { padding: 0; border: 0; background: none; text-decoration: none; cursor: pointer; touch-action: manipulation }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-align: left; font-weight: 500 }
+button, a, select { transition: background-color .15s, color .15s, box-shadow .15s }
+:focus-visible { outline: 3px solid #7994ff; outline-offset: 2px }
+h1, h2, h3, p { margin: 0 }
+h1, h2, h3, strong, b { font-weight: 600 }
+h1 { font-size: 32px; letter-spacing: -.035em; line-height: 1.24; font-weight: 700 }
+h2 { font-size: 20px; letter-spacing: -.025em; line-height: 1.3 }
+h3 { font-size: 16px; line-height: 1.4 }
+small, .muted { color: var(--muted); font-weight: 400 }
+small { font-size: 13px }
+svg { display: block; flex-shrink: 0 }
+.ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.s16 { width: 16px; height: 16px }
+.row, .between, .inline { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.inline { display: inline-flex; gap: 6px }
+.between { justify-content: space-between }
+.end { margin-left: auto }
+.wrap { width: min(1200px, 92%); margin-inline: auto }
+.box { border-radius: var(--radius); background: white; box-shadow: var(--shadow); min-width: 0 }
+.pad { padding: 24px }
+.stack { display: grid; align-content: start; gap: 20px; min-width: 0 }
+.split { display: grid; grid-template-columns: minmax(0, 2.12fr) minmax(338px, 1fr); align-items: start; gap: 24px }
+.split > * { min-width: 0 }
+.only-phone, .mobile-nav { display: none }
+.link { font-size: 14px; color: var(--link); min-height: 36px }
+.link:hover { color: #1d40b5 }
+.icon-button { border-radius: 10px; width: 38px; height: 38px; flex: none; color: #505b74 }
+.icon-button:hover, .plain:hover, .menu-item:hover { background: var(--bg); color: var(--link) }
+.soft, .button, .plain, select, input { min-height: 40px; border-radius: 11px; padding: 9px 15px; font-size: 14px }
+.soft { color: var(--link); background: var(--sky) }
+.soft:hover { background: #e0e8ff }
+.button { background: var(--blue); color: white }
+.button:hover { background: #3357da }
+select, input { background: white; border: 1px solid #dfe1e9; min-width: 0; max-width: 100% }
+select { cursor: pointer }
+.full-width { width: 100% }
+.bar { background: white; border-bottom: 1px solid var(--line) }
+.brand-row { min-height: 72px; gap: 22px }
+.brand { font-size: 21px; font-weight: 700; letter-spacing: -.035em; gap: 11px }
+.brand svg { width: 42px; height: 42px }
+.cabinet { padding-left: 22px; border-left: 1px solid var(--line); font-weight: 500; color: #555f76 }
+.cabinet a { padding: 8px 12px; border-radius: 10px }
+.cabinet a:hover { background: var(--sky); color: var(--link) }
+.bell { position: relative; color: var(--ink); margin-left: auto }
+.bell .ico { width: 24px; height: 24px }
+.counter { position: absolute; top: -1px; right: 0; background: #ee5969; color: white; border-radius: 12px; border: 2px solid white; font-size: 11px; min-width: 19px; line-height: 15px; text-align: center; font-weight: 600 }
+.person { gap: 11px; font-size: 15px; line-height: 1.35 }
+.person small { display: block; margin-top: 2px }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #e6eaff; color: #405ed0; font-weight: 600; font-size: 15px }
+.nav-row { min-height: 56px }
+.desktop-nav { gap: clamp(20px, 3vw, 46px); align-self: stretch }
+.nav-btn { height: 100%; color: #59637a; position: relative; gap: 9px; font-size: 15px }
+.nav-btn:hover, .nav-btn.active, .person:hover { color: var(--link) }
+.nav-btn.active:after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 4px 4px 0 0; background: var(--blue) }
+.demo { font-size: 13px; font-weight: 500; color: var(--muted); padding: 6px 11px; min-height: 32px; background: #f6f7fa; border-radius: 9px }
+.demo:hover { background: var(--sky); color: var(--link) }
+main { padding-bottom: 42px }
+.title { gap: 26px; padding: 28px 0 24px; flex-wrap: wrap }
+.kids { gap: 8px }
+.task-kids { flex-wrap: wrap }
+.task-kids button { white-space: nowrap }
+.kids button, .single { font-size: 15px; gap: 8px; border-radius: 24px; padding: 10px 18px; background: white; min-height: 42px }
+.kids button span, .single span { color: var(--muted); font-size: 14px; font-weight: 400 }
+.kids button[aria-pressed=true] { background: var(--blue); color: white }
+.kids button[aria-pressed=true] span { color: #fff }
+.kids button[aria-pressed=false]:hover { color: var(--link); box-shadow: inset 0 0 0 1px #b7c5fc }
+.single { background: transparent; padding-left: 0; display: flex; align-items: center; font-weight: 500 }
+.segment { background: var(--line); border-radius: 12px; padding: 4px; display: inline-flex; gap: 2px }
+.segment button { border-radius: 9px; color: #59627a; font-size: 14px; min-height: 34px; padding: 7px 17px }
+.segment button[aria-pressed=true] { background: white; color: var(--link); box-shadow: 0 2px 4px #33376012 }
+.segment button:hover { color: var(--link) }
+.print { background: white; width: 42px; height: 42px; border-radius: 12px }
+.controls { gap: 14px }
+.period { padding: 15px 24px; min-height: 72px; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--line) }
+.period .icon-button { width: 34px; height: 34px; border: 1px solid var(--line) }
+.period .today { min-height: 34px; padding: 7px 13px; border-radius: 9px }
+.arrows { gap: 6px }
+.date { font-weight: 600; font-size: 20px; letter-spacing: -.025em; gap: 10px; line-height: 1.3 }
+.date svg { color: var(--blue) }
+.date:hover { color: var(--link) }
+.summary { color: #616d85; font-size: 14px; gap: 2px; white-space: nowrap; margin-left: auto; flex-direction: column; align-items: flex-end }
+.change-note { color: #9c5807; font-size: 13px; gap: 2px }
+.change-note:hover { text-decoration: underline }
+.summary svg { width: 17px; height: 17px }
+.schedule { touch-action: pan-y pinch-zoom }
+.lesson-list { padding: 6px 12px 12px }
+.lesson { display: grid; grid-template-columns: 68px minmax(0,1fr) auto 20px; position: relative; width: 100%; gap: 18px; padding: 16px 13px 16px 12px; border-radius: 13px; align-items: start; justify-content: start; font-size: 14px; font-weight: 400 }
+.lesson:hover, .list-item:hover, .item:hover { background: #f7f8fd }
+.times { display: grid; font-size: 14px; gap: 2px; color: var(--muted); font-variant-numeric: tabular-nums; border-right: 1px solid var(--line); padding-right: 14px }
+.times b { color: var(--ink); font-size: 16px }
+.subject { font-size: 18px; line-height: 1.35; letter-spacing: -.018em; font-weight: 600 }
+.subject-row { gap: 9px; flex-wrap: wrap; row-gap: 4px }
+.teacher { margin: 3px 0 0; color: var(--muted); font-size: 14px; display: block }
+.work { display: flex; align-items: center; gap: 8px; color: #444e65; margin-top: 8px; font-size: 14px; font-weight: 400 }
+.work svg { color: #76819a }
+.ellipsis { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; min-width: 0 }
+.new-work { margin-top: 4px; color: var(--link); font-size: 13px; font-weight: 500 }
+.lesson .chevron { color: #9099ad; align-self: center }
+.marks { align-self: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 164px }
+.mark { position: relative; display: inline-grid; place-items: center; font-size: 19px; font-weight: 600; width: 36px; height: 36px; color: #098160; background: #ddf7ec; border-radius: 10px; flex-shrink: 0 }
+.mark.g4 { background: #e7eeff; color: #345ed6 }
+.mark.g3 { background: #fff0d6; color: #a55900 }
+.mark.g2, .mark.absent { background: #ffeaeb; color: #c73a50 }
+.mark .ico { position: absolute; right: -5px; top: -4px; background: white; padding: 2px; width: 16px; height: 16px; border-radius: 5px }
+.lesson.now { background: #edf3ff }
+.lesson.now::before { content: ''; position: absolute; top: 13px; bottom: 13px; left: 0; width: 4px; background: var(--blue); border-radius: 0 6px 6px 0 }
+.now .times, .now .times b, .now .subject { color: var(--link) }
+.now .times { border-color: #d3ddf8 }
+.lesson.chosen { box-shadow: inset 0 0 0 2px var(--blue) }
+.badge { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 9px; border-radius: 7px; color: #925300; background: #fff0d5; font-size: 12px; font-weight: 500; line-height: 1.25; white-space: nowrap }
+.current { color: white; background: var(--blue); border-radius: 20px }
+.current:before { content: ''; width: 6px; height: 6px; background: white; border-radius: 50% }
+.cancelled .times, .cancelled .subject { text-decoration: line-through; color: var(--muted) }
+.break { display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 12px; color: var(--muted); margin: 3px 12px; min-height: 18px }
+.break:before, .break:after { content: ''; border-top: 1px dashed #dedfe9; flex: 1 }
+.lunch { font-size: 13px; gap: 7px; font-weight: 500 }
+.notice { padding: 10px 16px; background: #f5f7fc; text-align: center; font-size: 14px }
+.notice .link { margin: 0 6px }
+.notice:last-child { border-radius: 0 0 var(--radius) var(--radius) }
+.side { overflow: hidden }
+.card-head { padding: 20px 22px 10px; gap: 4px }
+.card-head .link { gap: 4px }
+.card-head h2 { font-size: 19px }
+.art-head { position: relative; padding: 22px; background: linear-gradient(110deg,#f1f5ff,#dde7ff); overflow: hidden; display: grid; justify-items: start; gap: 6px }
+.art-head h2 { font-size: 19px }
+.art-head p { font-size: 14px; color: #50628e }
+.art-head svg { height: 100%; width: 36%; max-width: 150px; position: absolute; right: 2px; bottom: 0 }
+.list { padding: 0 20px }
+.list-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 15px 2px; font-size: 14px; line-height: 1.4; font-weight: 400 }
+.list-item + .list-item { border-top: 1px solid var(--line) }
+.list-item > span { min-width: 0 }
+.list-item b { font-size: 15px; font-weight: 500; display: block; margin-bottom: 3px }
+.list-item .muted { font-size: 13px }
+.list-item .mark { width: 34px; height: 34px; font-size: 18px }
+.subject-icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; color: var(--tint); background: var(--tile) }
+.to-all { margin: 2px 22px 19px; width: calc(100% - 44px) }
+.grades .card-head { padding-bottom: 0 }
+.grades .list-item { padding-block: 13px }
+.grades .list { padding-bottom: 6px }
+
+.detail { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow: auto; padding: 21px 22px; scrollbar-width: thin }
+.detail .badge { margin-top: 6px }
+.detail h2 { font-size: 22px; margin: 15px 0 5px }
+.detail-group { padding: 17px 0; border-top: 1px solid var(--line); margin-top: 17px }
+.detail-group + .detail-group { margin-top: 0 }
+.detail-group p, .post p { margin-top: 6px; font-size: 14px; color: #46516b }
+.detail-group small { display: block; margin: 7px 0 }
+.detail-group .row { margin-top: 12px }
+.detail-group .row p { margin: 0 }
+.file { margin-top: 8px; overflow-wrap: anywhere }
+.detail-top { font-size: 14px; color: var(--muted) }
+.mobile-back { display: none }
+dialog { width: min(420px, 94vw); padding: 20px; border: 0; border-radius: 20px; color: var(--ink); background: white; box-shadow: 0 14px 80px #171e4340; max-height: 90dvh }
+dialog::backdrop { background: #10152d45 }
+body:has(dialog[open]) { overflow: hidden }
+dialog h2 { margin-bottom: 4px }
+dialog h3 { margin: 16px 0 6px }
+dialog .between { margin-bottom: 12px }
+dialog p { color: var(--muted); font-size: 14px; margin: 6px 0 }
+.menu-item { width: 100%; padding: 12px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; border-radius: 12px; font-size: 14px; font-weight: 500 }
+.menu-item small { display: block; margin-top: 2px }
+.menu-item.active { background: var(--sky); color: var(--link) }
+.menu-item .end { flex-shrink: 0 }
+.dialog-actions { display: grid; gap: 10px; margin-top: 18px }
+.calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); padding: 14px; gap: 4px; text-align: center }
+.calendar > small { padding: 6px 0 }
+.cal-day { font-size: 14px; background: #f7f8fb; min-height: 40px; border-radius: 10px; position: relative; flex-direction: column; gap: 3px }
+.cal-day.off { background: #fff; color: #747c90 }
+.cal-day.vacation { background: repeating-linear-gradient(135deg,#f7f8ff 0 6px,#eef0fb 6px 9px) }
+.cal-day.outside { opacity: .48 }
+.cal-day.today { box-shadow: inset 0 0 0 1.5px var(--blue); color: var(--link) }
+.cal-day:hover, .cal-day.selected { background: var(--blue); color: white }
+.cal-day:hover small, .cal-day.selected small { color: white }
+.cal-day.event::after { content: ''; height: 5px; width: 5px; border-radius: 100%; background: #f6a238; position: absolute; bottom: 3px }
+.month .cal-day { min-height: 92px; padding: 10px; align-items: flex-start; justify-content: flex-start; font-size: 16px }
+.month .cal-day.event::after { right: 12px; top: 16px }
+.month .cal-day small { font-size: 12px; max-width: 100%; overflow-wrap: anywhere }
+.month .cal-day small:last-child { white-space: normal }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 18px 18px; font-size: 13px; color: var(--muted) }
+.legend span { display: inline-flex; gap: 5px; align-items: center }
+.legend i, .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #f6a238 }
+.dot { background: var(--blue) }
+.legend .vacation { background: #d3dafb }
+.week { display: grid; gap: 14px; padding: 18px; grid-template-columns: repeat(2, minmax(0,1fr)) }
+.day-block { border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 0 }
+.day-block.selected { border-color: var(--blue) }
+.day-block .link { font-size: 16px; font-weight: 600 }
+.week-lesson { width: 100%; padding: 10px 0; font-size: 14px; justify-content: flex-start; border-bottom: 1px solid var(--line) }
+.week-lesson:last-child { border-bottom: none }
+.week-lesson:hover { color: var(--link) }
+.center { padding: 60px 24px; text-align: center; display: grid; justify-items: center; gap: 14px }
+.center > svg { width: 36px; height: 36px; color: var(--blue) }
+.filters { flex-wrap: wrap; margin-bottom: 18px }
+.filters select, .filters input { border: 0; min-height: 42px }
+.section-title { margin: 10px 0 12px; font-size: 18px }
+.item { width: 100%; padding: 18px 22px; gap: 14px; display: flex; align-items: center; font-size: 14px; justify-content: flex-start; font-weight: 400 }
+.item:first-child { border-radius: var(--radius) var(--radius) 0 0 }
+.item:last-child { border-radius: 0 0 var(--radius) var(--radius) }
+.item + .item { border-top: 1px solid var(--line) }
+.item b { font-size: 16px; display: block; margin-bottom: 4px }
+.item small { display: block }
+.item small.inline { display: flex; margin-top: 5px; color: var(--link) }
+.item > span { min-width: 0 }
+.post { margin-bottom: 14px }
+.post .link { margin-top: 10px }
+.post h3 { margin-top: 8px }
+.stats { gap: 26px; flex-wrap: wrap }
+.stats b { display: block; font-size: 22px }
+.archive { padding: 18px; max-width: 800px }
+.archive-row { display: grid; grid-template-columns: minmax(0,1.9fr) repeat(4, minmax(0,1fr)); gap: 4px; padding: 12px 0; align-items: center; justify-items: center; font-size: 14px }
+.archive-row > :first-child { justify-self: start; overflow-wrap: anywhere }
+.archive-row + .archive-row { border-top: 1px solid var(--line) }
+.archive-row .mark { width: 30px; height: 30px; font-size: 16px }
+
+/* Семейный журнал */
+.grade-period { font-size: 14px; gap: 16px }
+.period-select { position: relative; display: inline-flex; gap: 10px; align-items: center; padding: 10px 15px; border-radius: 12px; background: white; font-weight: 500; min-height: 42px; box-shadow: var(--shadow) }
+.period-select > svg:first-child { color: var(--blue) }
+.period-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 }
+.period-select:hover { color: var(--link) }
+.period-select:focus-within { outline: 2px solid var(--blue) }
+.grade-tools { margin-bottom: 18px }
+.grade-tools .segment .ico { width: 17px; height: 17px }
+.grade-layout .detail { position: fixed; inset: 0 0 0 auto; z-index: 22; width: min(440px,100%); max-height: none; border-radius: 0; box-shadow: -8px 0 32px #1e285a13; overscroll-behavior: contain }
+.grade-layout .detail:focus { outline: none }
+.grade-backdrop { position: fixed; inset: 0; background: #10152d45; z-index: 21; cursor: default }
+body:has(.grade-backdrop) { overflow: hidden }
+.grade-card { overflow: hidden }
+.grade-table { width: 100%; border-spacing: 0; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums }
+.grade-table th, .grade-table td { border-bottom: 1px solid var(--line); padding: 8px 16px; height: 61px }
+.grade-table thead th { height: 46px; font-weight: 500; color: #5b667d; font-size: 14px; background: #fafbfe; white-space: nowrap }
+.grade-table tr > :first-child { text-align: left; padding-left: 24px }
+.overview tr > :nth-child(2) { text-align: left }
+.overview tr > :first-child { width: 26% }
+.overview tr > :nth-child(n+3) { width: 142px }
+.grade-table tbody tr:hover { background: #f9faff }
+.grade-table th[scope="row"] { font-weight: 500; color: var(--ink) }
+.grade-subject { gap: 12px; font-size: 15px; line-height: 1.3; min-height: 38px; width: 100%; justify-content: flex-start }
+.grade-subject > .ico { color: #a4acbd; margin-left: auto }
+.grade-subject:hover, .grade-subject:hover > .ico, .average:hover { color: var(--link) }
+.grade-collection > div { display: flex; flex-wrap: wrap; gap: 6px 8px }
+.grade-entry { padding: 2px 0; gap: 5px; border-radius: 10px; min-height: 38px; vertical-align: middle }
+.grade-entry .mark, .term-result .mark { width: 33px; height: 33px; font-size: 17px; border-radius: 9px }
+.grade-entry:hover .mark, .grade-entry:focus-visible .mark { box-shadow: inset 0 0 0 1.5px currentColor }
+.average { min-height: 38px; padding: 0 6px; color: var(--ink); font-size: 17px; font-weight: 600 }
+.estimate { color: #64728b; border: 1px dashed #c5cbdb; font-size: 16px; font-weight: 500; border-radius: 9px; display: inline-grid; place-items: center; width: 33px; height: 33px }
+.grade-foot { display: flex; align-items: center; gap: 8px; padding: 16px 24px; color: var(--muted); font-size: 13px }
+.grade-foot .ico { color: #7784a6 }
+.average-info { padding: 16px; border-radius: 12px; background: var(--sky); margin: 14px 0 6px }
+.average-info .between { margin: 0 }
+.average-info strong { font-size: 24px; color: var(--link) }
+.average-info p { color: var(--ink); font-variant-numeric: tabular-nums }
+.average-info small { display: block; margin: 8px 0 }
+.average-info p:last-child { margin-bottom: 0 }
+.calculation .list-item { padding-block: 12px }
+.calculation .marks { flex-wrap: nowrap }
+.calculation .mark { width: 30px; height: 30px; font-size: 16px }
+.totals th:not(:first-child) { width: 16% }
+.journal-nav[hidden] { display: none }
+.journal-nav { gap: 12px; font-size: 14px; color: #53617b; font-weight: 500 }
+.journal-nav .icon-button { background: white }
+.journal-nav .icon-button:disabled { opacity: .48; cursor: default }
+.journal-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #b6c3e3 var(--bg); scroll-padding-inline: 230px 88px }
+.journal-scroll:focus-visible { outline-offset: -3px }
+.journal th, .journal td { padding: 5px 3px; border-right: 1px solid var(--line); height: 54px }
+.journal thead th { height: 44px; padding-block: 3px; font-size: 13px; font-weight: 500 }
+.journal .month-headers th { height: 32px }
+.journal .month-headers th[scope="colgroup"] { color: #465472; background: #f3f6fd }
+.journal thead small { display: block; font-size: 11px }
+.grade-table.journal .pinned, .journal .pinned-average { position: sticky; z-index: 1; background: white; left: 0; min-width: 230px; width: 230px; padding: 6px 14px 6px 18px }
+.journal .pinned-average { right: 0; left: auto; width: 88px; min-width: 88px; padding-inline: 8px; border-right: none; box-shadow: -1px 0 var(--line) }
+.grade-table.journal thead .pinned, .journal thead .pinned-average { background: #fafbfe }
+.journal .month-headers .pinned-average { text-align: center }
+.journal thead tr:nth-child(2) th { padding-inline: 3px; text-align: center }
+.journal .grade-subject { gap: 8px; font-size: 14px }
+.journal .subject-icon { width: 30px; height: 30px; border-radius: 9px }
+.journal .subject-icon svg { width: 17px; height: 17px }
+.journal .grade-subject > .ico { display: none }
+.journal .average { font-size: 15px }
+.journal td { min-width: 39px }
+.journal .grade-entry { width: 100%; gap: 2px; min-height: 36px }
+.journal .mark { font-size: 16px; width: 30px; height: 31px; border-radius: 8px }
+.journal .grade-entry:has(.mark + .mark) .mark { width: 22px; font-size: 14px; height: 28px; border-radius: 6px }
+.journal .current-date { background: #f4f7ff }
+.journal thead .current-date, .journal thead .current-date small { color: var(--link); font-weight: 600; background: #e8efff }
+.journal tbody tr:hover > th, .journal tbody tr:hover .pinned-average { background: #f9faff }
+.journal .grade-entry:hover { background: #e9efff }
+.empty-lesson { display: inline-block; border-radius: 50%; width: 5px; height: 5px; background: #bcc4d5 }
+.journal-key { gap: 10px 24px; flex-wrap: wrap }
+.journal-key .mark { width: 20px; height: 20px; font-size: 12px; border-radius: 6px }
+@media (max-width: 1100px) {
+  .overview tr > :nth-child(n+3) { width: 114px }
+  .overview tr > :first-child { width: 28% }
+  .grade-table:not(.journal) th, .grade-table:not(.journal) td { padding-inline: 11px }
+  .grade-collection > div { gap: 4px }
+  .grade-subject { gap: 8px; font-size: 14px }
+  .grade-subject .subject-icon { width: 32px; height: 32px }
+  .grade-period .muted { display: none }
+}
+@media (max-width: 1170px) {
+  .wrap { width: 95% }
+  .split { gap: 16px; grid-template-columns: minmax(0,1fr) 325px }
+  .period { gap: 10px; padding: 17px 18px }
+  .date { font-size: 18px }
+  .art-head { padding: 21px 17px }
+  .art-head svg { right: -5px; width: 35% }
+  .lesson { column-gap: 13px; padding-inline: 8px }
+  .title { gap: 18px }
+  .subject { font-size: 17px }
+  .summary { font-size: 13px }
+  .desktop-nav { gap: 24px }
+}
+@media (max-width: 1030px) {
+  .period .summary { width: 100%; margin-left: 0; justify-content: start; flex-direction: row; align-items: center; gap: 12px }
+  .month .cal-day { padding: 6px }
+  .segment button { padding-inline: 13px }
+  .kids button { padding-inline: 13px }
+  .nav-btn { font-size: 14px; gap: 6px }
+  .desktop-nav { gap: 18px }
+  .lesson { grid-template-columns: 61px minmax(0,1fr) auto 18px; column-gap: 10px }
+  .lesson .marks:empty { display: none }
+  .lesson .chevron { grid-column: 4 }
+  .times { padding-right: 10px }
+}
+@media (max-width: 920px) {
+  .split { grid-template-columns: minmax(0, 1fr) }
+  .wrap { width: min(94%, 790px) }
+  .side-stack { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .period .summary { width: auto; margin-left: auto; flex-direction: column; align-items: flex-end; gap: 2px }
+  .detail { position: fixed; inset: 0; z-index: 20; border-radius: 0; padding: 0 22px calc(28px + env(safe-area-inset-bottom)); max-height: none; overscroll-behavior: contain }
+  .detail-top { position: sticky; top: 0; z-index: 1; background: white; padding: calc(10px + env(safe-area-inset-top)) 0 10px; border-bottom: 1px solid var(--line) }
+  .detail-top .icon-button { display: none }
+  .mobile-back { display: inline-flex }
+  body:has(.detail) { overflow: hidden }
+  .title { gap: 14px }
+  h1 { font-size: 27px }
+  .desktop-nav { gap: 21px }
+  .nav-btn .ico { display: none }
+  .print { width: 36px }
+  .controls { gap: 6px }
+  .kids button { font-size: 14px; gap: 5px; min-height: 40px }
+  .kids button span { font-size: 13px }
+}
+@media (min-width: 761px) and (max-width: 810px) {
+  .title { gap: 10px }
+  .title .segment button { padding-inline: 8px }
+  .title .kids button { padding-inline: 11px }
+}
+@media (max-width: 760px) {
+  :root { --radius: 16px }
+  .wrap { width: calc(100% - 32px) }
+  .only-phone, .mobile-nav { display: inline-flex }
+  .desktop, .nav-row, .brand span, .print { display: none }
+  .brand-row { min-height: 62px; gap: 12px; padding-top: env(safe-area-inset-top) }
+  .brand-row .bell { margin-left: 0 }
+  .brand-row .demo { padding-inline: 8px; gap: 5px }
+  .brand svg { width: 34px; height: 34px }
+  .cabinet { font-size: 16px; color: var(--ink); border: none; padding: 0; font-weight: 600 }
+  .cabinet a { padding-inline: 2px; font-size: 14px }
+  .avatar { width: 34px; height: 34px; font-size: 13px }
+  .mobile-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: white; border-top: 1px solid var(--line); box-shadow: 0 -3px 14px #13193808; z-index: 10; padding: 0 4px env(safe-area-inset-bottom) }
+  .nav-btn { flex: 1; padding: 10px 0 9px; gap: 4px; min-width: 0; font-size: clamp(10px,2.85vw,12px); flex-direction: column; font-weight: 500 }
+  .nav-btn .ico { display: block; height: 22px; width: 22px }
+  .nav-btn.active:after { display: none }
+  main { padding-bottom: calc(86px + env(safe-area-inset-bottom)) }
+  h1 { font-size: 25px }
+  h2 { font-size: 18px }
+  .title { gap: 13px; padding-block: 20px 16px }
+  .title.with-kids { position: sticky; top: -62px; z-index: 4; background: var(--bg) }
+  .title.with-kids > select, .title.with-kids > .single { order: 3; width: 100% }
+  .kids { order: 3; width: 100% }
+  .kids button { flex: 1; padding: 10px 7px; gap: 6px }
+  .task-kids { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch }
+  .task-kids button { flex-wrap: wrap; column-gap: 4px; row-gap: 0 }
+  .single { padding: 2px 0; min-height: 24px; font-size: 16px }
+  .period { padding: 15px 14px 12px; gap: 8px }
+  .date { font-size: 17px; gap: 6px }
+  .period .summary { margin: 2px 0 0; flex: 1 0 100%; font-size: 13px; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; row-gap: 3px }
+  .period .change-note { font-size: 12px }
+  .arrows { order: 2; margin-left: auto; gap: 4px }
+  .period .today { order: 3; padding-inline: 9px }
+  .period .summary { order: 4 }
+  .lesson-list { padding: 5px 7px 8px }
+  .lesson { grid-template-columns: 52px minmax(0,1fr) auto; gap: 0 10px; padding: 13px 8px }
+  .lesson .chevron { display: none }
+  .times { font-size: 13px; padding-right: 6px }
+  .times b { font-size: 15px }
+  .subject { font-size: 16px }
+  .teacher { font-size: 13px }
+  .work, .new-work { font-size: 13px; gap: 5px }
+  .subject-row { gap: 6px }
+  .mark { width: 30px; height: 30px; font-size: 17px; border-radius: 8px }
+  .marks { align-self: start; max-width: 68px }
+  .break { margin: 0 8px; gap: 7px; font-size: 11px }
+  .lunch { font-size: 12px }
+  .side-stack { display: none }
+  .week { grid-template-columns: minmax(0,1fr); padding: 10px; gap: 10px }
+  .calendar { padding: 10px; gap: 2px }
+  .month .cal-day { min-height: 50px; align-items: center; justify-content: center; padding: 0; font-size: 14px }
+  .month .cal-day.event::after { right: auto; top: auto; bottom: 7px }
+  .month .cal-day small { display: none }
+  .filters { gap: 8px }
+  .filters > * { max-width: 100% }
+  .item { padding: 15px 12px; font-size: 13px; gap: 10px }
+  .item b { font-size: 15px }
+  .pad { padding: 18px }
+  .stats { gap: 15px; font-size: 13px }
+  .archive { padding: 12px }
+  .archive-row { font-size: 12px; grid-template-columns: minmax(0,1fr) repeat(4, 36px) }
+  .section-title { font-size: 17px }
+  .detail { padding-inline: 18px }
+}
+@media (max-width: 480px) {
+  .period { display: grid; grid-template-columns: 1fr auto; gap: 5px 8px }
+  .period .today { grid-row: 2; grid-column: 2; justify-self: end; background: none; padding: 0 3px; min-height: 30px; font-size: 13px }
+  .period .summary { display: grid; justify-items: start; grid-row: 2; grid-column: 1 }
+  .period .badge { grid-row: 3; grid-column: 1; justify-self: start }
+  .date { justify-self: start }
+  .date svg { width: 17px; height: 17px }
+  .stats .muted { font-size: 12px }
+  .segment button { padding-inline: 11px }
+}
+@media (max-width: 375px) {
+  .wrap { width: calc(100% - 20px) }
+  .kids button, .kids button span { font-size: 13px }
+  .date { font-size: 15px }
+  .period { padding: 12px 10px 10px }
+  .lesson { column-gap: 7px; grid-template-columns: 46px minmax(0,1fr) auto }
+  .subject { font-size: 15px }
+  .times b { font-size: 14px }
+  .cabinet { font-size: 14px }
+  .brand-row { gap: 8px }
+  .brand-row .demo { font-size: 0; gap: 0 }
+}
+@media (min-width: 921px) and (max-height: 850px) {
+  .grade-tools { margin-bottom: 12px }
+  .grade-table tbody th, .grade-table tbody td { height: 51px; padding-block: 5px }
+  .grade-table.journal tbody .pinned { padding-block: 5px }
+  .title { padding-block: 20px }
+  .brand-row { min-height: 62px }
+  .nav-row { min-height: 50px }
+  .lesson { padding-block: 12px }
+  .lesson-list { padding-block: 4px 8px }
+  .break { margin-block: 1px }
+  .period { padding-block: 12px; min-height: 64px }
+  .grades .list-item, .list-item { padding-block: 11px }
+  .card-head { padding-top: 12px }
+  .art-head { padding-block: 18px }
+  .detail { padding-block: 12px }
+  .detail-group { padding-block: 11px; margin-top: 10px }
+  .detail h2 { margin-top: 6px }
+}
+@media (max-width: 920px) {
+  .overview tr > :nth-child(n+3) { width: 96px }
+  .grade-table thead th { white-space: normal; font-size: 13px }
+  .grade-collection .mark { width: 30px; height: 30px; font-size: 16px }
+  .grade-layout .detail { width: 100% }
+  .grade-backdrop { display: none }
+  .journal-scroll { scroll-padding-inline: 154px 72px }
+  .grade-table.journal .pinned { min-width: 154px; width: 154px; padding-inline: 10px }
+  .journal .pinned .subject-icon { display: none }
+  .journal .pinned-average { min-width: 72px; width: 72px }
+}
+@media (max-width: 760px) {
+  .period-select { padding: 9px 11px; gap: 6px; min-height: 40px }
+  .period-select .ico { width: 16px; height: 16px }
+  .grade-tools { flex-wrap: wrap; gap: 10px; margin-bottom: 12px }
+  .grade-tools .segment { width: 100%; justify-content: space-between; gap: 0 }
+  .grade-tools .segment button { flex: 1 0 auto; padding: 7px 5px; font-size: 13px; justify-content: center }
+  .grade-tools .segment .ico { display: none }
+  .grade-subject { font-size: 15px }
+  .grade-table.overview, .overview tbody, .overview th, .overview td { display: block; height: auto; border: 0 }
+  .overview thead { display: none }
+  .overview tbody tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px 12px; padding: 12px 15px 15px; border-bottom: 1px solid var(--line) }
+  .grade-table.overview tr > :nth-child(n) { width: auto; padding: 0 }
+  .overview .grade-collection { grid-column: 1/-1; grid-row: 2 }
+  .overview .grade-collection > div { gap: 2px 6px }
+  .overview .term-result { display: none }
+  .overview .grade-subject > .ico { margin-left: 0 }
+  .overview .grade-subject .subject-icon { width: 29px; height: 29px; border-radius: 9px }
+  .overview .subject-icon svg { width: 17px; height: 17px }
+  .average-cell { font-size: 12px }
+  .average-cell .average { font-size: 16px; padding: 0 }
+  .average-cell .average:before { content: 'Средний'; font-size: 11px; font-weight: 400; color: var(--muted) }
+  .grade-foot { padding: 12px 15px; align-items: flex-start; font-size: 12px }
+  .grade-foot svg { margin-top: 1px }
+  .journal-nav { width: 100%; justify-content: space-between }
+  .journal-scroll { scroll-padding-inline: 118px 58px }
+  .grade-tools:has(.journal-nav:not([hidden])) + .grade-card .month-headers th[scope="colgroup"] { height: 0; padding: 0; font-size: 0; border: 0 }
+  .grade-table.journal .pinned { min-width: 118px; width: 118px; padding-inline: 8px }
+  .journal .pinned .grade-subject { font-size: 12px; hyphens: auto; overflow-wrap: anywhere }
+  .journal .pinned-average { min-width: 58px; width: 58px; font-size: 11px; padding-inline: 2px }
+  .journal .average { padding: 0; font-size: 14px }
+  .journal-key { gap: 8px 16px; align-items: center }
+  .totals .grade-subject { font-size: 13px; hyphens: auto; overflow-wrap: anywhere }
+  .totals .grade-subject svg, .totals .subject-icon { display: none }
+  .grade-table.totals th, .grade-table.totals td { padding: 8px 3px; height: 50px }
+  .grade-table.totals th:first-child { padding-left: 12px }
+  .totals th:not(:first-child) { width: 14% }
+}
+@media (max-width: 389px) {
+  .grade-tools .segment button { font-size: 12px; padding-inline: 3px }
+  .overview .grade-subject { font-size: 14px; gap: 5px }
+  .overview .grade-subject > .ico, .overview .grade-subject .subject-icon { display: none }
+  .overview tbody tr { padding-inline: 11px }
+  .average-cell .average { gap: 5px }
+  .journal-scroll { scroll-padding-inline: 107px 58px }
+  .grade-table.journal .pinned { width: 107px; min-width: 107px }
+  .calculation .list-item { gap: 6px }
+  .calculation .list-item b { font-size: 14px }
+}
+@media print {
+  .bar, .mobile-nav, dialog, .controls, .period button:not(.date), .side-stack, .detail, .lesson .chevron, .kids button[aria-pressed=false], .notice .link { display: none !important }
+  body, .kids button[aria-pressed=true] { background: white; color: black; overflow: visible !important }
+  .kids button[aria-pressed=true] span { color: black }
+  main { padding: 0 }
+  .wrap { width: 100% }
+  .period .summary { display: flex }
+  .summary .change-note { display: none }
+  .split { display: block }
+  .box { box-shadow: none }
+  .title { padding: 0 0 12px }
+  .lesson, .day-block { break-inside: avoid }
+  .lesson { padding-block: 12px }
+  .lesson.chosen { box-shadow: none }
+  .week { grid-template-columns: repeat(2,1fr); gap: 6px }
+  .week-lesson { padding: 4px 0 }
+  .month .cal-day { min-height: 80px }
+  .month .cal-day small { display: block }
+  .mark, .badge, .now, .cal-day { print-color-adjust: exact }
+}
+</style>
+</head>
+<body>
+<div id="portal">
+  <header class="bar" id="header"></header>
+  <main class="wrap" id="main"></main>
+</div>
+<dialog id="popup" aria-labelledby="modal-title"></dialog>
+<noscript>Чтобы открыть интерактивный дневник, включите JavaScript в браузере.</noscript>
+<script>
+function startDiary() {
+'use strict';
+const $ = selector => document.querySelector(selector);
+const paths = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m3 0h.1M8 17h1m3 0h1"/>',
+  tasks: '<rect x="4" y="4" width="16" height="18" rx="3"/><rect x="8" y="2" width="8" height="4" rx="1.5" fill="white"/><path d="m8 13 3 3 5-6"/>',
+  grades: '<path d="m12 2 3.2 6.4 7 1-5.1 5 .9 7-6-3.4-6.2 3.4 1.1-7-5-5 7-1z"/>',
+  rows: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 15h18M9 4v16"/>',
+  grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/>',
+  medal: '<circle cx="12" cy="9" r="6.5"/><path d="m7.5 14-1 7 5.5-2.5 5.5 2.5-1-7M10 9l1.5 1.5L14 8"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.2"/>',
+  attendance: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2m0-11 2.2 2.2L22 8"/>',
+  feed: '<path d="M5 21h14a2 2 0 0 0 2-2V4H7v15a2 2 0 0 1-4 0V8h4m4 0h6m-6 4h6m-6 4h3"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 3 1 5 2 7a1 1 0 0 1-1 1.5H5A1 1 0 0 1 4 16c1-2 2-4 2-7Zm4 12q2 2 4 0M12 2v1"/>',
+  book: '<path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/>',
+  right: '<path d="m9 6 6 6-6 6"/>', left: '<path d="m15 6-6 6 6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>', arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  print: '<path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  demo: '<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
+  food: '<path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18m12 0V3c-3 1-5 6-5 11h5"/>',
+  comment: '<path d="M5 4h14q2 0 2 2v10q0 2-2 2H10l-6 4v-4q-1 0-1-2V6q0-2 2-2z"/>',
+  check: '<path d="m5 12 5 5 9-10"/>', close: '<path d="M5 5l14 14m0-14L5 19"/>',
+  clip: '<path d="m20 11-9 9a5.66 5.66 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l9-9"/>',
+  math: '<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2"/>',
+  lang: '<path d="m3 19 5-14 5 14M5 14h6m10 5v-8m0 4a3 4 0 1 0-6 0 3 4 0 1 0 6 0"/>',
+  world: '<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>',
+  art: '<path d="m4 16-1 5 5-1L21 7l-4-4zM14 6l4 4"/>',
+  music: '<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>'
+};
+const icon = (id, style = '') => `<svg class="ico ${style}" aria-hidden="true" viewBox="0 0 24 24">${paths[id]}</svg>`;
+const mini = id => icon(id, 's16');
+const logo = `<svg viewBox="0 0 44 44" aria-hidden="true">
+  <circle cx="22" cy="9" r="5.6" fill="#ffb331"/>
+  <path d="M2 11Q12 11 20.5 19v21Q13 34 2 34Z" fill="#496be8"/>
+  <path d="M42 11Q32 11 23.5 19v21Q31 34 42 34Z" fill="#2949c1"/>
+  <path d="M5 9q9 0 15.5 7v8Q15 16 5 15z" fill="#86acff"/>
+  <path d="M39 9q-9 0-15.5 7v8Q29 16 39 15z" fill="#648aff"/>
+</svg>`;
+const books = `<svg viewBox="0 0 160 110" aria-hidden="true">
+  <path d="M1 62Q20 78 35 46T84 23T154 8" stroke="#adbef7" stroke-width="1.5" stroke-dasharray="4 5" fill="none"/>
+  <path d="M23 27l1.5 5.5L30 34l-5.5 1.5L23 41l-1.5-5.5L16 34l5.5-1.5zM134 36l1 4 4 1-4 1-1 4-1-4-4-1 4-1z" fill="#6384ee"/>
+  <circle cx="121" cy="18" r="3" fill="#ffb435"/><circle cx="41" cy="14" r="2.6" fill="#fff"/>
+  <ellipse cx="88" cy="96" rx="62" ry="5" fill="#b9ccfa"/>
+  <g transform="rotate(-5 88 80)">
+    <path d="M129 72H51a11 11 0 0 0 0 22h78" fill="#3956ce"/>
+    <path d="M130 76H65a7 7 0 0 0 0 14h65q-5-7 0-14" fill="#fffdf4"/>
+    <path d="M72 81h54m-58 4h58" stroke="#dfdef2" stroke-width="1.3"/>
+    <path d="M89 83h11v18l-5-5-6 5z" fill="#ff805f"/>
+  </g>
+  <g transform="rotate(6 85 60)">
+    <path d="M49 54h79a10 10 0 1 1 0 20H49" fill="#f3a229"/>
+    <path d="M49 58h66a6 6 0 0 1 0 12H49q4-6 0-12" fill="#fffdf5"/>
+    <path d="M53 62h59M53 66h64" stroke="#f8dfa7"/>
+  </g>
+  <g transform="rotate(-8 80 46)">
+    <rect x="39" y="37" width="77" height="18" rx="5" fill="#6388fb"/>
+    <path d="M117 40H62a6 6 0 0 0 0 12h55q-4-6 0-12" fill="#fff"/>
+    <path d="M68 45h46M64 49h50" stroke="#d7e4ff"/>
+    <path d="M46 37v18m4-18v18" stroke="#b5cbff" stroke-width="2"/>
+  </g>
+  <g transform="translate(113 8) rotate(30)">
+    <rect width="11" height="66" rx="3" fill="#ff845f"/>
+    <path d="M0 10h11v55H0z" fill="#ffc33e"/><path d="M7 10h4v55H7z" fill="#f5a421"/>
+    <path d="M0 8h11v5H0z" fill="#fff"/><path d="M0 65h11L5.5 78z" fill="#ffe2c4"/>
+    <path d="M3 72h5l-2.5 6z" fill="#334378"/>
+  </g>
+  <path d="M63 31q2-9 11-7-2 9-11 7" fill="#31af90"/>
+  <path d="M63 37q1-9-5-13" fill="none" stroke="#65485b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M63 35c14-8 23 3 14 18q-5 8-14 5-10 3-14-6c-8-15 1-25 14-17" fill="#fa6657"/>
+  <path d="M53 45q-1-6 5-6" fill="none" stroke="#ffa28f" stroke-width="3" stroke-linecap="round"/>
+  <path d="M145 58l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="white"/>
+</svg>`;
+
+// День 0 — пятница проверки с семьёй. Даты считаем без часового пояса устройства.
+const origin = Date.UTC(2026, 11, 18);
+const date = d => new Date(origin + d * 86400000);
+const offset = iso => (Date.parse(iso) - origin) / 86400000;
+const iso = d => date(d).toISOString().slice(0, 10);
+const fmt = (d, options) => date(d).toLocaleDateString('ru-RU', { timeZone: 'UTC', ...options });
+const cap = str => str[0].toUpperCase() + str.slice(1);
+const dayName = d => cap(fmt(d, { weekday: 'long' }));
+const dayText = d => fmt(d, { day: 'numeric', month: 'long' });
+const longDate = d => dayName(d) + ', ' + dayText(d);
+const weekday = d => (date(d).getUTCDay() + 6) % 7;
+const monthStart = (d, step = 0) => (Date.UTC(date(d).getUTCFullYear(), date(d).getUTCMonth() + step, 1) - origin) / 86400000;
+const monthName = d => cap(fmt(d, {month:'long'})) + ' ' + date(d).getUTCFullYear();
+const time = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+const range = (start, count) => Array.from({length: count}, (_, i) => start + i);
+const lessonsCount = n => n + (n === 1 ? ' урок' : n < 5 ? ' урока' : ' уроков');
+const vacations = [
+  ['2026-10-05','2026-10-11','Осенние каникулы'],
+  ['2026-11-16','2026-11-22','Осенние каникулы'],
+  ['2026-12-31','2027-01-10','Зимние каникулы'],
+  ['2027-02-22','2027-02-28','Каникулы'],
+  ['2027-04-05','2027-04-11','Весенние каникулы']
+];
+function dayOff(d) {
+  const x = iso(d);
+  const vacation = vacations.find(([a,b]) => x >= a && x <= b);
+  if (vacation) return vacation[2];
+  if (['2026-11-04','2027-03-08','2027-05-10'].includes(x)) return 'Праздничный день';
+  if (weekday(d) >= 5) return 'Выходной';
+  if (x < '2026-09-01' || x > '2027-05-31') return 'Расписание пока не опубликовано';
+  return '';
+}
+function nextSchoolDay(d) {
+  for (let i = 1; i <= 21; i++) if (!dayOff(d + i)) return d + i;
+}
+const pupils = {
+  v: { name: 'Вера', grade: 7, graduated: true },
+  s: { name: 'Софья', family: 'Орлова', grade: 2, teacher: 'Лебедева Анна Сергеевна',
+    week: ['М Р Л О','Р М У Л О','Р И М А Л','Р М Л Т Ф','М Р Л О'], lunch: 2 },
+  m: { name: 'Михаил', family: 'Орлов', grade: 1, teacher: 'Орехова Светлана Юрьевна',
+    week: ['Р М Л Ф','Р М О У','Р Л М И','Р М Л Ф Т','Р О М Л'], lunch: 3 },
+  t: { name: 'Тимур', family: 'Лебедев', grade: 4, teacher: 'Жукова Татьяна Михайловна',
+    week: ['Ф Р М Л А','Р М Л У О','Р А М Л И','М Р О Л Т','Л М Ф Р О'], lunch: 3 }
+};
+const profiles = {
+  graduate: { name:'Вера Жукова', role:'Выпускница', kids:['v'], login:'zhukova.v', student:true },
+  parent:  { name:'Анна Орлова', role:'Родитель', kids:['s','m'], login:'a.orlova@example.org' },
+  sofia:   { name:'Софья Орлова', role:'Ученик', kids:['s'], login:'orlova.s', student:true },
+  michael: { name:'Михаил Орлов', role:'Ученик', kids:['m'], login:'orlov.m', student:true },
+  one:     { name:'Иван Лебедев', role:'Родитель', kids:['t'], login:'i.lebedev@example.org' },
+  three:   { name:'Мария Лебедева', role:'Родитель', kids:['s','m','t'], login:'m.lebedeva@example.org' },
+  deputy:  { name:'Елена Громова', role:'Завуч, учитель, родитель', kids:['s','m'], login:'e.gromova@example.org', staff:'zav' }
+};
+const subjects = {
+  М: ['Математика','math','#7451d9','#f0eaff','Сложение и вычитание','Решаем задачи в два действия и проверяем ответ.'],
+  Р: ['Русский язык','lang','#de7040','#fff0e5','Ударные и безударные гласные','Находим ударение и подбираем проверочные слова.'],
+  Л: ['Литературное чтение','book','#3868dc','#e6efff','Зимние стихи','Читаем вслух и обсуждаем, как автор описывает зимний лес.'],
+  О: ['Окружающий мир','world','#14896f','#e0f7ed','Как зимуют звери','Обсуждаем, как животные готовятся к холодам.'],
+  Ф: ['Физкультура','grades','#238a89','#e3f7f6','Подвижные игры','Выполняем разминку и играем в команде.','Тарасов Денис Ильич'],
+  А: ['Английский язык','lang','#9250db','#f2eaff','My family','Говорим по-английски о семье.','Носова Алла Борисовна'],
+  У: ['Музыка','music','#d44e90','#fce6f3','Зимняя сказка','Слушаем фрагменты балета «Щелкунчик».','Миронова Ирина Павловна'],
+  И: ['ИЗО','art','#d76647','#fff1e0','Зимний пейзаж','Подбираем холодные оттенки для пейзажа.','Фролова Дарья Андреевна'],
+  Т: ['Технология','art','#7256cb','#f1eaff','Объёмная открытка','Работаем с цветной бумагой.','Сидоренко Олег Васильевич']
+};
+const subjectName = id => subjects[id][0];
+const shortName = full => full.split(' ').map((part,i) => i ? part[0] + '.' : part).join(' ');
+function subjectIcon(id) {
+  const [,glyph,color,bg] = subjects[id];
+  return `<span class="subject-icon" style="--tint:${color};--tile:${bg}">${icon(glyph)}</span>`;
+}
+const changes = {
+  's:0:4': ['Замена','Вместо Анны Сергеевны Лебедевой урок проведёт Ксения Денисовна Павлова.','Павлова Ксения Денисовна'],
+  'm:3:4': ['Отменён','Урок физкультуры отменён. Занятия закончатся в 10:50.'],
+  's:4:5': ['Отменён','Урок окружающего мира отменён. Занятия закончатся в 12:00.'],
+  's:5:5': ['Перенос','Начало перенесено с 12:10 на 12:20.'],
+  't:0:1': ['Замена','Вместо Татьяны Михайловны Жуковой урок проводит Марина Игоревна Соколова.','Соколова Марина Игоревна']
+};
+const tests = ['s:5:3','m:4:2','t:3:3'];
+const records = {
+  's:0:1': [[5],'Самостоятельная работа','Все задачи решены верно. Отличная работа!'],
+  's:0:2': [[4],'Диктант','Проверь безударную гласную в слове «леса».'],
+  's:-1:3': [[5],'Чтение наизусть','Очень выразительно!'],
+  's:-1:2': [[4,5],'Работа на уроке','Хорошо объяснила решение у доски.'],
+  's:-2:1': [[5],'Ответ на уроке','Верно подобраны проверочные слова.'],
+  's:-2:4': [[4],'Словарная работа','Исправлены ошибки в названиях цветов.',null,3],
+  's:-3:5': [[5],'Домашняя работа','Проверена работа за прошлую неделю.','Болезнь'],
+  's:-4:1': [[4],'Контрольная работа','Одна ошибка в вычислениях.'],
+  'm:0:1': [[5],'Работа на уроке','Красивый почерк!'],
+  'm:0:2': [[4],'Ответ на уроке',''],
+  'm:-1:3': [[5],'Чтение вслух',''],
+  'm:-2:2': [[], '', '', 'Уважительная причина'],
+  't:0:1': [[4],'Чтение вслух',''],
+  't:-1:2': [[5],'Работа на уроке',''],
+  't:-3:3': [[5],'Ответ на уроке','']
+};
+// Задание хранится у урока, к которому оно задано. В списке и обеих карточках используется одна запись.
+const tasks = {
+  's:0:1': ['Учебник, с. 48, № 3, 5. Решить задачи в тетради.', 'Задачи.txt'],
+  's:0:2': ['Упражнение 124, с. 68. Подчеркнуть главные члены предложения.'],
+  's:0:3': ['Прочитать стихотворение С. Есенина «Берёза» на с. 82 и подготовиться к выразительному чтению.'],
+  's:0:4': ['Учебник, с. 56–57. Ответить на вопросы.'],
+  's:3:1': ['Рабочая тетрадь, с. 32, № 1–4. В задаче № 4 запиши решение по действиям и проверь ответ.', 'Карточка с примерами.txt'],
+  's:3:2': ['Упражнение 127, с. 70. Выписать слова с безударными гласными.'],
+  's:3:3': ['Выучить стихотворение «Берёза» наизусть.'],
+  'm:0:1': ['Пропись, с. 15. Дописать строчки.'],
+  'm:0:2': ['Нарисовать следы животных на снегу.'],
+  'm:0:3': ['Сосчитать от 1 до 20 и обратно.'],
+  'm:0:4': ['Прочитать рассказ «Первый снег».'],
+  'm:3:1': ['Пропись, с. 16. Написать две строки буквы М.'],
+  'm:3:2': ['Составить и записать три примера на сложение в пределах 10.'],
+  'm:3:3': ['Букварь, с. 42. Прочитать слоги вслух.'],
+  't:0:1': ['Прочитать рассказ В. Бианки «Снежная книга».'],
+  't:3:2': ['Выписать имена существительные из первого абзаца.'],
+  't:3:3': ['Решить примеры на с. 45, № 2–6.']
+};
+const shortened = d => d === 12;
+function lessons(kid, d) {
+  if (pupils[kid].graduated || dayOff(d)) return [];
+  const child = pupils[kid], duration = shortened(d) ? 30 : 40;
+  let start = 510;
+  return child.week[weekday(d)].split(' ').map((subject, index) => {
+    const number = index + 1, key = `${kid}:${d}:${number}`;
+    const [change, explanation, substitute] = changes[key] || [];
+    const teacher = substitute || subjects[subject][6] || child.teacher;
+    if (change === 'Перенос') start += 10;
+    const end = start + duration;
+    const [marks, type, comment, absent, previous] = records[key] || [[], tests.includes(key) ? 'Контрольная работа' : 'Работа на уроке'];
+    const cancelled = change === 'Отменён';
+    const task = !cancelled && (tasks[key] || (d < 0 && ['М','Л','Р'].includes(subject) ?
+      [({М:'Решить примеры',Л:'Прочитать рассказ',Р:'Выполнить упражнение'})[subject] + ' на с. ' + (48 + d % 30) + '.'] : null));
+    const lesson = {key, kid, d, number, subject, teacher, change, explanation, cancelled, start, end, marks, type, comment, absent, previous, task};
+    start = end + (child.lunch === number ? 30 : 10);
+    return lesson;
+  });
+}
+function lookup(key) {
+  const [kid,d,n] = key.split(':');
+  if (profile().kids.includes(kid)) return lessons(kid,+d)[n-1];
+}
+function nextLesson(l) {
+  for (let d = l.d + 1; d <= l.d + 30; d++) {
+    const next = lessons(l.kid,d).find(x => x.subject === l.subject && !x.cancelled);
+    if (next) return next;
+  }
+}
+const isNow = l => !l.cancelled && l.d === 0 && l.start <= state.clock && state.clock < l.end;
+const isPast = l => l.d < 0 || (l.d === 0 && l.start <= state.clock);
+const activeLessons = (kid,d) => lessons(kid,d).filter(l => !l.cancelled);
+const historyLessons = (kid, start, end) => range(start, end-start+1).flatMap(d => activeLessons(kid,d)).filter(isPast);
+const gradePeriods = {
+  term:  ['2 триместр', offset('2026-11-23'), 0],
+  first: ['1 триместр', offset('2026-09-01'), offset('2026-11-22')],
+  third: ['3 триместр', offset('2027-03-01'), offset('2027-05-31')],
+  week:  ['Эта неделя', -4, 0],
+  month: ['Декабрь', -17, 0],
+  year:  ['Учебный год', offset('2026-09-01'), 0]
+};
+// Примеры за прошедшие недели. Каждая отметка относится к реальному слоту расписания.
+// Последнее число — выставленный учителем итог первого триместра.
+const samples = {
+  s: {
+    М:['545454554545','54543455',5], Р:['454543544545','4545544',4], Л:['5455554555','55455',5],
+    О:['4555455','454',5], А:['44354544','454',4], Ф:['555455','55',5],
+    У:['55545','54',5], И:['45555','55',5], Т:['5455','5',5]
+  },
+  m: {
+    М:['45434454544','445354',4], Р:['54545545545','554545',5], Л:['44555454','4455',5],
+    О:['454545','55',5], Ф:['55545','545',5], У:['5545','5',5], И:['5455','54',5], Т:['5545','55',5]
+  },
+  t: {
+    М:['34455435445','4453554',4], Р:['4554545455','544555',5], Л:['4555554','5455',5],
+    О:['55454','45',5], А:['45445344','4544',4], Ф:['55555','55',5],
+    У:['5554','54',5], И:['5455','55',5], Т:['4554','45',5]
+  }
+};
+for (const [kid, bySubject] of Object.entries(samples)) {
+  for (const [i,start,end] of [[0,gradePeriods.first[1],gradePeriods.first[2]], [1,gradePeriods.term[1],-5]]) {
+    const past = range(start,end-start+1).flatMap(d => activeLessons(kid,d));
+    for (const [subject, series] of Object.entries(bySubject)) {
+      const slots = past.filter(l => l.subject === subject);
+      const values = series[i];
+      [...values].forEach((value,j) => {
+        const lesson = slots[Math.floor((j + .5) * slots.length / values.length)];
+        const type = ['Ответ на уроке','Работа на уроке','Домашняя работа','Проверочная работа','Ответ на уроке','Контрольная работа'][j % 6];
+        records[lesson.key] = [[Number(value)],type];
+      });
+    }
+  }
+}
+const sectionNames = {calendar:'Расписание', tasks:'Задания', grades:'Оценки', attendance:'Посещаемость', feed:'Лента', more:'Ещё', archive:'Архив итогов'};
+const modeNames = {day:'День',week:'Неделя',month:'Месяц'};
+const initial = user => ({
+  user, kid: profiles[user].kids[0], section:user === 'graduate' ? 'archive' : 'calendar', mode:'day', day:0, clock:645,
+  lesson:null, past:false, tasksKid:'all', feedKid:'all', subject:'all', read:[], gradeView:'dates',
+  gradePeriod:'term', period:'term', error:false
+});
+const profile = () => profiles[state.user];
+const childText = k => `${pupils[k].name} · ${pupils[k].grade} класс`;
+const storageKey = 'portal.diary.v1';
+let state = initial('parent');
+try {
+  const saved = JSON.parse(sessionStorage.getItem(storageKey));
+  if (saved && profiles[saved.user]?.kids?.includes(saved.kid) && Object.hasOwn(sectionNames,saved.section)) {
+    state = {...initial(saved.user), ...saved};
+    delete state.due;
+  }
+} catch { /* Встроенный просмотрщик может запрещать хранилище. */ }
+const popup = $('#popup');
+const pressed = yes => `aria-pressed="${yes}"`;
+const control = (action, label, glyph, style='') => `<button type="button" class="icon-button ${style}" data-action="${action}" title="${label}" aria-label="${label}">${icon(glyph)}</button>`;
+const segment = (labels, action, selected) => `<div class="segment">${Object.entries(labels).map(([v,label]) =>
+  `<button data-action="${action}" data-value="${v}" ${pressed(selected === v)}>${label}</button>`).join('')}</div>`;
+const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
+const childSelect = (filter, all) => `<select aria-label="Ребёнок" data-filter="${filter}">
+  ${all ? option('all','Все дети',state[filter]) : ''}
+  ${profile().kids.map(k => option(k,childText(k),state[filter])).join('')}</select>`;
+const familyList = () => ['tasks','feed'].includes(state.section);
+function childSwitcher() {
+  const {kids} = profile();
+  const label = k => `${pupils[k].name} <span>·&nbsp; ${pupils[k].grade} класс</span>`;
+  if (kids.length === 1) return `<span class="single">${label(state.kid)}</span>`;
+  if (state.section === 'tasks') {
+    return `<div class="row kids task-kids" role="group" aria-label="Задания детей">
+      <button data-action="tasks-kid" data-value="all" ${pressed(state.tasksKid === 'all')}>Все дети</button>
+      ${kids.map(k => `<button data-action="tasks-kid" data-value="${k}" ${pressed(k === state.tasksKid)}>${label(k)}</button>`).join('')}
+    </div>`;
+  }
+  if (state.section === 'feed') return childSelect('feedKid',true);
+  if (kids.length > 2) return childSelect('kid',false);
+  return `<div class="row kids" role="group" aria-label="Выбор ребёнка">${kids.map(k =>
+    `<button data-action="kid" data-value="${k}" ${pressed(k === state.kid)}>${label(k)}</button>`).join('')}</div>`;
+}
+
+function nav(mobile) {
+  if (state.section === 'archive') return '';
+  const tabs = mobile ? ['calendar','tasks','grades','feed','more'] : ['calendar','tasks','grades','attendance','feed'];
+  return `<nav class="${mobile ? 'mobile-nav' : 'row desktop-nav'}" aria-label="Разделы дневника">${tabs.map(id => {
+    const active = id === state.section || (id === 'more' && state.section === 'attendance');
+    return `<button data-action="${id === 'more' ? 'more' : 'section'}" data-value="${id}" class="nav-btn ${active ? 'active' : ''}" ${active ? 'aria-current="page"' : ''}>${icon(id)}${sectionNames[id]}</button>`;
+  }).join('')}</nav>`;
+}
+function header() {
+  const user = profile(), initials = user.name.split(' ').map(part=>part[0]).join('');
+  const unread = events().filter(e => !state.read.includes(e.id)).length;
+  return `<div class="wrap row brand-row">
+    <button class="brand" data-action="home" aria-label="Школа Горизонт, к расписанию">${logo}<span>Школа «Горизонт»</span></button>
+    <div class="cabinet row">${user.staff ? '<a class="desktop" href="#staff-zav">Работа</a><button class="only-phone" data-action="cabinets">Мои дети'+mini('down')+'</button><span class="desktop">Мои дети</span>' : user.student ? 'Мой дневник' : 'Мои дети'}</div>
+    <button class="demo only-phone end" data-action="demo" aria-label="Демонстрация">${mini('demo')}Демо</button>
+    <button class="icon-button bell" data-action="notifications" aria-label="Уведомления, непрочитанных ${unread}">${icon('bell')}${unread ? `<span class="counter">${unread}</span>` : ''}</button>
+    <button class="person" data-action="profile" aria-label="Профиль, ${user.name}">
+      <span class="avatar">${initials}</span><span class="desktop">${user.name}<small>${user.role}</small></span>${icon('down','s16 desktop')}
+    </button>
+  </div>
+  <div class="wrap between nav-row">${nav(false)}
+    <button class="demo" data-action="demo" title="Пользователи и время в макете">${mini('demo')}Демо · ${time(state.clock)}</button>
+  </div>${nav(true)}`;
+}
+function titleBar() {
+  const schedule = state.section === 'calendar';
+  return `<div class="row title with-kids"><h1>${sectionNames[state.section]}</h1>${childSwitcher()}
+    ${state.section === 'grades' ? gradePeriodControl() : ''}
+    ${schedule ? `<div class="controls row end">
+      <div class="desktop">${segment(modeNames,'mode',state.mode)}</div>
+      <button class="only-phone soft" data-action="modes">${modeNames[state.mode]}${mini('down')}</button>
+      ${control('print','Печать расписания','print','print')}
+    </div>` : ''}
+  </div>`;
+}
+function dateBar() {
+  const {day,mode,kid} = state;
+  const monday = day-weekday(day), sunday = monday + 6;
+  const weekTitle = (date(monday).getUTCMonth() === date(sunday).getUTCMonth() ? date(monday).getUTCDate() : dayText(monday)) + ' – ' + dayText(sunday);
+  const title = mode === 'day' ? longDate(day) : mode === 'week' ? weekTitle : monthName(day);
+  const active = activeLessons(kid,day);
+  const changed = lessons(kid,day).find(l => l.change);
+  const changeNote = changed && (changed.cancelled ? `${changed.number}-й урок отменён` : `${changed.change} на ${changed.number}-м уроке`);
+  const summary = active.length && !state.error && mode === 'day' ? `
+    <span class="inline">${icon('clock')}${lessonsCount(active.length)} · до ${time(active.at(-1).end)}</span>
+    ${changed ? `<button class="change-note" ${lessonAction(changed)}>${changeNote}${mini('right')}</button>` : ''}` : '';
+  return `<div class="row period">
+    <div class="row arrows">${control('prev','Назад по календарю','left')}${control('next','Вперёд по календарю','right')}</div>
+    <button class="date" data-action="picker" title="Выбрать дату">${title}${icon('calendar')}</button>
+    <button class="today soft" data-action="today">Сегодня</button>
+    ${shortened(day) && mode === 'day' ? '<span class="badge">Сокращённый день</span>' : ''}
+    ${summary ? `<span class="row summary">${summary}</span>` : ''}
+  </div>`;
+}
+const grade = (n,comment=false) => `<span class="mark g${n}">${n}${comment ? mini('comment') : ''}</span>`;
+const marks = l => `<span class="row marks">${l.marks.map((n,i) => grade(n, !i && l.comment)).join('')}${l.absent ? `<span class="mark absent" title="${l.absent}" aria-label="Пропуск, ${l.absent}">П</span>` : ''}</span>`;
+const badge = l => l.change ? `<span class="badge">${l.change}</span>` : tests.includes(l.key) ? '<span class="badge">Контрольная</span>' : '';
+const lessonAction = l => `data-action="lesson" data-value="${l.key}"`;
+function lessonRow(l) {
+  const now = isNow(l), next = !l.cancelled && isPast(l) ? nextLesson(l) : null;
+  const upcoming = next?.task && next.d > 0;
+  return `<button class="lesson ${now ? 'now' : ''} ${l.cancelled ? 'cancelled' : ''} ${l.key === state.lesson ? 'chosen' : ''}"
+      ${lessonAction(l)} aria-expanded="${l.key === state.lesson}">
+    <span class="times"><b>${time(l.start)}</b>${time(l.end)}</span>
+    <span>
+      <span class="row subject-row"><span class="subject">${l.number}. ${subjectName(l.subject)}</span>
+        ${now ? '<span class="badge current">Сейчас</span>' : ''}${badge(l)}</span>
+      <span class="teacher">${l.teacher}</span>
+      ${l.task ? `<span class="work">${mini('book')}<span class="ellipsis">${l.task[0]}</span>${l.task[1] ? mini('clip') : ''}</span>` : ''}
+      ${upcoming ? `<span class="inline new-work">Новое ДЗ к ${dayText(next.d)}${mini('right')}</span>` : ''}
+    </span>
+    ${marks(l)}${icon('right','chevron')}
+  </button>`;
+}
+function breakRow(l, next) {
+  const lunch = l.number === pupils[l.kid].lunch;
+  const now = l.d === 0 && state.clock >= l.end && state.clock < next.start && !next.cancelled;
+  return `<div class="break"><span class="inline ${lunch ? 'lunch' : ''}">
+    ${lunch ? `${mini('food')}Обед · ${time(l.end)}–${time(next.start)}` : `Перемена · ${next.start-l.end} мин`}
+    ${now ? `<b>Следующий урок в ${time(next.start)}</b>` : ''}
+  </span></div>`;
+}
+const jumpTo = (d,label) => `<button class="link" data-action="day" data-value="${d}">${label}${mini('arrow')}</button>`;
+function emptyDay(d) {
+  const next = nextSchoolDay(d);
+  return `<div class="center">${icon('calendar')}<h2>${dayOff(d)}</h2>
+    ${next !== undefined ? `<p>Ближайший учебный день</p>${jumpTo(next,longDate(next))}` : '<button class="soft" data-action="today">Вернуться к сегодняшнему дню</button>'}
+  </div>`;
+}
+function dayView() {
+  const {kid,day,clock} = state;
+  const rows = lessons(kid,day);
+  if (!rows.length) return emptyDay(day);
+  const next = nextSchoolDay(day), finished = day === 0 && activeLessons(kid,day).at(-1).end <= clock;
+  return `<div class="lesson-list">${rows.map((l,i) =>
+    lessonRow(l) + (rows[i+1] && !rows[i+1].cancelled ? breakRow(l,rows[i+1]) : '')).join('')}</div>
+    ${finished && next !== undefined ? `<div class="notice">Занятия закончились. ${jumpTo(next,longDate(next))}</div>` : ''}`;
+}
+function weekView() {
+  return `<div class="week">${range(state.day-weekday(state.day),7).map(d => `
+    <div class="day-block ${d === state.day ? 'selected' : ''}">
+      ${jumpTo(d,longDate(d))}
+      ${shortened(d) ? '<p class="badge">Сокращённый день</p>' : ''}
+      ${dayOff(d) ? `<p class="muted">${dayOff(d)}</p>` : lessons(state.kid,d).map(l =>
+        `<button class="week-lesson" ${lessonAction(l)}><small>${time(l.start)}</small> ${subjectName(l.subject)}${badge(l)}</button>`).join('')}
+    </div>`).join('')}</div>`;
+}
+function calendar(d, compact) {
+  const start = monthStart(d), first = start-weekday(start), count = Math.ceil((monthStart(d,1)-first)/7)*7;
+  return `<div class="calendar ${compact ? '' : 'month'}">
+    ${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(label=>`<small>${label}</small>`).join('')}
+    ${range(first,count).map(n => {
+      const off = dayOff(n), rows = lessons(state.kid,n), total = rows.filter(l => !l.cancelled).length;
+      const event = shortened(n) ? 'Сокращённый день' : rows.find(l => l.change)?.change || (rows.some(l => tests.includes(l.key)) ? 'Контрольная' : '');
+      const text = off || lessonsCount(total);
+      const classes = [off && 'off', off.includes('аникулы') && 'vacation', n === 0 && 'today', n === state.day && 'selected', (n < start || n >= monthStart(d,1)) && 'outside', event && 'event'].filter(Boolean).join(' ');
+      return `<button class="cal-day ${classes}" data-action="day" data-value="${n}" aria-label="${longDate(n)}, ${text} ${event}">
+        ${date(n).getUTCDate()}${compact ? '' : `<small>${text}</small>${event ? `<small>${event}</small>` : ''}`}
+      </button>`;
+    }).join('')}</div>
+    <div class="legend"><span><i></i>Изменения и контрольные</span><span><i class="vacation"></i>Каникулы</span></div>`;
+}
+function schedule() {
+  const views = { day:dayView, week:weekView, month:() => calendar(state.day,false) };
+  const error = `<div class="center"><h2>Не удалось загрузить расписание</h2><button class="soft" data-action="retry">Повторить</button></div>`;
+  return `<section class="schedule box">${dateBar()}${state.error ? error : views[state.mode]()}</section>`;
+}
+const allTasks = kid => historyAndFuture(kid).filter(l => l.task);
+function historyAndFuture(kid) {
+  return range(-28, 43).flatMap(d => activeLessons(kid,d));
+}
+const recentGrades = kid => historyLessons(kid,gradePeriods.term[1],0).filter(l=>l.marks.length).reverse();
+function sidebar() {
+  if (state.section === 'archive') return '';
+  if (state.section !== 'calendar') {
+    const kids = familyList() ? familyFilter(state.section+'Kid') : [state.kid];
+    const exams = kids.flatMap(k => historyAndFuture(k).filter(l => tests.includes(l.key))).sort((a,b)=>a.d-b.d);
+    return `<aside class="stack side-stack"><section class="box side">
+      <div class="art-head"><h2>Контрольные</h2><p>На следующей неделе</p>${books}</div>
+      <div class="list">${exams.map(l=>`<button class="list-item" ${lessonAction(l)}>${subjectIcon(l.subject)}
+        <span><b>${subjectName(l.subject)}</b><small>${dayText(l.d)} · ${time(l.start)}${kids.length > 1 ? ' · '+pupils[l.kid].name : ''}</small></span>
+        ${icon('right','end muted')}</button>`).join('')}</div>
+    </section></aside>`;
+  }
+  const upcoming = allTasks(state.kid).filter(l => l.d > 0);
+  const first = upcoming[0]?.d;
+  const grades = recentGrades(state.kid);
+  return `<aside class="stack side-stack">
+    ${upcoming.length ? `<section class="box side">
+      <div class="art-head"><h2>Ближайшие задания</h2><p>${longDate(first)}</p>${books}</div>
+      <div class="list">${upcoming.filter(l=>l.d === first).slice(0,3).map(l =>
+        `<button class="list-item" ${lessonAction(l)}>${subjectIcon(l.subject)}
+          <span><b>${subjectName(l.subject)}</b><span class="muted ellipsis">${l.task[0]}</span></span>
+          ${l.task[1] ? mini('clip') : ''}
+        </button>`).join('')}
+      </div>
+      <button class="soft to-all" data-action="section" data-value="tasks">Все задания${mini('arrow')}</button>
+    </section>` : ''}
+    <section class="box side grades">
+      <div class="between card-head"><h2>Последние оценки</h2><button class="link" data-action="section" data-value="grades">К оценкам${mini('right')}</button></div>
+      <div class="list">${grades.slice(0,3).map(l =>
+        `<button class="list-item" ${lessonAction(l)}>${grade(l.marks[0])}
+          <span><b>${subjectName(l.subject)}</b><span class="muted">${l.type}</span></span>
+          <small class="end">${l.d === 0 ? 'Сегодня' : l.d === -1 ? 'Вчера' : dayText(l.d)}</small>
+        </button>`).join('') || '<p class="muted">Оценок пока нет</p>'}</div>
+    </section>
+  </aside>`;
+}
+function homework(l,title) {
+  const [text,file] = l.task || ['Домашнего задания нет'];
+  const material = l.d === 0 ? 'Запиши условие, решение и ответ. В одном пакете 18 яблок, во втором на 7 меньше. Сколько яблок в двух пакетах?' :
+    'Вычисли и проверь ответ обратным действием.\n36 + 18 =\n71 − 29 =\n25 + 47 =\n90 − 54 =';
+  return `<div class="detail-group"><h3>${title}</h3><small>${longDate(l.d)}</small><p>${text}</p>
+    ${file ? `<a class="inline link file" download="${file}" href="data:text/plain;charset=utf-8,${encodeURIComponent(text+'\n\n'+material)}">${mini('clip')}${file}</a>` : ''}
+  </div>`;
+}
+const weight = l => l.type === 'Проверочная работа' ? 3 : l.type === 'Контрольная работа' ? 2 : 1;
+function detail(l) {
+  const next = nextLesson(l);
+  const [, , , , topic, description] = subjects[l.subject];
+  return `<aside class="box detail" aria-label="Карточка урока" tabindex="-1">
+    <div class="between detail-top">
+      <button class="link mobile-back" data-action="close">${mini('left')}Назад</button>
+      <strong>${childText(l.kid)}</strong>${control('close','Закрыть урок','close')}
+    </div>
+    <h2>${subjectName(l.subject)}</h2>
+    <p>${longDate(l.d)}</p><p class="muted">${l.number}-й урок · ${time(l.start)}–${time(l.end)}</p>
+    ${badge(l)}${l.explanation ? `<p class="muted">${l.explanation}</p>` : ''}
+    <div class="detail-group"><small>Учитель</small><b>${l.teacher}</b></div>
+    ${l.cancelled ? '' : `<div class="detail-group">
+      <h3>${topic}</h3><p>${description}</p><small>${l.type}${l.marks.length ? ' · Вес ' + weight(l) : ''}</small>
+      ${l.marks.length || l.absent ? `<div class="row">${marks(l)}<p>${l.comment || ''}</p></div>` : ''}
+      ${l.previous ? `<small>Оценка исправлена с ${l.previous} на ${l.marks[0]}</small>` : ''}
+      ${l.absent ? `<p>Пропуск · ${l.absent}</p>` : ''}
+    </div>
+    ${homework(l,'К этому уроку')}
+    ${next ? homework(next,'К следующему уроку') : ''}
+    <button class="soft full-width" data-action="to-tasks" data-value="${l.key}">Перейти к заданиям${mini('arrow')}</button>`}
+  </aside>`;
+}
+
+function familyFilter(key) {
+  return profile().kids.filter(k => state[key] === 'all' || k === state[key]);
+}
+function grouped(rows, renderRow) {
+  const groups = new Map();
+  for (const l of rows) {
+    if (!groups.has(l.d)) groups.set(l.d,[]);
+    groups.get(l.d).push(l);
+  }
+  return [...groups].map(([d,list]) => `<h2 class="section-title">${longDate(d)}</h2><section class="box">${list.map(renderRow).join('')}</section>`).join('');
+}
+function tasksView() {
+  const all = familyFilter('tasksKid').flatMap(allTasks);
+  const rows = all.filter(l => state.past === isPast(l) && (state.subject === 'all' || state.subject === l.subject));
+  rows.sort((a,b) => (state.past ? -1 : 1) * (a.d-b.d || a.start-b.start));
+  return `<div class="row filters">
+    ${segment({next:'Предстоящие',past:'Прошедшие'},'task-time',state.past ? 'past' : 'next')}
+    <select aria-label="Предмет" data-filter="subject">${option('all','Все предметы',state.subject)}
+      ${[...new Set(all.map(l=>l.subject))].map(id=>option(id,subjectName(id),state.subject)).join('')}</select>
+    ${state.subject !== 'all' ? '<button class="link" data-action="reset-tasks">Сбросить</button>' : ''}
+  </div>
+  ${grouped(rows, l => `<button class="item" ${lessonAction(l)}>${subjectIcon(l.subject)}
+    <span>${profile().student ? '' : `<small>${childText(l.kid)}</small>`}<b>${subjectName(l.subject)}</b>${l.task[0]}
+    ${l.task[1] ? `<small class="inline">${mini('clip')}${l.task[1]}</small>` : ''}</span>${icon('right','end muted')}</button>`)
+    || '<div class="box center">На выбранные даты заданий нет</div>'}`;
+}
+const periodStarts = {week:-4, month:-17, term:-25};
+function periodFilter() {
+  return `<select aria-label="Период" data-filter="period">
+    ${Object.entries({week:'14–18 декабря',month:'Декабрь',term:'2 триместр'}).map(([v,t]) => option(v,t,state.period)).join('')}
+  </select>`;
+}
+function resultRow(l) {
+  return `<button class="item" ${lessonAction(l)}><span><b>${subjectName(l.subject)}</b><small>${dayText(l.d)} · ${l.absent || l.type}</small></span>
+    <span class="end">${marks(l)}</span>${mini('right')}</button>`;
+}
+const gradeViews = {
+  dates: ['По датам','calendar'], subjects: ['Все оценки','rows'],
+  journal: ['Журнал','grid'], totals: ['Итоги','medal']
+};
+function gradePeriodControl() {
+  if (state.gradeView === 'totals') return '<span class="end muted">2026/27 учебный год</span>';
+  const [label,start,end] = gradePeriods[state.gradePeriod];
+  return `<div class="row end grade-period">
+    <span class="muted">${dayText(start)} – ${dayText(end)}</span>
+    <label class="period-select">${icon('calendar')}${label}${mini('down')}
+      <select aria-label="Период оценок" data-filter="gradePeriod">
+        ${['week','month','first','term','third','year'].map(key => option(key,gradePeriods[key][0],state.gradePeriod)).join('')}
+      </select>
+    </label>
+  </div>`;
+}
+function gradeData(period) {
+  const [,start,end] = gradePeriods[period];
+  const lessons = historyLessons(state.kid,start,end);
+  const subjectsInClass = Object.keys(subjects).filter(id => pupils[state.kid].week.some(day => day.includes(id)));
+  const rows = subjectsInClass.map(id => {
+    const classes = lessons.filter(l => l.subject === id);
+    const graded = classes.filter(l => l.marks.length);
+    const values = graded.flatMap(l => l.marks.map(n => [n,weight(l)]));
+    const sum = values.reduce((s,[n,w]) => s + n*w, 0);
+    const total = values.reduce((s,[,w]) => s + w, 0);
+    const average = total ? (sum/total).toFixed(2).replace('.',',') : '—';
+    const estimate = total ? Math.round(sum/total) : null;
+    const final = period === 'first' ? samples[state.kid][id][2] : null;
+    return {id,classes,graded,values,sum,total,average,estimate,final};
+  });
+  return {lessons, rows};
+}
+function subjectButton(id,period=state.gradePeriod) {
+  return `<button class="grade-subject" data-action="subject" data-value="${id}" data-period="${period}">
+    ${subjectIcon(id)}<span>${subjectName(id)}</span>${mini('right')}</button>`;
+}
+function averageCell(row) {
+  return row.total ? `<button class="average" data-action="subject" data-value="${row.id}"
+    aria-label="${subjectName(row.id)}, средний балл ${row.average}. Показать расчёт">${row.average}</button>` : '—';
+}
+function gradeButton(l, showLesson=false) {
+  const numbers = l.marks.map(n => grade(n)).join('');
+  const absent = showLesson && l.absent;
+  const result = l.marks.length ? 'Оценка '+l.marks.join(' и ')+', вес '+weight(l) : 'Без оценки';
+  const label = [subjectName(l.subject),dayText(l.d),l.type,result,absent,l.comment].filter(Boolean).join(' · ');
+  return `<button class="grade-entry" ${lessonAction(l)} title="${label}" aria-label="${label}">
+    ${numbers}${absent ? '<span class="mark absent">П</span>' : ''}
+    ${!numbers && !absent ? '<span class="empty-lesson"></span>' : ''}
+  </button>`;
+}
+function subjectTable(rows) {
+  const first = state.gradePeriod === 'first', term = state.gradePeriod === 'term';
+  return `<div class="box grade-card"><table class="grade-table overview" aria-label="Все оценки по предметам">
+    <thead><tr><th scope="col">Предмет</th><th scope="col">Оценки</th><th scope="col">Средний балл</th>
+      ${first || term ? `<th scope="col">${first ? 'Итоговая' : 'Расчётная'}</th>` : ''}</tr></thead>
+    <tbody>${rows.map(row => `<tr>
+      <th scope="row">${subjectButton(row.id)}</th>
+      <td class="grade-collection"><div>${row.graded.map(l => gradeButton(l)).join('') || '<small>Нет оценок</small>'}</div></td>
+      <td class="average-cell">${averageCell(row)}</td>
+      ${first ? `<td class="term-result">${grade(row.final)}</td>` : ''}
+      ${term ? `<td class="term-result">${row.estimate ? `<span class="estimate">${row.estimate}</span>` : '—'}</td>` : ''}
+    </tr>`).join('')}</tbody></table>
+    <div class="grade-foot">${mini('info')}<span>Нажмите на предмет, чтобы увидеть расчёт среднего, или на оценку, чтобы открыть урок.${term ? ' Итог за триместр выставит учитель.' : ''}</span></div>
+  </div>`;
+}
+function journalTable({rows,lessons}) {
+  const days = [...new Set(lessons.map(l => l.d))];
+  const months = [...new Set(days.map(d => monthStart(d)))];
+  const monthHeaders = months.map(m => {
+    const count = days.filter(d => monthStart(d) === m).length;
+    return `<th scope="colgroup" colspan="${count}">${cap(fmt(m,{month:count < 3 ? 'short' : 'long'}))}</th>`;
+  }).join('');
+  const dayHeaders = days.map(d => `<th scope="col" data-day="${d}" class="${d === 0 ? 'current-date' : ''}">
+    <span>${date(d).getUTCDate()}</span><small>${fmt(d,{weekday:'short'})}</small></th>`).join('');
+  return `<div class="box grade-card">
+    <div class="journal-scroll" tabindex="0" role="region" aria-label="Даты уроков, горизонтальная прокрутка">
+      <table class="grade-table journal" aria-label="Журнал оценок по датам уроков">
+        <thead><tr class="month-headers"><th class="pinned" scope="col" rowspan="2">Предмет</th>
+          ${monthHeaders}<th scope="col" class="pinned-average" rowspan="2">Средний<br>балл</th></tr>
+          <tr>${dayHeaders}</tr></thead>
+        <tbody>${rows.map(row => `<tr><th class="pinned" scope="row">${subjectButton(row.id)}</th>
+          ${days.map(d => {
+            const lessonsOnDate = row.classes.filter(l => l.d === d);
+            return `<td class="${d === 0 ? 'current-date' : ''}">${lessonsOnDate.map(l => gradeButton(l,true)).join('')}</td>`;
+          }).join('')}
+          <td class="pinned-average">${averageCell(row)}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="grade-foot journal-key">
+      <span class="inline"><i class="empty-lesson"></i>Урок без оценки</span>
+      <span class="inline"><b class="mark absent">П</b>Пропуск</span>
+      <span>Пустая ячейка — урока не было</span>
+    </div>
+  </div>`;
+}
+function gradeTotals() {
+  const {rows} = gradeData('first');
+  return `<div class="box grade-card"><table class="grade-table totals" aria-label="Итоговые оценки">
+    <thead><tr><th scope="col">Предмет</th>
+      ${[1,2,3].map(n=>`<th scope="col">${n}<span class="desktop"> триместр</span></th>`).join('')}<th scope="col">Год</th>
+    </tr></thead>
+    <tbody>${rows.map(row=>`<tr><th scope="row">${subjectButton(row.id,'first')}</th>
+      <td><button class="grade-entry" data-action="subject" data-value="${row.id}" data-period="first"
+        aria-label="${subjectName(row.id)}, 1 триместр, итоговая ${row.final}">${grade(row.final)}</button></td>
+      <td>—</td><td>—</td><td>—</td></tr>`).join('')}</tbody></table>
+    <div class="grade-foot">${mini('info')}Выставлены итоги за 1 триместр. Прочерк означает, что итоговой оценки пока нет.</div></div>`;
+}
+function gradesView() {
+  const view = state.gradeView;
+  const tabs = Object.entries(gradeViews).map(([v,[label,glyph]]) =>
+    `<button data-action="grade-view" data-value="${v}" ${pressed(view === v)}>${icon(glyph)}${label}</button>`).join('');
+  const bar = `<div class="grade-tools between"><div class="segment" role="group" aria-label="Вид оценок">${tabs}</div>
+    ${view === 'journal' ? `<div class="row journal-nav" hidden>
+      ${control('journal-prev','Более ранние даты','left')}<span class="visible-dates"></span>${control('journal-next','Более поздние даты','right')}</div>` : ''}
+  </div>`;
+  if (view === 'totals') return bar + gradeTotals();
+  const data = gradeData(state.gradePeriod);
+  if (!data.lessons.length) return bar + `<section class="center box">${icon('calendar')}<h2>Триместр ещё не начался</h2>
+    <p class="muted">Первые занятия пройдут 1 марта.</p><button class="soft" data-action="current-grade-period">Вернуться во 2 триместр</button></section>`;
+  if (view === 'journal') return bar + journalTable(data);
+  if (view === 'dates') {
+    const list = data.lessons.filter(l => l.marks.length).reverse();
+    return bar + grouped(list, l => `<button class="item" ${lessonAction(l)}>${subjectIcon(l.subject)}
+      <span><b>${subjectName(l.subject)}</b><small>${l.type} · Вес ${weight(l)}</small></span>
+      <span class="end">${marks(l)}</span>${mini('right')}</button>`);
+  }
+  return bar + subjectTable(data.rows);
+}
+function subjectDetails(id,period) {
+  const row = gradeData(period).rows.find(r => r.id === id);
+  const formula = row.values.map(([n,w]) => w > 1 ? `${n} × ${w}` : n).join(' + ');
+  modal(subjectName(id),`<div class="calculation" data-subject="${id}" data-period="${period}">
+    <p>${childText(state.kid)} · ${gradePeriods[period][0]}</p>
+    ${row.total ? `<div class="average-info">
+      <div class="between"><b>Средний балл</b><strong>${row.average}</strong></div>
+      <p>(${formula}) / ${row.total} = ${row.average}</p>
+      <small>Каждая оценка умножается на вес работы. Сумма делится на общий вес (${row.total}).</small>
+      ${row.final ? `<p>Итог за триместр · <b>${row.final}</b></p>` : period === 'term' ? `<p>Расчётная оценка · <b>${row.estimate}</b></p>` : ''}
+    </div>` : '<p class="pad">За этот период оценок нет.</p>'}
+    ${row.graded.reverse().map(l => `<button class="list-item" ${lessonAction(l)}>
+      <span><b>${l.type}</b><small>${dayText(l.d)} · Вес ${weight(l)}</small></span>
+      <span class="end">${marks(l)}</span>${mini('right')}</button>`).join('')}
+  </div>`);
+  popup.scrollTop = 0;
+}
+function attendanceView() {
+  const list = historyLessons(state.kid,periodStarts[state.period],0).filter(l => !isNow(l));
+  const missed = list.filter(l=>l.absent), visited = list.length-missed.length;
+  return `<div class="filters">${periodFilter()}</div>
+    <div class="box pad row stats">
+      <span><b>${list.length}</b>Проведено</span><span><b>${visited}</b>Посещено</span><span><b>${Math.round(100*visited/list.length)}%</b>Посещаемость</span>
+    </div><h2 class="section-title">Пропуски · ${missed.length}</h2>
+    <div class="box">${missed.map(resultRow).join('') || '<p class="pad">За этот период пропусков нет</p>'}</div>`;
+}
+function archiveView() {
+  const marks = [['Математика',5,4,5,5],['Русский язык',4,4,5,4],['Литература',5,5,5,5],['История',4,5,5,5],['Биология',5,4,4,4],['Физкультура',5,5,5,5]];
+  return `<section class="box archive">
+    <h2>2025/26 учебный год</h2>
+    <p class="muted">Обучение завершено. Доступны итоговые оценки за триместры и год.</p>
+    <div class="archive-row muted"><span>Предмет</span><span>I</span><span>II</span><span>III</span><b>Год</b></div>
+    ${marks.map(([subject,...values]) => `<div class="archive-row"><span>${subject}</span>${values.map(n=>grade(n)).join('')}</div>`).join('')}
+  </section>`;
+}
+function events() {
+  return profile().kids.flatMap(k => {
+    const l = recentGrades(k)[0], change = historyAndFuture(k).find(x => x.d >= 0 && x.change);
+    const result = [];
+    if (l) result.push({id:l.key, title:`${subjectName(l.subject)} · Оценка ${l.marks[0]}`, kid:k, text:l.type});
+    if (change) result.push({id:change.key, title:`${change.change} · ${subjectName(change.subject)}`, kid:k, text:change.explanation});
+    return result;
+  });
+}
+function feedView() {
+  return events().filter(e => familyFilter('feedKid').includes(e.kid)).map(e => `
+    <article class="box pad post"><small>${childText(e.kid)} · ${dayText(lookup(e.id).d)}</small>
+      <h3>${e.title}</h3><p>${e.text}</p>
+      <button class="link" data-action="event" data-value="${e.id}">Открыть урок${mini('right')}</button>
+    </article>`).join('') + `<article class="box pad post"><small>Новости школы · 16 декабря</small>
+    <h3>Зимние каникулы с 31 декабря по 10 января</h3>
+    <p>30 декабря занятия пройдут по сокращённому расписанию. В понедельник, 11 января, ждём всех на занятиях по обычному расписанию.</p>
+    ${jumpTo(12,'Расписание на 30 декабря')}</article>`;
+}
+function modal(title,body) {
+  popup.innerHTML = `<div class="between"><h2 id="modal-title">${title}</h2>${control('dismiss','Закрыть','close')}</div>${body}`;
+  if (!popup.open) popup.showModal();
+}
+const menuItem = (action,label,value='',selected=false,sub='') => `<button class="menu-item ${selected ? 'active' : ''}" data-action="${action}" data-value="${value}">
+  <span>${label}${sub ? `<small>${sub}</small>` : ''}</span>${selected ? icon('check','end') : ''}</button>`;
+function demo() {
+  const archived = state.section === 'archive';
+  modal('Демонстрация',`<p>Пятница, 18 декабря 2026 года. Имена и учебные данные вымышлены.</p>
+    ${archived ? '' : '<h3>Время в школе</h3>'+segment({615:'10:15',645:'10:45',735:'12:15'},'clock',String(state.clock))}
+    <h3>Дневник</h3>
+    ${Object.entries(profiles).filter(([id])=>id !== 'graduate').map(([id,p])=>menuItem('user',p.name,id,state.user === id,p.role+' · '+(p.student ? pupils[p.kids[0]].grade+' класс' : ['','один ребёнок','двое детей','трое детей'][p.kids.length]))).join('')}
+    ${menuItem('user',profiles.graduate.name,'graduate',state.user === 'graduate','Выпускница · Архив итогов')}
+    ${archived ? '' : '<h3>Состояния расписания</h3>' + menuItem('day','Сокращённый день','12') + menuItem('day','Каникулы','13') + menuItem('day','До публикации','171') + menuItem('error','Ошибка загрузки')}
+    <h3>Сотрудники</h3>
+    <a class="menu-item" href="#staff-tea">Открыть прежний макет${mini('arrow')}</a>`);
+}
+function profileModal() {
+  const p = profile();
+  modal('Профиль',`<h3>${p.name}</h3><p>${p.role}</p><p>${p.login}</p>
+    <h3>${p.student ? 'Мой класс' : 'Мои дети'}</h3>
+    ${p.kids.map(k => menuItem('open-child',childText(k),k,false,pupils[k].graduated ? 'Выпуск 2026 года' : 'Классный руководитель · '+pupils[k].teacher)).join('')}`);
+}
+function notifications() {
+  if (state.section === 'archive') return modal('Уведомления','<p>Новых уведомлений нет</p>');
+  modal('Уведомления',events().map(e => menuItem('event',e.title,e.id,false,childText(e.kid)+' · '+dayText(lookup(e.id).d))).join('') +
+    '<button class="soft full-width" data-action="all-events">Все уведомления</button>');
+}
+let pickerMonth;
+function picker(d) {
+  pickerMonth = d;
+  modal('Выберите дату',`<div class="between">${control('earlier','Предыдущий месяц','left')}<b>${monthName(d)}</b>${control('later','Следующий месяц','right')}</div>
+    ${calendar(d,true)}<button class="soft full-width" data-action="today">Сегодня</button>`);
+}
+function more() {
+  modal('Ещё', `<button class="menu-item" data-action="section" data-value="attendance">${icon('attendance')}Посещаемость</button>
+    <button class="menu-item" data-action="notifications">${icon('bell')}Уведомления</button>
+    <button class="menu-item" data-action="profile">${icon('attendance')}Профиль</button>`);
+}
+function cabinets() {
+  modal('Кабинеты','<a class="menu-item" href="#staff-zav">Работа</a>'+menuItem('dismiss','Мои дети','',true));
+}
+function modes() {
+  modal('Вид расписания',Object.entries(modeNames).map(([id,name])=>menuItem('mode',name,id,id === state.mode)).join('') +
+    `<button class="menu-item" data-action="print">${icon('print')}Печать расписания</button>`);
+}
+const main = $('#main');
+const pages = {calendar:schedule, tasks:tasksView, grades:gradesView, attendance:attendanceView, feed:feedView, archive:archiveView};
+const narrow = matchMedia('(max-width: 920px)');
+function storeState() {
+  try { sessionStorage.setItem(storageKey,JSON.stringify(state)); } catch {}
+}
+function positionDetail() {
+  const card = $('.detail');
+  const cover = !!card && (narrow.matches || state.section === 'grades');
+  $('#header').inert = cover;
+  for (const el of main.querySelectorAll('.title,.content')) el.inert = cover;
+  if (card) {
+    card.setAttribute('role',cover ? 'dialog' : 'region');
+    if (cover) card.setAttribute('aria-modal','true');
+    else card.removeAttribute('aria-modal');
+    card.focus({preventScroll:true});
+  }
+}
+function adjustJournal() {
+  const scroll = $('.journal-scroll');
+  if (!scroll) return;
+  const nav = $('.journal-nav'), max = scroll.scrollWidth - scroll.clientWidth;
+  nav.hidden = max < 2;
+  if (nav.hidden) return;
+  nav.firstElementChild.disabled = scroll.scrollLeft < 1;
+  nav.lastElementChild.disabled = scroll.scrollLeft >= max - 1;
+  const left = $('.pinned').getBoundingClientRect().right;
+  const right = $('.pinned-average').getBoundingClientRect().left;
+  const visible = [...scroll.querySelectorAll('[data-day]')].filter(cell => {
+    const rect = cell.getBoundingClientRect();
+    const middle = rect.left + rect.width / 2;
+    return middle > left && middle < right;
+  });
+  if (visible.length) {
+    const first = Number(visible[0].dataset.day), last = Number(visible.at(-1).dataset.day);
+    const start = monthStart(first) === monthStart(last) ? date(first).getUTCDate() : dayText(first);
+    $('.visible-dates').textContent = first === last ? dayText(first) : `${start}–${dayText(last)}`;
+  }
+}
+function scrollJournal(direction) {
+  const scroll = $('.journal-scroll');
+  const space = scroll.clientWidth - $('.pinned').offsetWidth - $('.pinned-average').offsetWidth;
+  scroll.scrollBy({left:direction * Math.min(space - 30, 5*$('.journal td').offsetWidth), behavior:'smooth'});
+}
+window.addEventListener('resize',adjustJournal);
+function render() {
+  const lesson = state.lesson && lookup(state.lesson);
+  if (!lesson && history.state?.lesson) history.replaceState(null,'');
+  const grades = state.section === 'grades';
+  const oldJournal = $('.journal-scroll');
+  const oldPosition = oldJournal?.dataset.period === state.gradePeriod && oldJournal.scrollLeft + oldJournal.clientWidth < oldJournal.scrollWidth - 1
+    ? oldJournal.scrollLeft : null;
+  document.title = sectionNames[state.section] + ' · ' + childText(state.kid) + ' · Школьный портал';
+  $('#header').innerHTML = header();
+  const panel = lesson ? detail(lesson) : grades ? '' : sidebar();
+  main.innerHTML = titleBar() + `<div class="${grades ? 'grade-layout' : 'split'}">
+    <div class="content">${pages[state.section]()}</div>
+    ${panel}${lesson && grades ? '<button class="grade-backdrop" tabindex="-1" aria-hidden="true" data-action="close"></button>' : ''}</div>`;
+  const scroll = $('.journal-scroll');
+  if (scroll) {
+    scroll.dataset.period = state.gradePeriod;
+    scroll.scrollLeft = oldPosition ?? scroll.scrollWidth;
+    scroll.addEventListener('scroll',adjustJournal,{passive:true});
+    adjustJournal();
+  }
+  positionDetail();
+  storeState();
+}
+function showDay(d) {
+  Object.assign(state,{section:'calendar',day:d,mode:'day',lesson:null,error:false});
+}
+function changePeriod(step) {
+  if (state.mode === 'month') {
+    state.day = Math.min(monthStart(state.day,step) + date(state.day).getUTCDate() - 1, monthStart(state.day,step+1)-1);
+  } else state.day += (state.mode === 'week' ? 7 : 1)*step;
+}
+function changeKid(k) {
+  state.kid = k;
+  state.error = false;
+  state.lesson = null;
+}
+let scrollBefore = 0, trigger, returnSubject;
+function openLesson(key, target) {
+  if (!lookup(key)) return;
+  if (!state.lesson) {
+    scrollBefore = window.scrollY;
+    if (!history.state?.lesson) {
+      try { window.history.pushState({lesson:true},''); } catch {}
+    }
+  }
+  state.lesson = key;
+  trigger = target;
+  render();
+}
+function closeLesson() {
+  if (!state.lesson) return;
+  state.lesson = null;
+  render();
+  window.scrollTo(0,scrollBefore);
+  if (trigger) main.querySelector(trigger)?.focus({preventScroll:true});
+  if (returnSubject && state.section === 'grades') {
+    subjectDetails(returnSubject.id,returnSubject.period);
+    popup.scrollTop = returnSubject.scroll;
+  }
+  returnSubject = null;
+}
+function requestClose() {
+  if (history.state?.lesson) history.back();
+  else closeLesson();
+}
+window.addEventListener('popstate',closeLesson);
+narrow.addEventListener('change',positionDetail);
+document.addEventListener('click', e => {
+  const button = e.target.closest('button[data-action]');
+  if (!button) return;
+  const {action, value} = button.dataset;
+  if (action === 'earlier' || action === 'later') return picker(monthStart(pickerMonth,action === 'later' ? 1 : -1));
+  if (action === 'lesson') {
+    const calc = button.closest('.calculation');
+    returnSubject = calc && {id:calc.dataset.subject,period:calc.dataset.period,scroll:popup.scrollTop};
+  }
+  if (popup.open) popup.close();
+  if (action === 'subject') return subjectDetails(value,button.dataset.period || state.gradePeriod);
+  if (action === 'journal-prev' || action === 'journal-next') return scrollJournal(action === 'journal-prev' ? -1 : 1);
+  const menus = {demo,profile:profileModal,more,modes,cabinets,notifications,picker:()=>picker(state.day)};
+  if (Object.hasOwn(menus,action)) return menus[action]();
+  if (action === 'lesson') {
+    if (state.lesson === value) return requestClose();
+    return openLesson(value,`[data-action="lesson"][data-value="${value}"]`);
+  }
+  if (action === 'close') return requestClose();
+  if (action === 'dismiss') return;
+  if (action === 'print') return window.print();
+  if (state.section === 'archive' && action !== 'user') return;
+  const screen = state.section;
+  state.lesson = null;
+  switch (action) {
+    case 'section':
+      if (value === 'grades' && screen !== 'grades') state.gradeView = 'dates';
+      state.section = value;
+      break;
+    case 'day': showDay(+value); break;
+    case 'home':
+    case 'today': showDay(0); break;
+    case 'prev':
+    case 'next': changePeriod(action === 'next' ? 1 : -1); break;
+    case 'mode': state.mode = value; break;
+    case 'kid': changeKid(value); break;
+    case 'open-child': changeKid(value); state.section = 'calendar'; break;
+    case 'task-time': state.past = value === 'past'; break;
+    case 'tasks-kid': state.tasksKid = value; state.subject = 'all'; break;
+    case 'reset-tasks': state.subject = 'all'; break;
+    case 'grade-view': state.gradeView = value; break;
+    case 'current-grade-period': state.gradePeriod = 'term'; break;
+    case 'user': state = initial(value); break;
+    case 'clock': state.clock = +value; showDay(0); break;
+    case 'error': showDay(0); state.error = true; break;
+    case 'retry': state.error = false; break;
+    case 'event': {
+      const l = lookup(value);
+      if (!l) return;
+      if (!state.read.includes(value)) state.read.push(value);
+      changeKid(l.kid);
+      showDay(l.d);
+      window.scrollTo(0,0);
+      return openLesson(l.key);
+    }
+    case 'all-events': state.feedKid = 'all'; state.read = events().map(e=>e.id); state.section = 'feed'; break;
+    case 'to-tasks': {
+      const l = lookup(value);
+      const next = nextLesson(l);
+      state.subject = 'all';
+      state.past = isPast(l) && !next?.task;
+      state.tasksKid = 'all';
+      state.section = 'tasks';
+      break;
+    }
+  }
+  render();
+  if (state.section !== screen || ['user','day','home','to-tasks','today'].includes(action)) window.scrollTo(0,0);
+});
+document.addEventListener('change', e => {
+  const {filter} = e.target.dataset;
+  if (!filter) return;
+  state.lesson = null;
+  if (filter === 'kid') changeKid(e.target.value);
+  else state[filter] = e.target.value;
+  render();
+});
+popup.addEventListener('click', e => {
+  if (e.target !== popup) return;
+  const r = popup.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) popup.close();
+});
+document.addEventListener('keydown',e => {
+  if (e.key === 'Escape' && !popup.open && state.lesson) requestClose();
+});
+let touch;
+main.addEventListener('touchstart', e => {
+  touch = e.touches.length === 1 && e.target.closest('.lesson-list') ? e.touches[0] : null;
+},{passive:true});
+main.addEventListener('touchend', e => {
+  if (!touch || state.lesson) return;
+  const dx = e.changedTouches[0].clientX-touch.clientX, dy = e.changedTouches[0].clientY-touch.clientY;
+  if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy)*2) {
+    changePeriod(dx > 0 ? -1 : 1);
+    render();
+  }
+  touch = null;
+},{passive:true});
+render();
+}
+</script>
+<!-- Прежние рабочие экраны изолированы от дневника до следующего этапа. -->
+<template id="staff-screens">
 <style>
-/* VOICE everyday product mock-up: calm, exact, believable for a school director
-   IDEA the paper school diary and class journal: squared notebook paper, blue ballpoint, red teacher's pen
-   PICTURE the working app itself: a white sheet lifted over the blue band, diary rows with red handwritten grades
-   COLOUR ink-blue band #2340c8, white sheet on faint squared paper, red pen #d2302a only for grades
-   TYPE Golos Text for the interface + Caveat for grades written by hand
-   LAYOUT blue band: brand, two tabs, "войти как" chips; app sheet overlaps the band: sidebar | screen. Phone: menu is a scrolling row, tables stack */
 :root{color-scheme:light dark;--bg:light-dark(#f2f4fb,#0b1120);--sheet:light-dark(#fff,#131b30);--side:light-dark(#f7f8fd,#0f1729);--pill:light-dark(#fff,#2a3766);--gridl:light-dark(#e4e9f7,#141d35);--line:light-dark(#e3e7f2,#252f4a);--ink:light-dark(#141c33,#e8ecf7);--mute:light-dark(#626d88,#98a3c0);--blue:light-dark(#2340c8,#8a9eff);--band:light-dark(#2340c8,#172560);--soft:light-dark(#eef1ff,#1b2650);--red:light-dark(#d2302a,#ff7a6e);--redsoft:light-dark(#fdeeed,#3a1d24);--pp:light-dark(#d2302a,#ff7a6e);--bb:light-dark(#b37400,#eab34f);--uu:light-dark(#6a7898,#96a4c6);--sh:light-dark(rgba(24,36,96,.18),rgba(0,0,0,.55))}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -489,28 +2030,6 @@ button.g:hover{background:var(--redsoft)}
 .soon{display:grid;gap:8px;list-style:none;margin:0;padding:0}
 .soon li{border:1px dashed var(--line);border-radius:12px;padding:12px 16px;background:var(--side)}
 
-.qlay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
-.qside{position:sticky;top:16px}
-.lead{font-size:17px;max-width:62ch;margin:0 0 20px}
-.qg{background:var(--sheet);border:1px solid var(--line);border-radius:16px;padding:18px 22px;margin:0 0 14px}
-.qg h2{margin:0}
-.to{font-size:14px;color:var(--mute);margin:0 0 8px}
-.qi{display:flex;gap:12px;align-items:flex-start;padding:10px 8px;margin:0 -8px;border-top:1px solid var(--line);border-radius:8px}
-.qi input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--blue);flex:none}
-.qi label{cursor:pointer}
-.qi.done label{color:var(--mute);text-decoration:line-through}
-.qi.flash{animation:fl 2s ease-out}
-@keyframes fl{0%,45%{background:color-mix(in srgb,var(--blue) 18%,transparent)}100%{background:transparent}}
-.qg textarea{width:100%;min-height:60px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--side);resize:vertical}
-.prog{margin:0 0 6px}
-.prog b{font-size:28px}
-.meter{height:8px;border-radius:4px;background:var(--soft);margin:0 0 14px}
-.meter i{display:block;height:100%;border-radius:4px;background:var(--blue);width:0}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.steps{margin:0;padding-left:20px}
-.steps li{margin:0 0 6px}
-#qfall{width:100%;min-height:160px;font-size:14px;margin-top:8px}
-@media(prefers-reduced-motion:reduce){.qi.flash{animation:none;background:var(--soft)}}
 @media(max-width:999px){.wk.my li.free{display:none}.wk{display:block}.wk .day{display:block}.wk .day ol{display:block;padding:2px 14px}.day li.emp{display:none}.wk{grid-template-columns:minmax(0,1fr)}.wk .day:not(.on){display:none}.dsel{display:inline-flex;margin:0 0 12px}.qlay{grid-template-columns:minmax(0,1fr)}.qside{position:static;order:-1}.mcols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:899px){.app{grid-template-columns:minmax(0,1fr);min-height:0}.side{border-right:0;border-bottom:1px solid var(--line);padding:14px 12px 8px}.who{padding:0 4px 10px}.menu{flex-direction:row;overflow-x:auto;gap:4px;scrollbar-width:none}.menu button{flex:none;white-space:nowrap}.menu small,.union{display:none}}
 @media(max-width:760px){.mail{grid-template-columns:minmax(0,1fr)}.xls{border-left:0;border-top:1px solid var(--line)}.jrow{grid-template-columns:22px minmax(0,1fr) auto;gap:6px 10px;padding-block:8px}.jrow .gb{grid-column:2/3}.jrow .prev{grid-column:3/4}.jrow.th{display:none}.lesson{grid-template-columns:minmax(0,1fr)}}
@@ -569,12 +2088,12 @@ button.g:hover{background:var(--redsoft)}
  .qlay{display:flex;flex-direction:column;gap:0}.qlay>div,.qside{display:contents}.qlay h1{order:1;margin-left:4px}.lead{order:2;font-size:16px;margin:0 4px 16px}.qside>.card:first-child{order:3;margin:0 0 14px}#qlist{order:4}.qside>.card:last-child{order:5;margin:0}.qg{border-radius:14px}
 }
 @media(prefers-reduced-motion:reduce){.menu button .ic{transition:none}}
+:root { color-scheme: light; --bg: #f4f4f8; --blue: #496be8; --band: #496be8 }
+.paper { background:var(--bg) }
 </style>
-</head>
-<body>
 <header class="top"><div class="top-in">
-  <div class="brand"><svg width="38" height="38" viewBox="0 0 36 36" aria-hidden="true"><rect x="5" y="3" width="26" height="30" rx="5" fill="#fff"/><path d="M5 11h26M5 17h26M5 23h26M12 3v30" stroke="#c6d0f3"/><path d="M15 19l4 4 8-11" fill="none" stroke="#d2302a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b><span class="lg">Школьный портал</span><span class="sh">Портал</span></b><span>макет для обсуждения, без настоящих данных</span></div></div>
-  <nav class="views" aria-label="Разделы страницы"><a href="#mockup" id="tmock">Макет</a><a href="#questions" id="tq"><span class="lg">Вопросы к встрече</span><span class="sh">Вопросы</span> <i id="qcount"></i></a></nav>
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 36 36" aria-hidden="true"><rect x="5" y="3" width="26" height="30" rx="5" fill="#fff"/><path d="M5 11h26M5 17h26M5 23h26M12 3v30" stroke="#c6d0f3"/><path d="M15 19l4 4 8-11" fill="none" stroke="#d2302a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b><span class="lg">Школьный портал</span><span class="sh">Портал</span></b><span>Прежний макет для сотрудников</span></div></div>
+  <nav class="views"><a class="on" href="#diary">Вернуться в дневник</a></nav>
 </div>
 <div class="top-in roles"><p class="lbl">Войти как</p><div id="personas" class="chips" role="group" aria-label="Войти как"></div></div>
 </header>
@@ -586,37 +2105,16 @@ button.g:hover{background:var(--redsoft)}
   </div>
   <p class="note foot">Все имена, оценки и цифры выдуманы. Нажимать можно всё, но в макете ничего не сохраняется.</p>
 </div></main>
-
-<main id="qs" class="paper" hidden><div class="wrap qlay">
-  <div>
-    <h1>Вопросы к встрече</h1>
-    <p class="lead">Цель встречи: понять, нужен ли портал школе и что в нём важнее всего. Ответы могут поменять порядок работы, поэтому их стоит записать прямо здесь.</p>
-    <div id="qlist"></div>
-  </div>
-  <aside class="qside">
-    <div class="card">
-      <p class="prog"><b id="qdone">0</b> из <span id="qtotal">0</span> обсуждено</p>
-      <div class="meter"><i id="qbar"></i></div>
-      <div class="btns"><button class="btn" id="qcopy">Скопировать вопросы и заметки</button><button class="btn ghost" id="qreset">Снять отметки</button></div>
-      <p class="note" id="qmsg" style="margin-top:12px">Отметки и заметки хранятся только в этом браузере.</p>
-    </div>
-    <div class="card">
-      <h3>Как показать макет</h3>
-      <ol class="steps">
-        <li><b>Ученик</b> (Михаил, 1 класс): дневник, навести или нажать на клетку урока — тема, задание, оценка, комментарий. В «Расписании» только свой класс и замены, в «Ленте» новые оценки.</li>
-        <li><b>Учитель</b> ведёт 1 класс и русский с литературой в 5. «Выставить оценки»: отметить отсутствующих, поставить оценку, оставить комментарий.</li>
-        <li><b>Учитель, «Редактировать расписание»:</b> темы и задания на месяц; вкладка «Расписание 1 класса» — неделя класса. Сохранить и войти как ученик: изменения видны в «Расписании» и в «Ленте». В «Расписании» 5 класса ваши уроки подсвечены.</li>
-        <li><b>Смена года</b> (завуч или директор): «Управление» → «Классы» → «2027/28, готовим» → «+ Набрать 1 класс», затем «Учебный год» → «Начать 2027/28 учебный год». Классы перейдут на класс выше, появится черновик 2028/29. Обновите страницу, чтобы вернуться к началу.</li>
-        <li><b>Приходящий учитель</b> (Миронова, музыка): в «Мои уроки» только свои уроки по всем классам, без редактирования расписания.</li>
-        <li><b>Завуч:</b> расписание любого класса, замены (значок ⇄ у урока в «Расписании», ставит только завуч), «Управление» → «Предметы классов» (добавить предмет) и «Учителя» (приходящие и их дни).</li>
-        <li><b>Директор:</b> сводка за месяц и неделю, ежемесячное письмо с Excel-файлом.</li>
-      </ol>
-    </div>
-  </aside>
-</div></main>
-
+</template>
 <script>
-{
+const isStaff = () => ['#staff-tea','#staff-zav'].includes(location.hash);
+const staffMode = isStaff();
+window.addEventListener('hashchange', () => { if (isStaff() !== staffMode) location.reload(); });
+if (!staffMode) startDiary();
+else {
+  document.querySelector('#diary-styles').remove();
+  document.querySelector('#portal').replaceWith(document.querySelector('#staff-screens').content.cloneNode(true));
+  document.title = 'Сотрудники · Прежний макет';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const comma=(x,n=2)=>x.toFixed(n).replace('.',',');
@@ -626,7 +2124,7 @@ const rng=s=>{let x=hash(s);return()=>(x=x*16807%2147483647)/2147483647};
 const MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
 const WD=['вс','пн','вт','ср','чт','пт','сб'];
 const dd=d=>`${WD[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}`;
-const qa=(id,t)=>`<button class="qa" data-q="${id}">${t}</button>`;
+const qa=()=>'';
 
 const TEACH={leb:'Лебедева Анна Сергеевна',sok:'Соколова Марина Игоревна',gro:'Громова Елена Викторовна',ore:'Орехова Светлана Юрьевна',pav:'Павлова Ксения Денисовна',zhu:'Жукова Татьяна Михайловна',bel:'Белов Артём Романович',kim:'Ким Виктория Олеговна',nos:'Носова Алла Борисовна',tar:'Тарасов Денис Ильич',mir:'Миронова Ирина Павловна',fro:'Фролова Дарья Андреевна',ers:'Ершов Глеб Николаевич',kov:'Ковалёва Нина Степановна',sid:'Сидоренко Олег Васильевич'};
 const short=k=>{if(!k||!(k in TEACH)&&k!=='dir')return '';if(k==='dir')return 'Зимин П.&nbsp;А.';const[f,i,o]=TEACH[k].split(' ');return `${f} ${i[0]}.${o?'&nbsp;'+o[0]+'.':''}`};
@@ -719,7 +2217,6 @@ const KC={П:'k-p',Б:'k-b',У:'k-u'};
 const pills=o=>{const t=Object.keys(ATT).filter(k=>o[k]).map(k=>`<span class="ab ${KC[k]}" title="${ATT[k]}">${k} ${o[k]}</span>`).join('');return t||'<span>пропусков нет</span>'};
 
 const P=[
- {id:'stu',role:'Ученик',name:'Михаил Орлов',sub:'1 класс',roles:['student'],me:[1,'Орлов']},
  {id:'tea',role:'Учитель',name:'Светлана Юрьевна Орехова',sub:'1 класс и русский, литература в 5',roles:['teacher'],t:'ore'},
  {id:'vis',role:'Приходящий учитель',name:'Ирина Павловна Миронова',sub:'музыка, 1–6 классы',roles:['teacher'],t:'mir',vis:1},
  {id:'zav',role:'Завуч',name:'Елена Викторовна Громова',sub:'учитель математики, рук. 6 класса',roles:['deputy','teacher'],t:'gro'},
@@ -731,7 +2228,7 @@ const SLAB={homeroom:'Класс',my:'Уроки'};
 const LABEL={my:'Мои уроки',diary:'Дневник',journal:'Журнал',homeroom:'Мой класс',summary:'Сводка',manage:'Управление',sched:'Расписание',feed:'Лента'};
 const find=([c,s])=>STU[c].find(x=>x.s===s);
 
-const S={pv:'topics',pw:0,wd:null,ws:null,wmsg:'',jmode:'marks',pt:2,pm:{1:2026*12+10,2:2026*12+11,3:2027*12+2},pe:null,perr:false,cmo:{},jv:'today',jt:2,jm:{1:2026*12+10,2:2026*12+11,3:2027*12+2},jk:null,ed:null,dv:'grid',mm:{1:2026*12+10,2:2026*12+11,3:2027*12+2},per:'m',p:'stu',v:'diary',term:1,kid:0,open:'М',sc:null,sday:TODAY,les:null,J:{},mt:'year',mc:5,dopen:null,ny:false};
+const S={pv:'topics',pw:0,wd:null,ws:null,wmsg:'',jmode:'marks',pt:2,pm:{1:2026*12+10,2:2026*12+11,3:2027*12+2},pe:null,perr:false,cmo:{},jv:'today',jt:2,jm:{1:2026*12+10,2:2026*12+11,3:2027*12+2},jk:null,ed:null,dv:'grid',mm:{1:2026*12+10,2:2026*12+11,3:2027*12+2},per:'m',p:location.hash==='#staff-zav'?'zav':'tea',v:'journal',term:1,kid:0,open:'М',sc:null,sday:TODAY,les:null,J:{},mt:'year',mc:5,dopen:null,ny:false};
 const per=()=>P.find(x=>x.id===S.p);
 function menuOf(p){const set=new Set();p.roles.forEach(r=>ITEMS[r].forEach(i=>set.add(i)));if(!Object.values(HOME).includes(p.t))set.delete('homeroom');if(p.vis)set.delete('my');return ORDER.filter(i=>set.has(i))}
 const BOOK='<path d="M5 3h10a1 1 0 0 1 1 1v13H6a2 2 0 0 1-2-2V4a1 1 0 0 1 1-1z"/><path d="M7.500 7h5M7.500 10.500h5"/>';
@@ -991,7 +2488,7 @@ function jGrid(p){const prs=myPairs(p);if(!prs.length)return '<p class="sub">У 
  <p class="note dgn">Нажмите на клетку урока, чтобы ${noG?'отметить П или Б и написать комментарий (в 1 классе оценок нет)':'поставить или исправить оценку, П или Б'}. Белые клетки — дни с уроком ${SUBJ[sb].toLowerCase()==='изо'?'ИЗО':'«'+SUBJ[sb]+'»'} в ${c} классе, светло-серые — урока нет. Синий уголок — исправлено задним числом, точка внизу — есть комментарий.</p>${pop}`}
 
 const DS=['Пн','Вт','Ср','Чт','Пт'];
-const canEdit=(p,c)=>p.roles.includes('deputy')||(p.roles.includes('teacher')&&HOME[c]===p.t);
+const canEdit=p=>p.roles.includes('deputy');
 const canSub=p=>p.roles.includes('deputy');
 function busyOn(t,d,n,c){for(const c2 of CLS){if(c2===c)continue;const s2=dayAt(c2,d)[n];if(!s2)continue;const sb=subAt(c2,d,n);if(sb?sb.t===t:CS[c2][s2]===t)return c2}return 0}
 const lnum=a=>a.length?a.map(n=>n+1).join(' и ')+' урок':'нет';
@@ -1096,7 +2593,7 @@ function pickT(s,oCS,home){if(['Р','Лч','М','О'].includes(s)&&home)return h
 function persSub(){for(const p of P){if(p.me){p.sub=p.me[0]+' класс';continue}if(!p.t)continue;const hc=CLS.filter(c=>HOME[c]===p.t),cl=[...new Set(tLessons(p.t).map(([c])=>c))].sort((a,b)=>a-b);
  p.sub=(hc.length?'рук. '+hc.join(', ')+' класса, ':'')+'уроки в '+cl.join(', ')+' классах'}}
 function newYear(){snapYear();const rows=nextRows('next'),oH={...HOME},oCS={};for(const c in CS)oCS[c]={...CS[c]};
- const me=P.find(p=>p.me),meSt=STU[me.me[0]]&&STU[me.me[0]].find(x=>x.s===me.me[1]);
+ const me=P.find(p=>p.me),meSt=me&&STU[me.me[0]]&&STU[me.me[0]].find(x=>x.s===me.me[1]);
  const left=[];for(const c of CLS)for(const x of STU[c])if(!rows.some(r=>r.stu.includes(x))&&x!==meSt)left.push(x);
  if(meSt&&!rows.some(r=>r.stu.includes(meSt))){const r=rows.find(r=>r.n===me.me[0]+1)||rows[0];r.stu.push(meSt)}
  const nS={},nH={};
@@ -1523,38 +3020,12 @@ scr.addEventListener('input',e=>{const el=e.target,id=el.id;if(['tnf','tni','tno
  else if(el.dataset.c==='cm'){const J=S.J[S.les];setCell(stuById(el.dataset.v),J.s,NOWD,{cm:el.value})}
  else if(id==='ecm'&&S.ed){setCell(stuById(S.ed.id),S.jk.split('|')[1],new Date(S.ed.d),{cm:el.value})}});
 
-const Q=[
- {h:'Как сейчас',to:'Директору',i:[['q-now','Как сейчас ведут оценки и пропуски: бумажный журнал, Excel, чат с родителями? Где всё это хранится?'],['q-time','Что больше всего отнимает время у вас и у учителей? Какие отчёты собираете вручную?'],['q-parents-now','Как родители сейчас узнают об оценках и пропусках? Бывают ли из-за этого недоразумения?']]},
- {h:'Что важнее всего',to:'Директору',i:[['q-first','Что из макета вы хотели бы первым?'],['q-extra','Что здесь лишнее или школе не нужно?'],['q-missing','Чего не хватает: домашние задания, объявления, замены, связь с учителем?'],['q-devices','Есть ли у учителей на уроке ноутбук или телефон, чтобы отмечать прямо на уроке?']]},
- {h:'Данные и согласия (152-ФЗ)',to:'Директору',i:[['q-consent','Нужно ли согласие родителей на обработку данных детей? Есть ли в школе готовая форма?'],['q-pd-owner','Кто в школе отвечает за персональные данные и этим занимается?'],['q-photo','Можно ли публиковать фото детей в ленте внутри портала, которую видят только ученики и учителя школы? Нужно ли на это согласие родителей?']]},
- {h:'Отчёт о пропусках',to:'Директору',i:[['q-report-time','Отчёт приходит раз в месяц. Какого числа и во сколько присылать? В макете 1-го числа в 8:00.'],['q-report-often','Хватит ли раз в месяц, или в портале нужна ещё и сводка за неделю?'],['q-breakdown','Нужна ли разбивка по ученикам? Она будет только в портале, по входу, не в письме.'],['q-report-count','Какие отметки считать пропуском в итоговой цифре: все (П, Б, У) или только П?'],['q-report-who','Кому ещё отправлять: завучу, классным руководителям?']]},
- {h:'Посещаемость',to:'Завучу',i:[['q-att-list','Точный список отметок: П (пропуск), Б (болезнь), У (уважительная причина), опоздание? Что ещё?'],['q-att-all','Отмечаем только отсутствующих (нет отметки — был) или каждого ученика?'],['q-att-edit','Кто и до какого срока может исправить отметку (принесли справку: П → Б)? Нужен ли журнал правок?'],['q-absent-grade','Можно ли ставить оценку отсутствующему ученику?']]},
- {h:'Учителя',to:'Директору',i:[['q-news','Новости в ленте: в макете публикует любой учитель, завуч и директор, сразу для всей школы. Нужно ли, чтобы завуч сначала одобрял новость? Нужна ли новость только для одного класса, например родителям 3 класса?'],['q-tadd','Кто добавляет и удаляет учителей: директор, завуч или оба? В макете могут оба.'],['q-tlogin','В макете завуч или директор пишет только почту учителя. Учитель получает письмо, сам вписывает фамилию, имя и отчество и сразу становится учителем, а предметы и классы ему назначает завуч. Так подходит? У всех ли учителей есть почта?'],['q-tleave','Учитель увольняется посреди года: кто решает, кому передать его уроки и класс? Нужен ли ему доступ к журналу до конца месяца, чтобы закрыть оценки?']]},
- {h:'Классы и ученики',to:'Завучу',i:[['q-reg','Как ученики попадают на портал: родители регистрируют ребёнка сами (по ссылке или коду) или школа заводит всех по списку? В макете завуч выбирает из тех, кто уже зарегистрировался.'],['q-parallel','Бывает ли два класса в одной параллели (1 «А» и 1 «Б»)? В макете в каждой параллели один класс.'],['q-disband','Если в класс набралось мало учеников, его расформировывают? Куда тогда переходят дети: в соседний класс, в другую школу?'],['q-sinv','Приглашение ученика приходит на почту родителя или самого ребёнка? Кто регистрирует первоклассника: родитель?'],['q-grow','Школа растёт на класс в год? До какого класса планируется: 9 или 11? В макете в 2027/28 появляется 7 класс.'],['q-repeat','Бывает ли, что ученик остаётся на второй год? Тогда при переводе его нужно оставить в прежнем классе.'],['q-leave','Если ученик уходит из школы посреди года: что делать с его аккаунтом и оценками?']]},
- {h:'Расписание',to:'Завучу',i:[['q-subs','Замены ставит только завуч (так в макете), ученики видят их в расписании. Как учитель сообщает завучу, что заболел: звонок, сообщение? Нужна ли в портале кнопка «Не смогу провести урок»?'],['q-visit','Кто из учителей приходящие? В какие дни и часы они бывают в школе? Портал может не давать ставить их уроки на другие дни.'],['q-clash','Если у двух классов приходящий учитель стоит на одно время, кто уступает: кто поставил позже?'],['q-plan','Расписание составляют сами учителя. Кто именно: классный руководитель за весь класс (так в макете) или каждый учитель свои уроки? Есть ли готовое поурочное планирование (КТП), которое можно загрузить сразу?'],['q-visit-plan','Приходящий учитель видит только свои уроки и не редактирует расписание: его уроки ставят классные руководители и завуч. Тему и задание он пишет прямо на уроке. Так подойдёт?'],['q-hw','В макете ученик видит в дневнике тему урока и домашнее задание. Так и нужно?'],['q-subj-add','Новые предметы (например, «История русского языка») в макете добавляют завуч и директор и сразу назначают учителя. Так и нужно?'],['q-subj-rm','Если предмет убирают из класса посреди года, что делать с уже поставленными оценками: оставить в дневнике или убрать?']]},
- {h:'Оценки',to:'Завучу и учителям',i:[['q-arch-who','Кто видит итоги прошлых лет? В макете: завуч и директор — всю школу («Управление» → «Учебный год»), ученик и родители — только свои (дневник → «Прошлые годы»). Нужно ли учителю видеть прошлые оценки своего класса, например новому классному руководителю 5 класса?'],['q-grade1','В 1 классе ставят оценки или обучение безотметочное? В макете оценки есть во всех классах, и в архиве тоже.'],['q-terms','Триместры по модулям региона: 1 — модули 1–2 (1 сентября – 22 ноября), 2 — модули 3–4 (23 ноября – 28 февраля), 3 — модули 5–6 (с 1 марта). Совпадает с графиком школы?'],['q-weights','Веса типов: ответ на уроке 1, контрольная 2, проверочная 3. Согласны?'],['q-check','Проверочная пишется один раз за триместр. Верно?'],['q-final','Итог триместра ставит учитель, а средний балл только подсказка. Так и есть?'],['q-first-grade','В макете в 1 классе ставят оценки 2–5, как в старших. Обычно 1 класс учится без отметок. Оставляем оценки, или учитель ставит их только для себя, а ученик видит комментарии?'],['q-pair','Как считать двойную оценку (сочинение 5/4) в среднем: как две оценки или как одну? Вопрос к учителю русского.']]}];
-const KEY='portal-mock-questions';let QS={c:{},n:{}};try{QS=JSON.parse(localStorage.getItem(KEY))||QS}catch(e){}
-const saveQ=()=>{try{localStorage.setItem(KEY,JSON.stringify(QS))}catch(e){}};
-const total=Q.reduce((a,g)=>a+g.i.length,0);
-function renderQ(){$('#qlist').innerHTML=Q.map((g,gi)=>`<section class="qg"><h2>${g.h}</h2><p class="to">${g.to}</p>${g.i.map(([id,t])=>`<div class="qi${QS.c[id]?' done':''}" id="${id}"><input type="checkbox" id="c-${id}"${QS.c[id]?' checked':''}><label for="c-${id}">${t}</label></div>`).join('')}<label class="to" for="n-${gi}" style="display:block;margin-top:10px">Заметки</label><textarea id="n-${gi}" data-g="${gi}" placeholder="Что ответили">${esc(QS.n[gi]||'')}</textarea></section>`).join('');qProg()}
-function qProg(){const d=Q.reduce((a,g)=>a+g.i.filter(([id])=>QS.c[id]).length,0);$('#qdone').textContent=d;$('#qtotal').textContent=total;$('#qbar').style.width=d/total*100+'%';$('#qcount').textContent=total}
-$('#qlist').addEventListener('change',e=>{const el=e.target;if(el.type!=='checkbox')return;const id=el.id.slice(2);QS.c[id]=el.checked;el.parentNode.classList.toggle('done',el.checked);saveQ();qProg()});
-$('#qlist').addEventListener('input',e=>{const g=e.target.dataset.g;if(g==null)return;QS.n[g]=e.target.value;saveQ()});
-$('#qreset').addEventListener('click',()=>{QS.c={};saveQ();renderQ()});
-$('#qcopy').addEventListener('click',async()=>{const txt='Вопросы к встрече о школьном портале\n\n'+Q.map((g,gi)=>`${g.h} (${g.to.toLowerCase()})\n${g.i.map(([id,t])=>`${QS.c[id]?'[x]':'[ ]'} ${t}`).join('\n')}${QS.n[gi]?`\nЗаметки: ${QS.n[gi]}`:''}`).join('\n\n');
- try{await navigator.clipboard.writeText(txt);$('#qmsg').textContent='Скопировано. Можно вставить в письмо или заметки.'}catch(e){$('#qmsg').innerHTML='Не удалось скопировать автоматически. Выделите текст ниже:<textarea id="qfall" readonly></textarea>';$('#qfall').value=txt;$('#qfall').select()}});
-
 scr.addEventListener('input',e=>{const id=e.target.id;if(S.nw&&(id==='nwh'||id==='nwx')){S.nw[id==='nwh'?'h':'x']=e.target.value;if(e.target.value.trim()){e.target.classList.remove('bad');e.target.removeAttribute('aria-invalid')}}});
 scr.addEventListener('change',e=>{if(e.target.id!=='nwfile'||!S.nw)return;const L=[...e.target.files].filter(x=>x.type.startsWith('image/')).slice(0,6-S.nw.ph.length);let left=L.length;if(!left)return;L.forEach(x=>{const r=new FileReader();r.onload=()=>{S.nw.ph.push(r.result);if(!--left)renderScreen()};r.readAsDataURL(x)})});
 const MINI='portal-mock-mini';
 function setMini(m){document.body.classList.toggle('mini',m);const b=$('#minib');b.setAttribute('aria-expanded',String(!m));b.title=m?'Развернуть меню':'Свернуть меню: останутся только значки';b.setAttribute('aria-label',m?'Развернуть меню':'Свернуть меню');try{localStorage.setItem(MINI,m?'1':'0')}catch(e){}}
 try{if(localStorage.getItem(MINI)==='1')setMini(true)}catch(e){}
 $('#minib').addEventListener('click',()=>{setMini(!document.body.classList.contains('mini'));if(S.v==='journal'||S.v==='diary')renderScreen()});
-function route(){const q=location.hash==='#questions';document.body.classList.toggle('q',q);$('#mock').hidden=q;$('#qs').hidden=!q;$('#tmock').classList.toggle('on',!q);$('#tq').classList.toggle('on',q)}
-let pendQ=null;
-function jump(id){const el=document.getElementById(id);if(!el)return;el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}
-document.addEventListener('click',e=>{const b=e.target.closest('.qa');if(!b)return;if(location.hash==='#questions')jump(b.dataset.q);else{pendQ=b.dataset.q;location.hash='questions'}});
-addEventListener('hashchange',()=>{route();if(pendQ){jump(pendQ);pendQ=null}else scrollTo(0,0)});
 const tip=document.createElement('div');tip.className='tip';tip.hidden=true;document.body.append(tip);
 let tipT;const showTip=g=>{tip.innerHTML='<b>'+esc(g.dataset.tt)+'</b>'+esc(g.dataset.td||'')+(g.dataset.tp?'<span class="tp">Тема: '+esc(g.dataset.tp)+'</span>':'')+(g.dataset.tc?'<i>«'+esc(g.dataset.tc)+'»</i>':'');tip.hidden=false;const r=g.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-6<8?r.bottom+6:r.top-h-6)+'px'};
@@ -1563,7 +3034,8 @@ document.addEventListener('click',e=>{const g=e.target.closest('.am[data-tt]');i
 document.addEventListener('focusin',e=>{const g=e.target.closest('.am[data-tt]');if(g)showTip(g)});
 document.addEventListener('focusout',()=>tip.hidden=true);
 addEventListener('scroll',()=>tip.hidden=true,true);
-renderQ();render();route();
+if (S.p === 'zav') S.v='summary';
+render();
 }
 </script>
 </body>
