@@ -1,0 +1,92 @@
+<app-auth-layout>
+  <h1 id="login-title">Вход в портал</h1>
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    (input)="clearError()"
+    aria-labelledby="login-title"
+  >
+    <fieldset [disabled]="submitting()" [attr.aria-busy]="submitting()">
+      <label for="identifier">Логин или email</label>
+      <input
+        #identifierInput
+        class="field"
+        id="identifier"
+        type="text"
+        formControlName="identifier"
+        placeholder="Введите логин или email"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+      />
+
+      <label for="password">Пароль</label>
+      <div class="password">
+        <input
+          #passwordInput
+          class="field"
+          id="password"
+          [type]="passwordVisible() ? 'text' : 'password'"
+          formControlName="password"
+          placeholder="Введите пароль"
+          autocomplete="current-password"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+        />
+        <button
+          class="eye"
+          type="button"
+          (click)="togglePassword()"
+          [attr.aria-label]="passwordVisible() ? 'Скрыть пароль' : 'Показать пароль'"
+          aria-controls="password"
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            @if (passwordVisible()) {
+              <path
+                d="M18 18a10 10 0 0 1-6 2C5 20 1 12 1 12a18 18 0 0 1 5-6M10 4.3A10 10 0 0 1 12 4c7 0 11 8 11 8a18 18 0 0 1-2.2 3.2M14 14a3 3 0 0 1-4-4M2 2l20 20"
+              />
+            } @else {
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+              <circle cx="12" cy="12" r="3" />
+            }
+          </svg>
+        </button>
+      </div>
+
+      <label class="remember">
+        <input type="checkbox" formControlName="rememberMe" />
+        Запомнить меня на этом устройстве
+      </label>
+
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+
+      <button class="primary-button" type="submit">{{ submitting() ? 'Входим…' : 'Войти' }}</button>
+    </fieldset>
+  </form>
+
+  <button type="button" class="forgot" aria-haspopup="dialog" (click)="help.showModal()">
+    Забыли пароль?
+  </button>
+  <dialog #help aria-labelledby="help-title" closedby="any">
+    <h2 id="help-title">Забыли пароль?</h2>
+    <p>
+      Обратитесь в школу за новым паролем. Если вы ученик, попросите родителей помочь вам связаться
+      со школой.
+    </p>
+    <button class="primary-button" type="button" (click)="help.close()">Вернуться ко входу</button>
+  </dialog>
+</app-auth-layout>

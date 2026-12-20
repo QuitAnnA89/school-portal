@@ -1,0 +1,442 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 560" role="img" aria-labelledby="t d">
+  <title id="t">Школа с часовой башней и мост через реку</title>
+  <desc id="d">На берегу стоит школа с золотым флажком. У моста с фонарями плывут две утки.</desc>
+  <defs>
+    <radialGradient id="sunlight">
+      <stop offset=".45" stop-color="#ffeac1" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffeac1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffce71"/>
+      <stop offset="1" stop-color="#ffedb9"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".97"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".2"/>
+    </linearGradient>
+    <path id="cloudbank" fill="url(#cloud)" d="M0 49q13-8 43-7c5-12 21-19 39-14 3-10 15-13 22-12 22-27 71-22 81 13 13-6 28-2 34 9 23 0 42 5 54 11Z"/>
+    <path id="swallow" d="M0 0q11 0 16 6Q24-3 36-2 23 1 17 12 11 4 0 0" fill="#426994"/>
+    <g id="poplar">
+      <path d="M0 0c-27-4-22-47-19-60-6-21 7-96 19-110 9 3 21 82 18 105C23-39 24-7 0 0" fill="currentColor"/>
+      <path d="M-1-167Q-42-10-1 0Q-16-26-1-167" fill="#ebf8d7" opacity=".21"/>
+      <path d="M0 40V-109M0-57l-10-20M0-27l9-21" fill="none" stroke="#1d4156" stroke-width="2.5" opacity=".65"/>
+    </g>
+    <g id="elm">
+      <path d="M-48-49c-23-15-29-43-14-63-11-18 2-38 15-44 1-24 34-38 55-26 13-2 32 10 34 26 23 7 28 33 20 53 24 31-4 66-26 64-14 21-74 17-84-10" fill="currentColor"/>
+      <path d="M-64-109c-8-20 1-39 17-47 1-24 34-38 55-26 14-2 34 12 34 27-16-11-30-13-52-2-9 24-37 23-39 49-9-5-14-3-15-1Z" fill="#e1efc9" opacity=".27"/>
+      <path d="M-66-72q24-17 42-9Q-14-105 7-103q4-26 35-26l9-16q19 16 11 42c24 31-4 66-26 64-14 21-74 17-84-10q-12-9-18-23" fill="#183d51" opacity=".21"/>
+      <path d="M-6 0 -2-137 4 0ZM-3-60l-37-48 38 39L39-126 2-60M-2-97l-19-27 19 21" fill="#25475a"/>
+      <path d="m-31-146 6-3m-22 20 4-2m-12 48 5 3m46-68 5 2m25 50 4-3m4 10 4-4M-31-67l6 3M41-56l8-5" fill="none" stroke="#ffedb0" stroke-linecap="round" stroke-width="3" opacity=".55"/>
+    </g>
+    <linearGradient id="water" x1="0" y1="432" x2="0" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a3bfdf"/>
+      <stop offset="0.45" stop-color="#8fb0d4"/>
+      <stop offset="1" stop-color="#6f94c2"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f0dd"/>
+      <stop offset="1" stop-color="#e6d7b9"/>
+    </linearGradient>
+    <linearGradient id="stoneBridge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2e9d2"/>
+      <stop offset="1" stop-color="#d8c8a6"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e5487"/>
+      <stop offset="1" stop-color="#1b3a63"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fa3cf"/>
+      <stop offset="0.55" stop-color="#3d6399"/>
+      <stop offset="1" stop-color="#24466f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9ad" stop-opacity="0.85"/>
+      <stop offset="0.55" stop-color="#f4d47e" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#f4d47e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mist" x1="0" y1="368" x2="0" y2="434" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e9f1fb" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#e9f1fb" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#e9f1fb" stop-opacity="0.15"/>
+    </linearGradient>
+
+    <path id="crown" d="M0,0 C-26,-16 -56,-10 -62,14 C-86,22 -82,50 -56,56 C-50,76 -18,82 4,70 C34,84 66,70 66,46 C88,34 82,6 56,0 C46,-14 18,-16 0,0 Z"/>
+    <path id="bush" d="M0,0 C-16,-10 -34,-6 -38,8 C-52,12 -50,30 -34,34 C-28,44 -8,46 6,38 C24,44 40,34 38,20 C50,12 46,-2 30,-4 C22,-12 8,-10 0,0 Z"/>
+    <path id="ripple" d="M0,0 q10,-4 20,0 t20,0"/>
+    <path id="baluster" d="M0,0 C-3,3 -3,7 -1,9 C-4,11 -3,14 3,14 C9,14 10,11 7,9 C9,7 9,3 6,0 Z"/>
+
+    <g id="winA">
+      <rect x="-2" y="46" width="28" height="5" rx="2" fill="#cbbc9c"/>
+      <rect width="24" height="46" rx="3" fill="#f1e8d1"/>
+      <rect x="3" y="3" width="18" height="40" rx="2" fill="url(#glass)"/>
+      <path d="M5,26 L14,6 L17,6 L8,26 Z" fill="#ffe9ad" opacity="0.28"/>
+      <rect x="11.4" y="3" width="1.2" height="40" fill="#f1e8d1"/>
+      <rect x="3" y="21.5" width="18" height="1.4" fill="#f1e8d1"/>
+    </g>
+
+    <g id="winArch">
+      <rect x="-2" y="50" width="30" height="5" rx="2" fill="#cbbc9c"/>
+      <path d="M0,50 V14 Q0,0 13,0 Q26,0 26,14 V50 Z" fill="#f1e8d1"/>
+      <path d="M3.5,47 V15 Q3.5,3.5 13,3.5 Q22.5,3.5 22.5,15 V47 Z" fill="url(#glass)"/>
+      <path d="M6,30 L15,8 L18,9 L9,30 Z" fill="#ffe9ad" opacity="0.26"/>
+      <rect x="12.4" y="4" width="1.2" height="43" fill="#f1e8d1"/>
+      <rect x="3.5" y="22" width="19" height="1.4" fill="#f1e8d1"/>
+    </g>
+
+    <g id="lamp">
+      <path d="M-5,0 h10 l-2,-8 h-6 Z" fill="#1e3a5f"/>
+      <rect x="-2.5" y="-66" width="5" height="58" fill="#1e3a5f"/>
+      <rect x="-4" y="-70" width="8" height="5" rx="1.5" fill="#1e3a5f"/>
+      <path d="M-8,-70 L8,-70 L6,-92 L-6,-92 Z" fill="#f7df9a"/>
+      <rect x="-0.7" y="-91" width="1.4" height="20" fill="#1e3a5f" opacity="0.55"/>
+      <path d="M-10,-92 L10,-92 L0,-102 Z" fill="#1e3a5f"/>
+      <circle cx="0" cy="-104" r="2.5" fill="#d9a531"/>
+    </g>
+
+    <g id="duck">
+      <path d="M0,0 C2,-6 12,-8 18,-4 C26,-2 26,4 18,5 L2,5 C-2,4 -2,2 0,0 Z" fill="#24466f"/>
+      <path d="M2,5 C10,7 18,7 22,5 L18,5 L2,5 Z" fill="#16304f"/>
+      <circle cx="4" cy="-7" r="4" fill="#24466f"/>
+      <path d="M0.5,-7.5 l-5.5,1.5 5.5,1.8 Z" fill="#d9a531"/>
+      <circle cx="3.2" cy="-8" r="0.9" fill="#0f2440"/>
+    </g>
+
+    <g id="reed">
+      <path d="M0,0 C1,-16 2,-28 6,-42" stroke="#3a6b58" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M6,-42 c4,-3 8,-2 10,2 c-3,3 -7,4 -10,2 Z" fill="#8a6a2f"/>
+    </g>
+  </defs>
+
+  <!-- Утренний свет и дальний берег -->
+  <circle cx="1213" cy="116" r="114" fill="url(#sunlight)"/>
+  <circle cx="1213" cy="116" r="61" fill="url(#sun)"/>
+  <use href="#cloudbank" transform="translate(-74 40) scale(1.3)"/>
+  <use href="#cloudbank" transform="translate(260 140) scale(.8)"/>
+  <use href="#cloudbank" transform="translate(1020 131) scale(.88)"/>
+  <use href="#cloudbank" transform="translate(1240 69) scale(1.2)"/>
+  <path d="M0 114h163m42 78h149m680-10h179m-18-45h180" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+  <use href="#swallow" transform="translate(302 64) rotate(-9)"/>
+  <use href="#swallow" transform="translate(344 41) rotate(7) scale(.71)"/>
+  <use href="#swallow" transform="translate(367 86) rotate(-13) scale(.5)"/>
+  <use href="#swallow" transform="translate(1093 89) rotate(-4) scale(.64)"/>
+  <use href="#swallow" transform="translate(1051 115) rotate(12) scale(.48)"/>
+  <path fill="#d2e3f2" d="M0 269Q122 232 312 308T680 285Q880 211 977 266T1180 250Q1319 183 1440 168V410H0Z"/>
+  <path fill="#bfd6e9" d="M0 204Q134 201 365 318T820 290Q1040 231 1158 279T1440 211V421H0Z"/>
+  <g transform="translate(0 -105)" opacity=".8">
+    <path fill="#ccd9ec" opacity="0.8" d="M975,428 V394 h28 v-12 h24 v12 h20 V382 h34 v20 h38 V390 h26 l7,-9 7,9 h22 V374 h30 v26 h34 V392 h30 v18 h38 V384 h28 v44 Z"/>
+    <path fill="#b3c4de" opacity="0.9" d="M1000,428 V404 h20 v-10 h16 v10 h18 v24 Z"/>
+    <path fill="#b3c4de" opacity="0.9" d="M1118,428 V384 L1134,344 L1150,384 V428 Z"/>
+    <circle cx="1134" cy="374" r="4.5" fill="#e9f1fb" opacity="0.85"/>
+    <path fill="#b3c4de" opacity="0.9" d="M1180,428 V396 h34 v-14 h10 v-8 h10 v8 h10 v14 h16 v32 Z"/>
+    <path fill="#b3c4de" opacity="0.9" d="M1300,428 V398 h44 v-16 l22,-12 22,12 v16 h12 v30 Z"/>
+    <path fill="#a7b9d6" opacity="0.9" d="M1380,428 V400 h60 v28 Z"/>
+    <path fill="#a7b9d6" opacity="0.9" d="M1050,428 V410 h42 v18 Z"/>
+  </g>
+
+  <!-- ======== дальняя полоса деревьев у горизонта ======== -->
+  <path fill="#9dbca8" opacity="0.75" d="M0,432 V412 q30,-10 62,-4 q26,-14 58,-6 q40,-12 74,-2 q36,-14 70,-4 q44,-10 80,0 q40,-14 76,-4 q44,-10 82,2 q40,-14 78,-4 q46,-10 86,2 q40,-14 78,-4 q44,-10 84,2 q40,-14 78,-4 q44,-10 86,2 q38,-12 72,-2 q30,-8 60,0 V432 Z"/>
+
+  <!-- ======== дымка у горизонта ======== -->
+  <rect x="0" y="368" width="1440" height="66" fill="url(#mist)"/>
+
+  <path d="M0 320q135 30 302-14t281 29q146 50 293-20t352 3q82 25 212-36v134H0Z" fill="#a2c6d3"/>
+  <use href="#elm" transform="translate(465 405) scale(.7)" color="#88b3b0"/>
+  <use href="#poplar" transform="translate(351 350) scale(.83)" color="#83ad9d"/>
+  <use href="#poplar" transform="translate(373 347) scale(.64)" color="#619798"/>
+  <use href="#elm" transform="translate(1004 395) scale(.68)" color="#7cafaa"/>
+  <use href="#poplar" transform="translate(975 336) scale(.8)" color="#51918e"/>
+  <use href="#elm" transform="translate(1357 348) scale(.82)" color="#82aba0"/>
+  <use href="#poplar" transform="translate(1310 322) scale(.74)" color="#65968f"/>
+  <use href="#elm" transform="translate(1436 350) scale(1.34)" color="#417c7d"/>
+  <use href="#elm" transform="translate(1399 325) scale(.69)" color="#518a80"/>
+  <!-- Деревья у школы -->
+  <g>
+    <rect x="76" y="298" width="8" height="126" fill="#35506b"/>
+    <use href="#crown" transform="translate(95,236) scale(1.25)" fill="#2f5850"/>
+    <use href="#crown" transform="translate(52,268) scale(1)" fill="#47786a"/>
+    <use href="#crown" transform="translate(120,290) scale(0.85)" fill="#6fa08b"/>
+    <rect x="396" y="336" width="7" height="88" fill="#35506b"/>
+    <use href="#crown" transform="translate(398,262) scale(1.1)" fill="#47786a"/>
+    <use href="#crown" transform="translate(436,290) scale(0.9)" fill="#6fa08b"/>
+    <use href="#crown" transform="translate(362,296) scale(0.85)" fill="#2f5850"/>
+    <use href="#crown" transform="translate(16,266) scale(0.8)" fill="#2f5850"/>
+    <use href="#crown" transform="translate(48,290) scale(0.7)" fill="#6fa08b"/>
+  </g>
+
+  <use href="#elm" transform="translate(28 416) scale(1.42)" color="#427977"/>
+  <use href="#elm" transform="translate(401 416) scale(.8)" color="#5c9484"/>
+  <!-- Школа -->
+  <g>
+    <!-- левый корпус -->
+    <rect x="72" y="288" width="105" height="132" fill="url(#stone)"/>
+    <rect x="72" y="288" width="6" height="132" fill="#e0d0af"/>
+    <path d="M58,292 L92,250 L148,250 L180,292 Z" fill="url(#roof)"/>
+    <path d="M92,250 L148,250" stroke="#4a74a8" stroke-width="2" opacity="0.7"/>
+    <path d="M64,284 L94,256" stroke="#4a74a8" stroke-width="1.5" opacity="0.45"/>
+    <path d="M172,284 L146,258" stroke="#16294a" stroke-width="1.5" opacity="0.5"/>
+    <rect x="102" y="218" width="12" height="34" fill="#24466f"/>
+    <rect x="99" y="214" width="18" height="6" rx="1.5" fill="#e8dcc0"/>
+    <rect x="99" y="212" width="18" height="2.5" fill="#d9a531"/>
+    <rect x="134" y="232" width="10" height="20" fill="#24466f"/>
+    <rect x="131" y="228" width="16" height="5" rx="1.5" fill="#e8dcc0"/>
+    <rect x="131" y="226" width="16" height="2.5" fill="#d9a531"/>
+    <!-- Фронтон -->
+    <rect x="64" y="256" width="24" height="32" fill="#f1e8d1"/>
+    <path d="M60,256 L92,256 L76,240 Z" fill="url(#roof)"/>
+    <circle cx="76" cy="272" r="5.5" fill="#f1e8d1"/>
+    <circle cx="76" cy="272" r="3.8" fill="url(#glass)"/>
+    <circle cx="76" cy="272" r="5.5" fill="none" stroke="#d9a531" stroke-width="1.6"/>
+    <!-- окна левого корпуса -->
+    <use href="#winArch" x="80" y="298"/>
+    <use href="#winArch" x="114" y="298"/>
+    <use href="#winArch" x="144" y="298"/>
+    <use href="#winA" x="82" y="366"/>
+    <use href="#winA" x="116" y="366"/>
+    <use href="#winA" x="144" y="366"/>
+    <rect x="72" y="352" width="105" height="3.5" fill="#e8dcc0"/>
+    <rect x="72" y="408" width="105" height="12" fill="#c9b98f"/>
+
+    <!-- башня с часами -->
+    <rect x="171" y="204" width="68" height="216" fill="url(#stone)"/>
+    <rect x="171" y="204" width="6" height="216" fill="#e0d0af"/>
+    <rect x="233" y="204" width="6" height="216" fill="#f9f2e1"/>
+    <rect x="171" y="196" width="68" height="9" fill="#f1e8d1"/>
+    <rect x="171" y="205" width="68" height="3" fill="#d9a531" opacity="0.45"/>
+    <circle cx="205" cy="225" r="21" fill="#d9a531"/>
+    <circle cx="205" cy="225" r="17" fill="#f6efdc"/>
+    <circle cx="205" cy="225" r="17" fill="none" stroke="#cbbc9c" stroke-width="1"/>
+    <path d="M205,212 v3 M205,235 v3 M192,225 h3 M215,225 h3" stroke="#24466f" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M205,225 L205,215" stroke="#24466f" stroke-width="2" stroke-linecap="round"/>
+    <path d="M205,225 L211,221" stroke="#24466f" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="205" cy="225" r="1.8" fill="#d9a531"/>
+    <rect x="195" y="258" width="20" height="7" rx="2" fill="#24466f"/>
+    <rect x="195" y="272" width="20" height="7" rx="2" fill="#24466f"/>
+    <rect x="195" y="286" width="20" height="7" rx="2" fill="#24466f"/>
+    <rect x="171" y="330" width="68" height="4" fill="#e8dcc0"/>
+    <use href="#winArch" x="192" y="342"/>
+    <path fill="#cfbd9d" d="M171 405h68v14h-68zM171 310h68v4h-68z"/>
+    <path fill="#fffdf3" d="M168 305h74v5h-74zM166 199h78v5h-78z"/>
+    <!-- шпиль и флажок -->
+    <path d="M166,200 C181,160 195,136 205,118 C215,136 229,160 244,200 Z" fill="url(#roof)"/>
+    <path d="M177,192 C185,162 195,142 205,124" stroke="#4a74a8" stroke-width="1.6" fill="none" opacity="0.5"/>
+    <path d="M205 118Q222 160 222 200H244Q231 160 205 118Z" fill="#102e56" opacity=".55"/>
+    <path d="M205,118 V96" stroke="#1e3a5f" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M205,96 L229,103 L205,111 Z" fill="#d9a531"/>
+    <circle cx="205" cy="115" r="2.2" fill="#d9a531"/>
+
+    <!-- правый корпус с входом -->
+    <rect x="233" y="304" width="127" height="116" fill="url(#stone)"/>
+    <rect x="233" y="304" width="6" height="116" fill="#e0d0af"/>
+    <path d="M228,308 L254,266 L342,266 L368,308 Z" fill="url(#roof)"/>
+    <path d="M254,266 L342,266" stroke="#4a74a8" stroke-width="2" opacity="0.7"/>
+    <path d="M300,266 L300,258" stroke="#1e3a5f" stroke-width="2"/>
+    <path d="M294,266 L298,252 L302,266 Z" fill="#d9a531"/>
+    <circle cx="298" cy="251" r="2" fill="#d9a531"/>
+    <path d="M236,300 L262,272" stroke="#4a74a8" stroke-width="1.5" opacity="0.45"/>
+    <path d="M360,300 L334,272" stroke="#16294a" stroke-width="1.5" opacity="0.5"/>
+    <use href="#winArch" x="240" y="322"/>
+    <use href="#winArch" x="326" y="322"/>
+    <use href="#winA" x="243" y="378"/>
+    <use href="#winA" x="329" y="378"/>
+    <rect x="233" y="364" width="127" height="3.5" fill="#e8dcc0"/>
+    <!-- вход -->
+    <path d="M282,408 V368 Q282,352 297,352 Q312,352 312,368 V408 Z" fill="#1e3a5f"/>
+    <path d="M286,366 Q286,356 297,356 Q308,356 308,366 L308,372 L286,372 Z" fill="#f4d47e"/>
+    <path d="M297,372 L297,356 M288,370 L305,359 M306,370 L289,359" stroke="#b98523" stroke-width="1" opacity="0.7"/>
+    <rect x="290" y="376" width="14" height="16" fill="#16304f"/>
+    <rect x="290" y="396" width="14" height="9" fill="#16304f"/>
+    <circle cx="308" cy="386" r="1.6" fill="#d9a531"/>
+    <rect x="276" y="408" width="44" height="7" fill="#e8dcc0"/>
+    <rect x="270" y="415" width="56" height="6" fill="#d8c8a6"/>
+    <!-- настенные фонарики у входа -->
+    <g transform="translate(272,348)">
+      <path d="M-5,-8 h10 l-1.5,10 h-7 Z" fill="#1e3a5f"/>
+      <path d="M-4,2 h8 l-1,8 h-6 Z" fill="#f7df9a"/>
+      <path d="M-5,10 h10 l-2,4 h-6 Z" fill="#d9a531"/>
+    </g>
+    <g transform="translate(324,348)">
+      <path d="M-5,-8 h10 l-1.5,10 h-7 Z" fill="#1e3a5f"/>
+      <path d="M-4,2 h8 l-1,8 h-6 Z" fill="#f7df9a"/>
+      <path d="M-5,10 h10 l-2,4 h-6 Z" fill="#d9a531"/>
+    </g>
+    <path d="M233 408h37v12h-37zm93 0h34v12h-34z" fill="#c9b98f"/>
+    <path d="M68 291H171M228 307h140" stroke="#cfbb91" stroke-width="4"/>
+    <path d="M88 287l22-33m7 33 8-33m14 33-4-33m25 33-14-33M248 303l21-33m6 33 10-33m11 33v-33m20 33-8-33m33 33-19-33" stroke="#7491b5" opacity=".4"/>
+    <path d="M174 248h10m-5 5h10m28 48h8m-48 49h10m-13 5h8m93-23h10m-6-5h10m24 65h10m-12 5h8m-209-81h7" stroke="#cfbd9d" stroke-width="3"/>
+    <use href="#elm" transform="translate(12 420) scale(.66)" color="#2a6266"/>
+  </g>
+
+  <!-- ======== кусты у подножия школы ======== -->
+  <use href="#bush" transform="translate(60,410) scale(0.9)" fill="#47786a"/>
+  <use href="#bush" transform="translate(370,412) scale(0.8)" fill="#2f5850"/>
+  <use href="#bush" transform="translate(150,414) scale(0.7)" fill="#6fa08b"/>
+
+  <!-- ======== набережная: стенка и живая изгородь ======== -->
+  <rect x="0" y="418" width="1440" height="4" fill="#efe6cf"/>
+  <rect x="0" y="422" width="1440" height="10" fill="#d8c8a6"/>
+  <path d="M0,422 h1440" stroke="#b9a988" stroke-width="1" opacity="0.6"/>
+  <use href="#bush" transform="translate(442,406) scale(0.9)" fill="#47786a"/>
+  <use href="#bush" transform="translate(468,410) scale(0.7)" fill="#2f5850"/>
+  <use href="#bush" transform="translate(950,408) scale(0.8)" fill="#47786a"/>
+  <use href="#bush" transform="translate(976,404) scale(1)" fill="#2f5850"/>
+  <use href="#bush" transform="translate(998,410) scale(0.7)" fill="#6fa08b"/>
+
+  <!-- фонарь на левой набережной -->
+  <circle cx="452" cy="336" r="13" fill="url(#glow)"/>
+  <use href="#lamp" transform="translate(452,420) scale(0.82)"/>
+
+  <!-- ======== река ======== -->
+  <rect x="0" y="432" width="1440" height="128" fill="url(#water)"/>
+  <path d="M0,431 h1440" stroke="#dfeaf6" stroke-width="1.6" opacity="0.55"/>
+
+  <!-- ======== арочный мост (справа) ======== -->
+  <g>
+    <rect x="942" y="350" width="503" height="82" fill="url(#stoneBridge)"/>
+    <!-- проёмы арок -->
+    <g fill="#284c73">
+      <path id="arch" d="M1052,432 V400 A36,36 0 0 1 1124,400 V432 Z"/>
+      <use href="#arch" x="116"/>
+      <use href="#arch" x="232"/>
+      <use href="#arch" x="348"/>
+    </g>
+    <g fill="#759abe">
+      <path id="archLight" d="M1052 432v-32q0-24 20-30 38-1 38 34v28Z"/>
+      <use href="#archLight" x="116"/>
+      <use href="#archLight" x="232"/>
+      <use href="#archLight" x="348"/>
+    </g>
+    <g fill="none" stroke="#b98523" stroke-width="2.4" opacity="0.4">
+      <path d="M1052,400 A36,36 0 0 1 1124,400"/>
+      <path d="M1168,400 A36,36 0 0 1 1240,400"/>
+      <path d="M1284,400 A36,36 0 0 1 1356,400"/>
+      <path d="M1400,400 A36,36 0 0 1 1472,400"/>
+    </g>
+    <path d="M1058,424 h60 M1174,424 h60 M1290,424 h60 M1406,424 h58" stroke="#4a74a8" stroke-width="1.6" opacity="0.5"/>
+    <!-- быки с ледорезами -->
+    <g fill="#e8dcc0">
+      <path d="M1016,432 L1030,398 L1044,432 Z"/>
+      <path d="M1132,432 L1146,398 L1160,432 Z"/>
+      <path d="M1248,432 L1262,398 L1276,432 Z"/>
+      <path d="M1364,432 L1378,398 L1392,432 Z"/>
+    </g>
+    <path d="M1030,398 V432 M1146,398 V432 M1262,398 V432 M1378,398 V432" stroke="#c9b98f" stroke-width="1.4" opacity="0.8"/>
+    <!-- парапет -->
+    <rect x="942" y="352" width="503" height="8" fill="#d8c8a6"/>
+    <path d="M942 344h503v8H942z" fill="#f3e8ce"/>
+    <path d="M942 350h503v3H942z" fill="#b5a586"/>
+    <g fill="#dfcfac" transform="translate(0 -169) scale(1 1.5)">
+      <use href="#baluster" x="992" y="328"/><use href="#baluster" x="1008" y="328"/><use href="#baluster" x="1024" y="328"/>
+      <use href="#baluster" x="1040" y="328"/><use href="#baluster" x="1056" y="328"/><use href="#baluster" x="1072" y="328"/>
+      <use href="#baluster" x="1088" y="328"/><use href="#baluster" x="1104" y="328"/><use href="#baluster" x="1120" y="328"/>
+      <use href="#baluster" x="1136" y="328"/><use href="#baluster" x="1152" y="328"/><use href="#baluster" x="1168" y="328"/>
+      <use href="#baluster" x="1184" y="328"/><use href="#baluster" x="1200" y="328"/><use href="#baluster" x="1216" y="328"/>
+      <use href="#baluster" x="1232" y="328"/><use href="#baluster" x="1248" y="328"/><use href="#baluster" x="1264" y="328"/>
+      <use href="#baluster" x="1280" y="328"/><use href="#baluster" x="1296" y="328"/><use href="#baluster" x="1312" y="328"/>
+      <use href="#baluster" x="1328" y="328"/><use href="#baluster" x="1344" y="328"/><use href="#baluster" x="1360" y="328"/>
+      <use href="#baluster" x="1376" y="328"/><use href="#baluster" x="1392" y="328"/><use href="#baluster" x="1408" y="328"/>
+      <use href="#baluster" x="1424" y="328"/>
+    </g>
+    <path d="M942 316h42v32h-42z" fill="#e2d4b8"/>
+    <rect x="940" y="316" width="505" height="7" fill="#f2e9d2"/>
+    <rect x="940" y="316" width="505" height="2" fill="#d9a531" opacity="0.35"/>
+    <!-- фонари на быках-устоях сверху -->
+    <g>
+      <circle cx="1030" cy="238" r="14" fill="url(#glow)"/>
+      <use href="#lamp" transform="translate(1030,316) scale(0.8)"/>
+      <circle cx="1146" cy="238" r="14" fill="url(#glow)"/>
+      <use href="#lamp" transform="translate(1146,316) scale(0.8)"/>
+      <circle cx="1262" cy="238" r="14" fill="url(#glow)"/>
+      <use href="#lamp" transform="translate(1262,316) scale(0.8)"/>
+      <circle cx="1378" cy="238" r="14" fill="url(#glow)"/>
+      <use href="#lamp" transform="translate(1378,316) scale(0.8)"/>
+
+    </g>
+  </g>
+
+  <use href="#elm" transform="translate(1450 437) scale(.89)" color="#315d60"/>
+  <use href="#bush" transform="translate(1410 403) scale(1.1 .7)" fill="#558677"/>
+  <use href="#bush" transform="translate(970 398) scale(1 .86)" fill="#31676b"/>
+  <use href="#bush" transform="translate(998 412) scale(.6 .5)" fill="#4a8275"/>
+  <!-- Отражения в воде -->
+  <g opacity=".66">
+    <!-- школа -->
+    <rect x="185" y="432" width="40" height="80" fill="#1e3a5f" opacity="0.28"/>
+    <path d="M60,432 L180,432 L150,464 L90,464 Z" fill="#2c5285" opacity="0.22"/>
+    <path d="M233,432 L360,432 L340,458 L250,458 Z" fill="#2c5285" opacity="0.22"/>
+    <path d="M295,432 q2,12 -1,24 q-2,12 1,22" stroke="#d9a531" stroke-width="3" fill="none" opacity="0.3"/>
+    <path d="M40,432 q6,14 2,30 q-3,14 3,26" stroke="#35604f" stroke-width="6" fill="none" opacity="0.25"/>
+    <path d="M398,432 q4,12 0,24 q-3,12 2,22" stroke="#35604f" stroke-width="5" fill="none" opacity="0.25"/>
+    <!-- мост -->
+    <rect x="1008" y="432" width="44" height="46" fill="#2c4a75" opacity="0.4"/>
+    <rect x="1124" y="432" width="44" height="46" fill="#2c4a75" opacity="0.4"/>
+    <rect x="1240" y="432" width="44" height="46" fill="#2c4a75" opacity="0.4"/>
+    <rect x="1356" y="432" width="44" height="46" fill="#2c4a75" opacity="0.4"/>
+    <path d="M1052,432 A36,20 0 0 0 1124,432 Z" fill="#24425f" opacity="0.32"/>
+    <path d="M1168,432 A36,20 0 0 0 1240,432 Z" fill="#24425f" opacity="0.32"/>
+    <path d="M1284,432 A36,20 0 0 0 1356,432 Z" fill="#24425f" opacity="0.32"/>
+    <path d="M1400,432 A36,20 0 0 0 1472,432 Z" fill="#24425f" opacity="0.32"/>
+    <g stroke="#d9a531" stroke-width="3" fill="none" opacity="0.35" stroke-linecap="round">
+      <path d="M994,432 q2,10 -1,20 q-2,10 1,18"/>
+      <path d="M1030,432 q-2,10 1,20 q2,10 -1,18"/>
+      <path d="M1146,432 q2,10 -1,20 q-2,10 1,18"/>
+      <path d="M1262,432 q-2,10 1,20 q2,10 -1,18"/>
+      <path d="M1378,432 q2,10 -1,20 q-2,10 1,18"/>
+    </g>
+  </g>
+
+  <!-- ======== рябь и блики ======== -->
+  <g fill="none" stroke-width="2.4" stroke-linecap="round">
+    <use href="#ripple" transform="translate(30,448)" stroke="#e6eff9" opacity="0.5"/>
+    <use href="#ripple" transform="translate(120,470) scale(1.4,1)" stroke="#6e93c4" opacity="0.55"/>
+    <use href="#ripple" transform="translate(230,452)" stroke="#e6eff9" opacity="0.5"/>
+    <use href="#ripple" transform="translate(320,486) scale(1.6,1)" stroke="#6e93c4" opacity="0.5"/>
+    <use href="#ripple" transform="translate(80,510) scale(1.8,1)" stroke="#e6eff9" opacity="0.4"/>
+    <use href="#ripple" transform="translate(410,458)" stroke="#e6eff9" opacity="0.5"/>
+    <use href="#ripple" transform="translate(500,500) scale(1.7,1)" stroke="#6e93c4" opacity="0.5"/>
+    <use href="#ripple" transform="translate(620,470) scale(1.3,1)" stroke="#e6eff9" opacity="0.45"/>
+    <use href="#ripple" transform="translate(740,530) scale(2,1)" stroke="#6e93c4" opacity="0.45"/>
+    <use href="#ripple" transform="translate(860,486) scale(1.5,1)" stroke="#e6eff9" opacity="0.45"/>
+    <use href="#ripple" transform="translate(960,452)" stroke="#6e93c4" opacity="0.55"/>
+    <use href="#ripple" transform="translate(1000,506) scale(1.8,1)" stroke="#e6eff9" opacity="0.4"/>
+    <use href="#ripple" transform="translate(1120,466)" stroke="#6e93c4" opacity="0.5"/>
+    <use href="#ripple" transform="translate(1240,522) scale(2,1)" stroke="#e6eff9" opacity="0.4"/>
+    <use href="#ripple" transform="translate(1340,478) scale(1.4,1)" stroke="#6e93c4" opacity="0.5"/>
+    <use href="#ripple" transform="translate(1390,548) scale(1.6,1)" stroke="#e6eff9" opacity="0.4"/>
+    <use href="#ripple" transform="translate(200,548) scale(1.9,1)" stroke="#6e93c4" opacity="0.4"/>
+    <use href="#ripple" transform="translate(560,452)" stroke="#e6eff9" opacity="0.5"/>
+    <use href="#ripple" transform="translate(700,452) scale(1.2,1)" stroke="#e6eff9" opacity="0.4"/>
+    <use href="#ripple" transform="translate(380,540) scale(1.8,1)" stroke="#e6eff9" opacity="0.35"/>
+    <path d="M250,468 h26 M520,514 h20 M900,542 h24 M1180,548 h22" stroke="#e8c25c" opacity="0.45"/>
+    <path d="M110,458 h18 M980,470 h16 M1300,452 h18" stroke="#e8c25c" opacity="0.4"/>
+  </g>
+
+  <path d="M105 452h149m37 15h65m540 25h78m78-50h55m-103 18h59m52 4h104m-746-21h80m422 30h99m82 12h80m38-16h93M580 516h110m101-24h40" stroke="#dbeaf8" stroke-linecap="round" stroke-width="2" opacity=".5"/>
+  <path d="M562 501q36 7 53 1m-28 7h15m-82-9h29m42-6h27" fill="none" stroke="#e5f1ff" stroke-width="2" opacity=".7"/>
+  <!-- Утки -->
+  <use href="#duck" transform="translate(548,498)"/>
+  <use href="#duck" transform="translate(600,490) scale(-0.85,0.85)"/>
+
+  <!-- ======== передний план: кусты и камыш ======== -->
+  <g>
+    <path d="M0 525q105-24 170 35H0Zm1440 4q-71-15-120 31h120Z" fill="#244f50"/>
+    <use href="#bush" transform="translate(22,522) scale(1.4)" fill="#2f5850"/>
+    <use href="#bush" transform="translate(74,534) scale(1.2)" fill="#47786a"/>
+    <use href="#bush" transform="translate(124,542) scale(1)" fill="#2f5850"/>
+    <circle cx="36" cy="516" r="2.2" fill="#d9a531"/>
+    <circle cx="58" cy="524" r="2" fill="#d9a531"/>
+    <circle cx="92" cy="530" r="2.2" fill="#d9a531"/>
+    <circle cx="116" cy="538" r="2" fill="#d9a531"/>
+    <circle cx="70" cy="512" r="1.8" fill="#e8c25c"/>
+    <use href="#reed" transform="translate(1352,560) scale(1.15)"/>
+    <use href="#reed" transform="translate(1368,560) scale(0.9)"/>
+    <use href="#reed" transform="translate(1386,560) scale(1.3)"/>
+    <use href="#reed" transform="translate(1402,560) scale(0.8)"/>
+    <use href="#reed" transform="translate(1420,560) scale(1.05)"/>
+    <use href="#bush" transform="translate(1392,536) scale(1.3)" fill="#2f5850"/>
+    <use href="#bush" transform="translate(1344,546) scale(1)" fill="#47786a"/>
+    <circle cx="1372" cy="528" r="2" fill="#d9a531"/>
+    <circle cx="1408" cy="534" r="2.2" fill="#d9a531"/>
+    <path d="M0,548 q180,-10 360,0 t360,0 t360,0 t360,0 V560 H0 Z" fill="#5d82ad" opacity="0.4"/>
+  </g>
+</svg>

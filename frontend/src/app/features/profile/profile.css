@@ -1,0 +1,29 @@
+section {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0 0 24px;
+  font-size: 26px;
+}
+
+p {
+  margin: 6px 0 18px;
+  color: var(--text);
+}
+
+.profile-name {
+  margin: 0;
+  font-weight: 600;
+}
+
+[role='alert'] {
+  color: var(--error);
+}
+
+a {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--accent);
+}
