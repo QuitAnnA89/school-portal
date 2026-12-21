@@ -31,6 +31,14 @@ export const school_breaks = pgTable(
       'school_breaks_end_after_start',
       sql`${t.start_date} <= ${t.end_date}`,
     ),
+    check(
+      'school_breaks_name_length',
+      sql`char_length(${t.name}) BETWEEN 1 AND 100`,
+    ),
+    check(
+      'school_breaks_name_trimmed',
+      sql`translate(${t.name}, U&'\\0085\\FEFF', 'x ') COLLATE pg_unicode_fast !~ '^[[:space:]]|[[:space:]]$'`,
+    ),
   ],
 );
 export type SchoolBreak = typeof school_breaks.$inferSelect;

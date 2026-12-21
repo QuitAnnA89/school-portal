@@ -25,7 +25,12 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   terms_number_range: 'Номер триместра должен быть от 1 до 3',
   terms_start_date_less_than_end_date:
     'Начало триместра должно быть раньше его конца',
-  school_breaks_end_after_start: 'Конец каникул не может быть раньше начала',
+  school_breaks_end_after_start:
+    'Дата окончания не может быть раньше даты начала',
+  school_breaks_name_length:
+    'Название периода должно быть от 1 до 100 символов',
+  school_breaks_name_trimmed:
+    'Название периода не должно начинаться или заканчиваться пробелами',
   bell_times_lesson_number_range: 'Номер урока должен быть от 1 до 10',
   bell_times_start_time_less_than_end_time:
     'Начало урока должно быть раньше его конца',

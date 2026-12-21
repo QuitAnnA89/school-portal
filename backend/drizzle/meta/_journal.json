@@ -15,6 +15,13 @@
       "when": 1797856058182,
       "tag": "0001_grade_types_applies_to_all",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797863310963,
+      "tag": "0002_school_breaks_name",
+      "breakpoints": true
     }
   ]
 }

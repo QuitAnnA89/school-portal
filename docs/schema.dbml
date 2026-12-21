@@ -12,6 +12,7 @@
 // 2026-12-17: subjects — уникальность name без учёта регистра (lower(name)), CHECK длины 1–100 и без пробельных символов по краям как в JS trim (сверено с Drizzle).
 // 2026-12-19: возвращена роль parent, у ученика школьный логин, у взрослого почта.
 // 2026-12-21: grade_types.applies_to_all для общих типов работ (сверено с Drizzle и 0001).
+// 2026-12-21: school_breaks.name — длина 1–100 символов, без пробельных символов по краям (Drizzle и 0002).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -199,7 +200,8 @@ Table terms {
   }
 }
 
-// Каникулы и праздники (решение 2026-12-06, по макету). Праздник — строка в один день (start = end).
+// Каникулы и праздники (уточнено 2026-12-21). Одна строка — один непрерывный период любого типа.
+// Обе даты включены. Для одного дня start_date = end_date.
 // Выходные не храним (видно по дню недели), летние каникулы тоже (дни вне триместров).
 // «Учебный ли день» проверяет сервис; удаление обычное (на строки никто не ссылается).
 Enum school_break_types {
@@ -211,7 +213,7 @@ Table school_breaks {
   id               integer            [pk, increment]
   academic_year_id integer            [not null, ref: > academic_years.id]
   type             school_break_types [not null]
-  name             text               [not null]
+  name             text               [not null, note: 'От 1 до 100 символов без пробельных символов по краям']
   start_date       date               [not null]
   end_date         date               [not null, note: 'check start_date <= end_date']
   created_at       timestamptz        [not null, default: `now()`]

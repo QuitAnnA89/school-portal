@@ -1,0 +1,2 @@
+ALTER TABLE "school_breaks" ADD CONSTRAINT "school_breaks_name_length" CHECK (char_length("school_breaks"."name") BETWEEN 1 AND 100);--> statement-breakpoint
+ALTER TABLE "school_breaks" ADD CONSTRAINT "school_breaks_name_trimmed" CHECK (translate("school_breaks"."name", U&'\0085\FEFF', 'x ') COLLATE pg_unicode_fast !~ '^[[:space:]]|[[:space:]]$');
