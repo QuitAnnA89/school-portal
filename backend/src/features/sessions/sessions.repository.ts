@@ -1,7 +1,7 @@
 import { DB, type Database } from '@/infrastructure/db/index.js';
 import { refresh_tokens, sessions } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, isNotNull, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type {
   CreateSessionInput,
   CreateSessionResult,
@@ -136,18 +136,41 @@ export class SessionsRepository {
     });
   }
 
-  async cleanup(): Promise<number> {
+  async cleanup(): Promise<{ deletedSessions: number; deletedTokens: number }> {
     return this.db.transaction(async (tx) => {
       const now = new Date();
-      const deletedSessions = await tx
-        .delete(sessions)
+      const staleSessions = await tx
+        .select({ id: sessions.id })
+        .from(sessions)
         .where(
           or(isNotNull(sessions.revoked_at), lte(sessions.expires_at, now)),
-        );
-      const deletedTokens = await tx
+        )
+        .orderBy(sessions.id)
+        .for('update');
+
+      const ids = sql`${sql.param(staleSessions.map(({ id }) => id))}::uuid[]`;
+      const { rowCount: deletedTokens } = await tx
         .delete(refresh_tokens)
-        .where(lte(refresh_tokens.expires_at, now));
-      return (deletedSessions.rowCount ?? 0) + (deletedTokens.rowCount ?? 0);
+        .where(
+          or(
+            lte(refresh_tokens.expires_at, now),
+            staleSessions.length > 0
+              ? sql`${refresh_tokens.session_id} = ANY(${ids})`
+              : undefined,
+          ),
+        );
+
+      if (staleSessions.length === 0) {
+        return { deletedSessions: 0, deletedTokens: deletedTokens ?? 0 };
+      }
+
+      const { rowCount: deletedSessions } = await tx
+        .delete(sessions)
+        .where(sql`${sessions.id} = ANY(${ids})`);
+      return {
+        deletedSessions: deletedSessions ?? 0,
+        deletedTokens: deletedTokens ?? 0,
+      };
     });
   }
 

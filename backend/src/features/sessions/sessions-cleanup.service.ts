@@ -10,7 +10,10 @@ export class SessionsCleanupService {
 
   @Cron('0 3 * * *')
   async cleanup(): Promise<void> {
-    const deleted = await this.sessionsRepository.cleanup();
-    this.logger.log(`Удалено устаревших сессий и токенов: ${deleted}`);
+    const { deletedSessions, deletedTokens } =
+      await this.sessionsRepository.cleanup();
+    this.logger.log(
+      `Очистка завершена. Удалено сессий: ${deletedSessions}, refresh-токенов: ${deletedTokens}`,
+    );
   }
 }

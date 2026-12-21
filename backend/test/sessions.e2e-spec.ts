@@ -1,5 +1,8 @@
 import { hashToken } from '@/common/security/index.js';
-import { SessionsRepository } from '@/features/sessions/index.js';
+import {
+  SessionsCleanupService,
+  SessionsRepository,
+} from '@/features/sessions/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   sessions,
@@ -7,7 +10,7 @@ import {
   users,
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -374,11 +377,15 @@ describe('Сессии (e2e)', () => {
   });
 
   it('очистка удаляет закрытые и истёкшие входы, сохраняя бездействующий вход и историю', async () => {
+    const cleanupService = app.get(SessionsCleanupService);
+    await cleanupService.cleanup();
+
     const active = await signIn();
     await refresh(active.refreshCookie).expect(200);
     const history = await tokenRows(active.sid);
     const finished = await signIn();
-    await logout(finished.refreshCookie).expect(204);
+    const rotated = await refresh(finished.refreshCookie).expect(200);
+    await logout(cookieOf(rotated)).expect(204);
     const expired = await signIn();
     const idle = await signIn();
     const ago = (days: number) => new Date(Date.now() - days * day);
@@ -394,6 +401,10 @@ describe('Сессии (e2e)', () => {
       .update(sessions)
       .set({ created_at: ago(9), last_activity_at: ago(8) })
       .where(eq(sessions.id, idle.sid));
+    await db
+      .update(tokens)
+      .set({ expires_at: ago(1) })
+      .where(eq(tokens.token_hash, hashOf(finished.refreshCookie)));
     await db.insert(tokens).values({
       session_id: active.sid,
       token_hash: hashToken('expired-history'),
@@ -401,7 +412,17 @@ describe('Сессии (e2e)', () => {
       revoked_at: ago(2),
     });
 
-    await app.get(SessionsRepository).cleanup();
+    const log = vi.spyOn(Logger.prototype, 'log');
+    try {
+      await cleanupService.cleanup();
+      await cleanupService.cleanup();
+      expect(log.mock.calls).toEqual([
+        ['Очистка завершена. Удалено сессий: 2, refresh-токенов: 4'],
+        ['Очистка завершена. Удалено сессий: 0, refresh-токенов: 0'],
+      ]);
+    } finally {
+      log.mockRestore();
+    }
     const ids = [active.sid, finished.sid, expired.sid, idle.sid];
     const remaining = await db
       .select({ id: sessions.id })
