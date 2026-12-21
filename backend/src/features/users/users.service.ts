@@ -33,6 +33,27 @@ export class UsersService {
     return this.toResponse(user, roles);
   }
 
+  async getActiveUserNameAndRoles(
+    userId: string,
+  ): Promise<
+    | Pick<ResponseUser, 'id' | 'name' | 'lastName' | 'middleName' | 'roles'>
+    | undefined
+  > {
+    const rows = await this.usersRepository.findActiveUserNameAndRoles(userId);
+    const user = rows.at(0);
+    if (user === undefined) {
+      return undefined;
+    }
+
+    return {
+      id: user.id,
+      name: user.name,
+      lastName: user.last_name,
+      middleName: user.middle_name,
+      roles: rows.map((row) => row.role),
+    };
+  }
+
   async getActiveUserRoles(userId: string): Promise<Role[] | undefined> {
     const roles = await this.usersRepository.findActiveUserRoles(userId);
 

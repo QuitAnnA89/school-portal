@@ -46,6 +46,19 @@ export class ClassesRepository {
     return rows.at(0);
   }
 
+  async findWithYearById(id: string) {
+    const rows = await this.db
+      .select({
+        academic_year_id: classes.academic_year_id,
+        year_status: academic_years.status,
+      })
+      .from(classes)
+      .leftJoin(academic_years, eq(classes.academic_year_id, academic_years.id))
+      .where(eq(classes.id, id));
+
+    return rows.at(0);
+  }
+
   async create(
     data: Pick<
       NewSchoolClass,

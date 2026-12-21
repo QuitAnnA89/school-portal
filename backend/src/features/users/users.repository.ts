@@ -44,6 +44,20 @@ export class UsersRepository {
     return rows.map((row) => row.role);
   }
 
+  async findActiveUserNameAndRoles(userId: string) {
+    return this.db
+      .select({
+        id: users.id,
+        name: users.name,
+        last_name: users.last_name,
+        middle_name: users.middle_name,
+        role: users_roles.role,
+      })
+      .from(users)
+      .innerJoin(users_roles, eq(users_roles.user_id, users.id))
+      .where(and(eq(users.id, userId), isNull(users.deleted_at)));
+  }
+
   async findCredentialsByIdentifier(
     field: 'email' | 'login',
     identifier: string,

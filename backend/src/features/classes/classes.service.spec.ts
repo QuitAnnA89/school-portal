@@ -12,7 +12,7 @@ import { ClassesService } from './classes.service.js';
 function createClassesRepositoryMock() {
   return {
     findByAcademicYearId: vi.fn<ClassesRepository['findByAcademicYearId']>(),
-    findById: vi.fn<ClassesRepository['findById']>(),
+    findWithYearById: vi.fn<ClassesRepository['findWithYearById']>(),
     create: vi.fn<ClassesRepository['create']>(),
     updateHomeroomTeacher: vi.fn<ClassesRepository['updateHomeroomTeacher']>(),
   };
@@ -26,7 +26,8 @@ function createAcademicYearsServiceMock() {
 
 function createUsersServiceMock() {
   return {
-    getActiveUserById: vi.fn<UsersService['getActiveUserById']>(),
+    getActiveUserNameAndRoles:
+      vi.fn<UsersService['getActiveUserNameAndRoles']>(),
   };
 }
 
@@ -100,7 +101,7 @@ describe('ClassesService', () => {
             homeroomTeacherId: 'teacher-1',
           }),
         ).rejects.toThrow(error);
-        expect(usersService.getActiveUserById).not.toHaveBeenCalled();
+        expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
         expect(classesRepository.create).not.toHaveBeenCalled();
       },
     );
@@ -111,10 +112,8 @@ describe('ClassesService', () => {
         status: 'current',
         start_year: 2026,
       });
-      usersService.getActiveUserById.mockResolvedValue({
+      usersService.getActiveUserNameAndRoles.mockResolvedValue({
         id: 'admin-1',
-        email: 'admin@school.test',
-        login: null,
         name: 'Сергей',
         middleName: null,
         lastName: 'Админов',
@@ -159,14 +158,9 @@ describe('ClassesService', () => {
 
   describe('updateHomeroomTeacher', () => {
     it('проверяет закрытый год раньше поиска учителя', async () => {
-      classesRepository.findById.mockResolvedValue({
-        id: 'class-1',
+      classesRepository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
-      });
-      academicYearsService.getById.mockResolvedValue({
-        id: 1,
-        status: 'closed',
-        start_year: 2026,
+        year_status: 'closed',
       });
 
       await expect(
@@ -174,19 +168,14 @@ describe('ClassesService', () => {
       ).rejects.toThrow(
         new ConflictException('Нельзя изменять классы в закрытом учебном году'),
       );
-      expect(usersService.getActiveUserById).not.toHaveBeenCalled();
+      expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
       expect(classesRepository.updateHomeroomTeacher).not.toHaveBeenCalled();
     });
 
     it('снимает классного руководителя при null без поиска пользователя', async () => {
-      classesRepository.findById.mockResolvedValue({
-        id: 'class-1',
+      classesRepository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
-      });
-      academicYearsService.getById.mockResolvedValue({
-        id: 1,
-        status: 'current',
-        start_year: 2026,
+        year_status: 'current',
       });
       classesRepository.updateHomeroomTeacher.mockResolvedValue({
         id: 'class-1',
@@ -196,7 +185,8 @@ describe('ClassesService', () => {
 
       const result = await service.updateHomeroomTeacher('class-1', null);
 
-      expect(usersService.getActiveUserById).not.toHaveBeenCalled();
+      expect(academicYearsService.getById).not.toHaveBeenCalled();
+      expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
       expect(classesRepository.updateHomeroomTeacher).toHaveBeenCalledWith(
         'class-1',
         1,
@@ -218,14 +208,9 @@ describe('ClassesService', () => {
       ],
       [undefined, new NotFoundException('Класс не найден')],
     ])('обрабатывает результат репозитория %s', async (result, error) => {
-      classesRepository.findById.mockResolvedValue({
-        id: 'class-1',
+      classesRepository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
-      });
-      academicYearsService.getById.mockResolvedValue({
-        id: 1,
-        status: 'current',
-        start_year: 2026,
+        year_status: 'current',
       });
       classesRepository.updateHomeroomTeacher.mockResolvedValue(result);
 

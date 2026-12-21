@@ -5,6 +5,7 @@ import {
   academic_years,
   classes,
   type Role,
+  users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
 import { eq, inArray, sql } from 'drizzle-orm';
@@ -60,10 +61,14 @@ describe('Классы (e2e)', () => {
       .where(eq(classes.academic_year_id, yearId))
       .orderBy(classes.class_number);
 
-  const seedClass = async (yearId: number) => {
+  const seedClass = async (yearId: number, teacherId: string | null = null) => {
     const [row] = await db
       .insert(classes)
-      .values({ class_number: 5, academic_year_id: yearId })
+      .values({
+        class_number: 5,
+        academic_year_id: yearId,
+        homeroom_teacher_id: teacherId,
+      })
       .returning(classFields);
     return row;
   };
@@ -221,7 +226,7 @@ describe('Классы (e2e)', () => {
         last_name: 'Петров',
         name: 'Иван',
       },
-      ['teacher'],
+      ['admin', 'teacher'],
     );
     onTestFinished(() => deleteUsersByIds(db, [second.id]));
     const secondTeacher = {
@@ -245,6 +250,40 @@ describe('Классы (e2e)', () => {
       ]);
     }
   });
+
+  it.each(['удалён', 'лишён ролей'])(
+    'не меняет руководителя, если кандидат %s',
+    async (state) => {
+      const row = await seedClass(currentYearId, teacher.id);
+      const candidate = await app.get(UsersRepository).createWithRoles(
+        {
+          email: 'classes-inactive@school.test',
+          password_hash: 'hash',
+          last_name: 'Петров',
+          name: 'Иван',
+          deleted_at: state === 'удалён' ? new Date() : null,
+        },
+        ['teacher'],
+      );
+      onTestFinished(() => deleteUsersByIds(db, [candidate.id]));
+      if (state === 'лишён ролей') {
+        await db
+          .delete(users_roles)
+          .where(eq(users_roles.user_id, candidate.id));
+      }
+
+      await updateTeacher(
+        row.id,
+        { homeroomTeacherId: candidate.id },
+        'deputy',
+      ).expect(400, {
+        statusCode: 400,
+        message: 'Учитель не найден',
+        error: 'Bad Request',
+      });
+      expect(await getClassRows(currentYearId)).toEqual([row]);
+    },
+  );
 
   it('возвращает 404, если учебный год или класс не найден', async () => {
     for (const pending of [

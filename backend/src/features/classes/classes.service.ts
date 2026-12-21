@@ -66,13 +66,14 @@ export class ClassesService {
   }
 
   async create(dto: CreateClassDto): Promise<ClassResponse> {
-    const closedMessage = 'Нельзя создавать классы в закрытом учебном году';
     const year = await this.academicYearsService.getById(dto.academicYearId);
     if (year === undefined) {
       throw new NotFoundException('Учебный год не найден');
     }
     if (year.status === 'closed') {
-      throw new ConflictException(closedMessage);
+      throw new ConflictException(
+        'Нельзя создавать классы в закрытом учебном году',
+      );
     }
 
     const homeroomTeacher =
@@ -89,7 +90,9 @@ export class ClassesService {
       throw new NotFoundException('Учебный год не найден');
     }
     if (created === 'year-closed') {
-      throw new ConflictException(closedMessage);
+      throw new ConflictException(
+        'Нельзя создавать классы в закрытом учебном году',
+      );
     }
 
     return this.toResponse(created, homeroomTeacher);
@@ -99,20 +102,18 @@ export class ClassesService {
     classId: string,
     homeroomTeacherId: string | null,
   ): Promise<ClassResponse> {
-    const schoolClass = await this.classesRepository.findById(classId);
+    const schoolClass = await this.classesRepository.findWithYearById(classId);
     if (schoolClass === undefined) {
       throw new NotFoundException('Класс не найден');
     }
 
-    const closedMessage = 'Нельзя изменять классы в закрытом учебном году';
-    const year = await this.academicYearsService.getById(
-      schoolClass.academic_year_id,
-    );
-    if (year === undefined) {
+    if (schoolClass.year_status === null) {
       throw new NotFoundException('Учебный год не найден');
     }
-    if (year.status === 'closed') {
-      throw new ConflictException(closedMessage);
+    if (schoolClass.year_status === 'closed') {
+      throw new ConflictException(
+        'Нельзя изменять классы в закрытом учебном году',
+      );
     }
 
     const homeroomTeacher =
@@ -129,7 +130,9 @@ export class ClassesService {
       throw new NotFoundException('Учебный год не найден');
     }
     if (updated === 'year-closed') {
-      throw new ConflictException(closedMessage);
+      throw new ConflictException(
+        'Нельзя изменять классы в закрытом учебном году',
+      );
     }
     if (updated === undefined) {
       throw new NotFoundException('Класс не найден');
@@ -153,7 +156,7 @@ export class ClassesService {
   private async getActiveTeacher(
     userId: string,
   ): Promise<HomeroomTeacherResponse> {
-    const user = await this.usersService.getActiveUserById(userId);
+    const user = await this.usersService.getActiveUserNameAndRoles(userId);
     if (user === undefined) {
       throw new BadRequestException('Учитель не найден');
     }
