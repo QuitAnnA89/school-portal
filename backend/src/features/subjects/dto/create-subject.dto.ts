@@ -1,3 +1,4 @@
+import { OptionalIdArray } from '@/common/decorators/index.js';
 import { Transform } from 'class-transformer';
 import { IsString, Length } from 'class-validator';
 
@@ -8,4 +9,7 @@ export class CreateSubjectDto {
   @IsString()
   @Length(1, 100)
   name: string;
+
+  @OptionalIdArray()
+  additionalGradeTypeIds?: number[];
 }

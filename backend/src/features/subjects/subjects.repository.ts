@@ -1,7 +1,14 @@
 import { DB, type Database } from '@/infrastructure/db/index.js';
-import { subjects, type NewSubject } from '@/infrastructure/db/schema/index.js';
+import {
+  grade_type_subjects,
+  grade_types,
+  subjects,
+  type NewSubject,
+} from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+
+const subjectFields = { id: subjects.id, name: subjects.name };
 
 @Injectable()
 export class SubjectsRepository {
@@ -9,46 +16,113 @@ export class SubjectsRepository {
 
   async findAll() {
     return this.db
-      .select({
-        id: subjects.id,
-        name: subjects.name,
-      })
+      .select(subjectFields)
       .from(subjects)
       .orderBy(asc(sql`lower(${subjects.name})`));
   }
 
   async findById(id: number) {
     const rows = await this.db
-      .select({
-        id: subjects.id,
-        name: subjects.name,
-      })
+      .select(subjectFields)
       .from(subjects)
       .where(eq(subjects.id, id));
 
     return rows.at(0);
   }
 
-  async create(data: Pick<NewSubject, 'name'>) {
-    const [created] = await this.db.insert(subjects).values(data).returning({
-      id: subjects.id,
-      name: subjects.name,
-    });
+  async create(data: Pick<NewSubject, 'name'>, gradeTypeIds: number[] = []) {
+    if (gradeTypeIds.length === 0) {
+      const [created] = await this.db
+        .insert(subjects)
+        .values(data)
+        .returning(subjectFields);
+      return created;
+    }
 
-    return created;
+    return this.db.transaction(async (tx) => {
+      const available = await tx
+        .select({ id: grade_types.id })
+        .from(grade_types)
+        .where(
+          and(
+            eq(grade_types.applies_to_all, false),
+            inArray(grade_types.id, gradeTypeIds),
+          ),
+        )
+        .orderBy(asc(grade_types.id))
+        .for('share');
+      if (available.length !== gradeTypeIds.length) {
+        return 'invalid-grade-types' as const;
+      }
+
+      const [created] = await tx
+        .insert(subjects)
+        .values(data)
+        .returning(subjectFields);
+      await tx.insert(grade_type_subjects).values(
+        gradeTypeIds.map((gradeTypeId) => ({
+          grade_type_id: gradeTypeId,
+          subject_id: created.id,
+        })),
+      );
+      return created;
+    });
   }
 
-  async update(id: number, data: Pick<NewSubject, 'name'>) {
-    const rows = await this.db
-      .update(subjects)
-      .set(data)
-      .where(eq(subjects.id, id))
-      .returning({
-        id: subjects.id,
-        name: subjects.name,
-      });
+  async update(id: number, name: string | undefined, gradeTypeIds?: number[]) {
+    if (gradeTypeIds === undefined) {
+      const rows = await this.db
+        .update(subjects)
+        .set({ name })
+        .where(eq(subjects.id, id))
+        .returning(subjectFields);
+      return rows.at(0);
+    }
 
-    return rows.at(0);
+    return this.db.transaction(async (tx) => {
+      const [subject] = await tx
+        .select(subjectFields)
+        .from(subjects)
+        .where(eq(subjects.id, id))
+        .for('update');
+      if (subject === undefined) {
+        return undefined;
+      }
+
+      if (gradeTypeIds.length > 0) {
+        const available = await tx
+          .select({ id: grade_types.id })
+          .from(grade_types)
+          .where(
+            and(
+              eq(grade_types.applies_to_all, false),
+              inArray(grade_types.id, gradeTypeIds),
+            ),
+          )
+          .orderBy(asc(grade_types.id))
+          .for('share');
+        if (available.length !== gradeTypeIds.length) {
+          return 'invalid-grade-types' as const;
+        }
+      }
+
+      if (name !== undefined) {
+        await tx.update(subjects).set({ name }).where(eq(subjects.id, id));
+      }
+      await tx
+        .delete(grade_type_subjects)
+        .where(eq(grade_type_subjects.subject_id, id));
+      if (gradeTypeIds.length > 0) {
+        await tx.insert(grade_type_subjects).values(
+          gradeTypeIds.map((gradeTypeId) => ({
+            grade_type_id: gradeTypeId,
+            subject_id: id,
+          })),
+        );
+      }
+
+      return { id: subject.id, name: name ?? subject.name };
+    });
   }
 
   async delete(id: number) {

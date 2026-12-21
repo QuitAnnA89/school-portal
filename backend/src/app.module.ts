@@ -4,6 +4,7 @@ import { AcademicYearsModule } from './features/academic-years/index.js';
 import { AuthModule } from './features/auth/index.js';
 import { ClassSubjectsModule } from './features/class-subjects/index.js';
 import { ClassesModule } from './features/classes/index.js';
+import { GradeTypesModule } from './features/grade-types/index.js';
 import { SubjectsModule } from './features/subjects/index.js';
 import { TermsModule } from './features/terms/index.js';
 import { UsersModule } from './features/users/index.js';
@@ -19,6 +20,7 @@ import { DbModule } from './infrastructure/db/index.js';
     ClassesModule,
     ClassSubjectsModule,
     SubjectsModule,
+    GradeTypesModule,
     TermsModule,
   ],
 })

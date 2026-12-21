@@ -11,6 +11,7 @@
 // 2026-12-07: grade_type_subjects — типы оценок по предметам (диктант — только русский).
 // 2026-12-17: subjects — уникальность name без учёта регистра (lower(name)), CHECK длины 1–100 и без пробельных символов по краям как в JS trim (сверено с Drizzle).
 // 2026-12-19: возвращена роль parent, у ученика школьный логин, у взрослого почта.
+// 2026-12-21: grade_types.applies_to_all для общих типов работ (сверено с Drizzle и 0001).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -231,12 +232,13 @@ Table bell_times {
 }
 
 Table grade_types {
-  id         integer     [pk, increment]
-  name       text        [unique, not null]
-  weight     integer     [not null, note:'check > 0']
-  is_paired  boolean     [not null, default: false]
-  created_at timestamptz [not null, default: `now()`]
-  updated_at timestamptz [not null, default: `now()`]
+  id             integer     [pk, increment]
+  name           text        [unique, not null]
+  weight         integer     [not null, note:'check > 0']
+  is_paired      boolean     [not null, default: false]
+  applies_to_all boolean     [not null, default: false, note: 'true для ответа на уроке, контрольной и проверочной']
+  created_at     timestamptz [not null, default: `now()`]
+  updated_at     timestamptz [not null, default: `now()`]
 }
 
 Table grade_type_subjects {
@@ -248,7 +250,7 @@ Table grade_type_subjects {
     (grade_type_id, subject_id) [pk]
   }
 
-  note: 'для каких предметов тип оценки; у типа нет строк — для любого предмета (проверяет сервис)'
+  note: 'При applies_to_all = false тип доступен только перечисленным предметам. Без пар он недоступен нигде.'
 }
 
 Table lessons {

@@ -11,14 +11,15 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray, sql, type SQL } from 'drizzle-orm';
-import request, { type Response } from 'supertest';
+import { eq, inArray, sql } from 'drizzle-orm';
+import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
 import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  runWithLock,
   type TestUsers,
 } from './utils/index.js';
 
@@ -76,42 +77,6 @@ describe('Предметы классов (e2e)', () => {
       .from(class_subjects)
       .where(eq(class_subjects.class_id, classId))
       .orderBy(class_subjects.id);
-
-  const runWithLock = async (lock: SQL, requests: request.Test[]) => {
-    let completed = Promise.resolve<PromiseSettledResult<Response>[]>([]);
-    try {
-      await db.transaction(async (tx) => {
-        await tx.execute(lock);
-        completed = Promise.allSettled(
-          requests.map((req) =>
-            req.timeout({ deadline: 6000 }).expect('Content-Type', /json/),
-          ),
-        );
-        // Отпускаем блокировку, когда каждый запрос действительно ждёт её в БД.
-        await vi.waitFor(
-          async () => {
-            const { rows } = await tx.execute(sql`
-              SELECT DISTINCT pid FROM pg_locks
-              WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
-            `);
-            expect(rows).toHaveLength(requests.length);
-          },
-          { timeout: 3000 },
-        );
-      });
-    } finally {
-      // Даже при откате транзакции запросы должны завершиться до очистки данных.
-      await completed;
-    }
-
-    return (await completed).map((result) => {
-      if (result.status === 'rejected') {
-        const error: unknown = result.reason;
-        throw error;
-      }
-      return result.value;
-    });
-  };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -369,6 +334,7 @@ describe('Предметы классов (e2e)', () => {
     });
 
     const responses = await runWithLock(
+      db,
       sql`UPDATE academic_years SET status = 'closed' WHERE id = ${currentYearId}`,
       [
         create(raceClose, { subjectId: algebra.id, lessonsPerWeek: 3 }),
@@ -398,6 +364,7 @@ describe('Предметы классов (e2e)', () => {
         { subjectId: subject.id, lessonsPerWeek: 5, teacherId: teacher.id },
       ];
       const responses = await runWithLock(
+        db,
         sql`LOCK TABLE class_subjects IN EXCLUSIVE MODE`,
         payloads.map((body) => create(raceClassId, body)),
       );

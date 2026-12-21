@@ -15,6 +15,7 @@ export const grade_types = pgTable(
     name: text().notNull().unique(),
     weight: integer().notNull(),
     is_paired: boolean().default(false).notNull(),
+    applies_to_all: boolean().default(false).notNull(),
     created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updated_at: timestamp({ withTimezone: true })
       .notNull()

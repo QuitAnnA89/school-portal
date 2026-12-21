@@ -12,6 +12,7 @@
   "scripts": {
     "academic-years:create": "node dist/scripts/create-academic-years.js",
     "admin:create": "node dist/scripts/create-admin.js",
+    "seed:school": "node dist/scripts/seed-school.js",
     "build": "nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",

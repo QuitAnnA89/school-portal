@@ -1,4 +1,5 @@
-import { Roles } from '@/features/auth/decorators/index.js';
+import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
+import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
   Body,
   Controller,
@@ -29,8 +30,11 @@ export class SubjectsController {
 
   @Post()
   @Roles('director', 'deputy')
-  async create(@Body() dto: CreateSubjectDto): Promise<SubjectResponse> {
-    return this.subjectsService.create(dto);
+  async create(
+    @Body() dto: CreateSubjectDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<SubjectResponse> {
+    return this.subjectsService.create(dto, user.roles);
   }
 
   @Patch(':id')
@@ -38,8 +42,9 @@ export class SubjectsController {
   async update(
     @Param() { id }: SubjectIdParamsDto,
     @Body() dto: UpdateSubjectDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<SubjectResponse> {
-    return this.subjectsService.update(id, dto);
+    return this.subjectsService.update(id, dto, user.roles);
   }
 
   @Delete(':id')
