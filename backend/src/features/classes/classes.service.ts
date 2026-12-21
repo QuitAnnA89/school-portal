@@ -1,6 +1,10 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
 import { UsersService } from '@/features/users/index.js';
-import type { Role, SchoolClass } from '@/infrastructure/db/schema/index.js';
+import type {
+  AcademicYearStatus,
+  Role,
+  SchoolClass,
+} from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -55,14 +59,21 @@ export class ClassesService {
     });
   }
 
-  async getById(
+  async getYearForClass(
     classId: string,
-  ): Promise<{ id: string; academicYearId: number } | undefined> {
-    const schoolClass = await this.classesRepository.findById(classId);
+  ): Promise<{ id: number; status: AcademicYearStatus }> {
+    const schoolClass = await this.classesRepository.findWithYearById(classId);
     if (schoolClass === undefined) {
-      return undefined;
+      throw new NotFoundException('Класс не найден');
     }
-    return { id: schoolClass.id, academicYearId: schoolClass.academic_year_id };
+    if (schoolClass.year_status === null) {
+      throw new NotFoundException('Учебный год не найден');
+    }
+
+    return {
+      id: schoolClass.academic_year_id,
+      status: schoolClass.year_status,
+    };
   }
 
   async create(dto: CreateClassDto): Promise<ClassResponse> {
@@ -102,15 +113,8 @@ export class ClassesService {
     classId: string,
     homeroomTeacherId: string | null,
   ): Promise<ClassResponse> {
-    const schoolClass = await this.classesRepository.findWithYearById(classId);
-    if (schoolClass === undefined) {
-      throw new NotFoundException('Класс не найден');
-    }
-
-    if (schoolClass.year_status === null) {
-      throw new NotFoundException('Учебный год не найден');
-    }
-    if (schoolClass.year_status === 'closed') {
+    const year = await this.getYearForClass(classId);
+    if (year.status === 'closed') {
       throw new ConflictException(
         'Нельзя изменять классы в закрытом учебном году',
       );
@@ -123,7 +127,7 @@ export class ClassesService {
 
     const updated = await this.classesRepository.updateHomeroomTeacher(
       classId,
-      schoolClass.academic_year_id,
+      year.id,
       homeroomTeacherId,
     );
     if (updated === 'year-not-found') {

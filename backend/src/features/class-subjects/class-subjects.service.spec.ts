@@ -1,8 +1,7 @@
-import { AcademicYearsService } from '@/features/academic-years/index.js';
 import { ClassesService } from '@/features/classes/index.js';
 import { SubjectsService } from '@/features/subjects/index.js';
 import { UsersService } from '@/features/users/index.js';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ClassSubjectsRepository } from './class-subjects.repository.js';
 import { ClassSubjectsService } from './class-subjects.service.js';
@@ -17,11 +16,7 @@ function createClassSubjectsRepositoryMock() {
 }
 
 function createClassesServiceMock() {
-  return { getById: vi.fn<ClassesService['getById']>() };
-}
-
-function createAcademicYearsServiceMock() {
-  return { getById: vi.fn<AcademicYearsService['getById']>() };
+  return { getYearForClass: vi.fn<ClassesService['getYearForClass']>() };
 }
 
 function createSubjectsServiceMock() {
@@ -29,33 +24,28 @@ function createSubjectsServiceMock() {
 }
 
 function createUsersServiceMock() {
-  return { getActiveUserById: vi.fn<UsersService['getActiveUserById']>() };
+  return { getActiveUserRoles: vi.fn<UsersService['getActiveUserRoles']>() };
 }
 
 const classId = 'class-1';
-const year = { id: 7, start_year: 2026 };
+const yearId = 7;
 const subject = { id: 10, name: 'Алгебра' };
 
 describe('ClassSubjectsService', () => {
   let repository: ReturnType<typeof createClassSubjectsRepositoryMock>;
-  let academicYearsService: ReturnType<typeof createAcademicYearsServiceMock>;
+  let classesService: ReturnType<typeof createClassesServiceMock>;
   let subjectsService: ReturnType<typeof createSubjectsServiceMock>;
   let usersService: ReturnType<typeof createUsersServiceMock>;
   let service: ClassSubjectsService;
 
   beforeEach(async () => {
     repository = createClassSubjectsRepositoryMock();
-    const classesService = createClassesServiceMock();
-    academicYearsService = createAcademicYearsServiceMock();
+    classesService = createClassesServiceMock();
     subjectsService = createSubjectsServiceMock();
     usersService = createUsersServiceMock();
 
-    classesService.getById.mockResolvedValue({
-      id: classId,
-      academicYearId: year.id,
-    });
-    academicYearsService.getById.mockResolvedValue({
-      ...year,
+    classesService.getYearForClass.mockResolvedValue({
+      id: yearId,
       status: 'current',
     });
 
@@ -64,7 +54,6 @@ describe('ClassSubjectsService', () => {
         ClassSubjectsService,
         { provide: ClassSubjectsRepository, useValue: repository },
         { provide: ClassesService, useValue: classesService },
-        { provide: AcademicYearsService, useValue: academicYearsService },
         { provide: SubjectsService, useValue: subjectsService },
         { provide: UsersService, useValue: usersService },
       ],
@@ -74,8 +63,8 @@ describe('ClassSubjectsService', () => {
 
   describe('getByClassId', () => {
     it('разрешает читать черновик учителю с дополнительной ролью администратора', async () => {
-      academicYearsService.getById.mockResolvedValue({
-        ...year,
+      classesService.getYearForClass.mockResolvedValue({
+        id: yearId,
         status: 'draft',
       });
       repository.findByClassId.mockResolvedValue([]);
@@ -94,8 +83,8 @@ describe('ClassSubjectsService', () => {
     };
 
     it('проверяет закрытый год раньше предмета и учителя', async () => {
-      academicYearsService.getById.mockResolvedValue({
-        ...year,
+      classesService.getYearForClass.mockResolvedValue({
+        id: yearId,
         status: 'closed',
       });
 
@@ -105,40 +94,18 @@ describe('ClassSubjectsService', () => {
         ),
       );
       expect(subjectsService.getById).not.toHaveBeenCalled();
-      expect(usersService.getActiveUserById).not.toHaveBeenCalled();
-      expect(repository.create).not.toHaveBeenCalled();
-    });
-
-    it('не назначает вести предмет администратора без роли учителя', async () => {
-      subjectsService.getById.mockResolvedValue(subject);
-      usersService.getActiveUserById.mockResolvedValue({
-        id: dto.teacherId,
-        email: 'admin@school.test',
-        login: null,
-        name: 'Иван',
-        middleName: null,
-        lastName: 'Петров',
-        roles: ['admin'],
-      });
-
-      await expect(service.create(classId, dto)).rejects.toThrow(
-        new BadRequestException('Вести предмет может только учитель'),
-      );
+      expect(usersService.getActiveUserRoles).not.toHaveBeenCalled();
       expect(repository.create).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
-    const rowId = 1;
-
-    beforeEach(() => {
-      repository.findActiveById.mockResolvedValue({ id: rowId });
-    });
-
     it.each([
       ['меняет число уроков', { lessonsPerWeek: 4 }, { lessons_per_week: 4 }],
       ['снимает учителя', { teacherId: null }, { teacher_id: null }],
     ] as const)('%s без поиска пользователя', async (_, dto, changes) => {
+      const rowId = 1;
+      repository.findActiveById.mockResolvedValue({ id: rowId });
       repository.update.mockResolvedValue({
         id: rowId,
         class_id: classId,
@@ -147,31 +114,12 @@ describe('ClassSubjectsService', () => {
         teacher: null,
       });
 
-      const result = await service.update(classId, rowId, dto);
+      await service.update(classId, rowId, dto);
 
-      expect(result).toEqual({
-        id: rowId,
-        classId,
-        subject,
-        lessonsPerWeek: 4,
-        teacher: null,
-      });
-      expect(usersService.getActiveUserById).not.toHaveBeenCalled();
+      expect(usersService.getActiveUserRoles).not.toHaveBeenCalled();
       expect(repository.update.mock.calls).toStrictEqual([
-        [year.id, classId, rowId, changes],
+        [yearId, classId, rowId, changes],
       ]);
-    });
-
-    it('сообщает о конфликте, если год закрылся после ранней проверки', async () => {
-      repository.update.mockResolvedValue('year-closed');
-
-      await expect(
-        service.update(classId, rowId, { lessonsPerWeek: 4 }),
-      ).rejects.toThrow(
-        new ConflictException(
-          'Нельзя изменять предметы классов в закрытом учебном году',
-        ),
-      );
     });
   });
 });

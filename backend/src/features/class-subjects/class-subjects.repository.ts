@@ -6,7 +6,7 @@ import {
   users,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
 const rowFields = {
   id: class_subjects.id,
@@ -81,35 +81,22 @@ export class ClassSubjectsRepository {
         return 'year-closed' as const;
       }
 
-      const [existing] = await tx
-        .select({
-          id: class_subjects.id,
-          deleted_at: class_subjects.deleted_at,
-        })
-        .from(class_subjects)
-        .where(
-          and(
-            eq(class_subjects.class_id, data.class_id),
-            eq(class_subjects.subject_id, data.subject_id),
-          ),
-        )
-        .for('update');
-
-      if (existing !== undefined) {
-        if (existing.deleted_at === null) {
-          return 'already-exists' as const;
-        }
-
-        await tx
-          .update(class_subjects)
-          .set({
+      const [created] = await tx
+        .insert(class_subjects)
+        .values(data)
+        .onConflictDoUpdate({
+          target: [class_subjects.class_id, class_subjects.subject_id],
+          set: {
             deleted_at: null,
             lessons_per_week: data.lessons_per_week,
             teacher_id: data.teacher_id,
-          })
-          .where(eq(class_subjects.id, existing.id));
-      } else {
-        await tx.insert(class_subjects).values(data);
+          },
+          setWhere: isNotNull(class_subjects.deleted_at),
+        })
+        .returning({ id: class_subjects.id });
+
+      if (created === undefined) {
+        return 'already-exists' as const;
       }
 
       const [row] = await tx
@@ -117,12 +104,7 @@ export class ClassSubjectsRepository {
         .from(class_subjects)
         .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
         .leftJoin(users, eq(class_subjects.teacher_id, users.id))
-        .where(
-          and(
-            eq(class_subjects.class_id, data.class_id),
-            eq(class_subjects.subject_id, data.subject_id),
-          ),
-        );
+        .where(eq(class_subjects.id, created.id));
 
       return row;
     });

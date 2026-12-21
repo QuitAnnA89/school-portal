@@ -1,4 +1,3 @@
-import { AcademicYearsService } from '@/features/academic-years/index.js';
 import { ClassesService } from '@/features/classes/index.js';
 import { SubjectsService } from '@/features/subjects/index.js';
 import { UsersService } from '@/features/users/index.js';
@@ -16,14 +15,12 @@ import type {
   UpdateClassSubjectDto,
 } from './dto/index.js';
 import type { ClassSubjectResponse } from './interfaces/index.js';
-import type { ClassSubjectTeacherResponse } from './interfaces/index.js';
 
 @Injectable()
 export class ClassSubjectsService {
   constructor(
     private readonly classSubjectsRepository: ClassSubjectsRepository,
     private readonly classesService: ClassesService,
-    private readonly academicYearsService: AcademicYearsService,
     private readonly subjectsService: SubjectsService,
     private readonly usersService: UsersService,
   ) {}
@@ -32,17 +29,7 @@ export class ClassSubjectsService {
     classId: string,
     userRoles: Role[],
   ): Promise<ClassSubjectResponse[]> {
-    const schoolClass = await this.classesService.getById(classId);
-    if (schoolClass === undefined) {
-      throw new NotFoundException('Класс не найден');
-    }
-
-    const year = await this.academicYearsService.getById(
-      schoolClass.academicYearId,
-    );
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
+    const year = await this.classesService.getYearForClass(classId);
 
     const canViewAnyYear = userRoles.some(
       (role) => role === 'admin' || role === 'director' || role === 'deputy',
@@ -61,40 +48,24 @@ export class ClassSubjectsService {
     classId: string,
     dto: CreateClassSubjectDto,
   ): Promise<ClassSubjectResponse> {
-    const schoolClass = await this.classesService.getById(classId);
-    if (schoolClass === undefined) {
-      throw new NotFoundException('Класс не найден');
-    }
-
-    const year = await this.academicYearsService.getById(
-      schoolClass.academicYearId,
-    );
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
-    if (year.status === 'closed') {
-      throw new ConflictException(
-        'Нельзя изменять предметы классов в закрытом учебном году',
-      );
-    }
+    const academicYearId = await this.getWritableYearId(classId);
 
     const subject = await this.subjectsService.getById(dto.subjectId);
     if (subject === undefined) {
       throw new BadRequestException('Предмет не найден');
     }
 
-    const teacher =
-      dto.teacherId == null ? null : await this.getActiveTeacher(dto.teacherId);
+    const teacherId =
+      dto.teacherId == null
+        ? null
+        : await this.getActiveTeacherId(dto.teacherId);
 
-    const created = await this.classSubjectsRepository.create(
-      schoolClass.academicYearId,
-      {
-        class_id: classId,
-        subject_id: subject.id,
-        teacher_id: teacher?.id ?? null,
-        lessons_per_week: dto.lessonsPerWeek,
-      },
-    );
+    const created = await this.classSubjectsRepository.create(academicYearId, {
+      class_id: classId,
+      subject_id: subject.id,
+      teacher_id: teacherId,
+      lessons_per_week: dto.lessonsPerWeek,
+    });
     if (created === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
@@ -121,22 +92,7 @@ export class ClassSubjectsService {
       );
     }
 
-    const schoolClass = await this.classesService.getById(classId);
-    if (schoolClass === undefined) {
-      throw new NotFoundException('Класс не найден');
-    }
-
-    const year = await this.academicYearsService.getById(
-      schoolClass.academicYearId,
-    );
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
-    if (year.status === 'closed') {
-      throw new ConflictException(
-        'Нельзя изменять предметы классов в закрытом учебном году',
-      );
-    }
+    const academicYearId = await this.getWritableYearId(classId);
 
     const active = await this.classSubjectsRepository.findActiveById(
       classId,
@@ -151,14 +107,13 @@ export class ClassSubjectsService {
       data.lessons_per_week = dto.lessonsPerWeek;
     }
     if (typeof dto.teacherId === 'string') {
-      const teacher = await this.getActiveTeacher(dto.teacherId);
-      data.teacher_id = teacher.id;
+      data.teacher_id = await this.getActiveTeacherId(dto.teacherId);
     } else if (dto.teacherId === null) {
       data.teacher_id = null;
     }
 
     const updated = await this.classSubjectsRepository.update(
-      schoolClass.academicYearId,
+      academicYearId,
       classId,
       id,
       data,
@@ -179,25 +134,10 @@ export class ClassSubjectsService {
   }
 
   async delete(classId: string, id: number): Promise<void> {
-    const schoolClass = await this.classesService.getById(classId);
-    if (schoolClass === undefined) {
-      throw new NotFoundException('Класс не найден');
-    }
-
-    const year = await this.academicYearsService.getById(
-      schoolClass.academicYearId,
-    );
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
-    if (year.status === 'closed') {
-      throw new ConflictException(
-        'Нельзя изменять предметы классов в закрытом учебном году',
-      );
-    }
+    const academicYearId = await this.getWritableYearId(classId);
 
     const deleted = await this.classSubjectsRepository.delete(
-      schoolClass.academicYearId,
+      academicYearId,
       classId,
       id,
     );
@@ -212,6 +152,17 @@ export class ClassSubjectsService {
     if (deleted === undefined) {
       throw new NotFoundException('Предмет класса не найден');
     }
+  }
+
+  private async getWritableYearId(classId: string): Promise<number> {
+    const year = await this.classesService.getYearForClass(classId);
+    if (year.status === 'closed') {
+      throw new ConflictException(
+        'Нельзя изменять предметы классов в закрытом учебном году',
+      );
+    }
+
+    return year.id;
   }
 
   private toResponse(row: {
@@ -244,23 +195,16 @@ export class ClassSubjectsService {
     };
   }
 
-  private async getActiveTeacher(
-    userId: string,
-  ): Promise<ClassSubjectTeacherResponse> {
-    const user = await this.usersService.getActiveUserById(userId);
-    if (user === undefined) {
+  private async getActiveTeacherId(userId: string): Promise<string> {
+    const roles = await this.usersService.getActiveUserRoles(userId);
+    if (roles === undefined) {
       throw new BadRequestException('Учитель не найден');
     }
 
-    if (!user.roles.includes('teacher')) {
+    if (!roles.includes('teacher')) {
       throw new BadRequestException('Вести предмет может только учитель');
     }
 
-    return {
-      id: user.id,
-      lastName: user.lastName,
-      name: user.name,
-      middleName: user.middleName,
-    };
+    return userId;
   }
 }

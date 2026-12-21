@@ -8,11 +8,13 @@ import {
   classes,
   type Role,
   subjects,
+  users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
-import request from 'supertest';
+import { eq, inArray, sql, type SQL } from 'drizzle-orm';
+import request, { type Response } from 'supertest';
 import type { App } from 'supertest/types.js';
+import { onTestFinished } from 'vitest';
 import {
   createTestApp,
   createTestUsers,
@@ -36,6 +38,7 @@ describe('Предметы классов (e2e)', () => {
   let classId: string;
   let raceCreate: string;
   let raceRestore: string;
+  let raceClose: string;
   let closedSubjectId: number;
   let restoreSubjectId: number;
 
@@ -74,10 +77,50 @@ describe('Предметы классов (e2e)', () => {
       .where(eq(class_subjects.class_id, classId))
       .orderBy(class_subjects.id);
 
+  const runWithLock = async (lock: SQL, requests: request.Test[]) => {
+    let completed = Promise.resolve<PromiseSettledResult<Response>[]>([]);
+    try {
+      await db.transaction(async (tx) => {
+        await tx.execute(lock);
+        completed = Promise.allSettled(
+          requests.map((req) =>
+            req.timeout({ deadline: 6000 }).expect('Content-Type', /json/),
+          ),
+        );
+        // Отпускаем блокировку, когда каждый запрос действительно ждёт её в БД.
+        await vi.waitFor(
+          async () => {
+            const { rows } = await tx.execute(sql`
+              SELECT DISTINCT pid FROM pg_locks
+              WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+            `);
+            expect(rows).toHaveLength(requests.length);
+          },
+          { timeout: 3000 },
+        );
+      });
+    } finally {
+      // Даже при откате транзакции запросы должны завершиться до очистки данных.
+      await completed;
+    }
+
+    return (await completed).map((result) => {
+      if (result.status === 'rejected') {
+        const error: unknown = result.reason;
+        throw error;
+      }
+      return result.value;
+    });
+  };
+
   beforeAll(async () => {
     app = await createTestApp();
     db = app.get<Database>(DB);
     users = await createTestUsers(app, 'class-subjects');
+    await db.insert(users_roles).values({
+      user_id: users.parent.id,
+      role: 'teacher',
+    });
     teacher = {
       id: users.teacher.id,
       lastName: 'Иванова',
@@ -108,11 +151,11 @@ describe('Предметы классов (e2e)', () => {
         { class_number: 1, academic_year_id: currentYear.id },
         { class_number: 2, academic_year_id: currentYear.id },
         { class_number: 3, academic_year_id: currentYear.id },
+        { class_number: 4, academic_year_id: currentYear.id },
       ])
       .returning({ id: classes.id });
-    [draft, closed, classId, raceCreate, raceRestore] = classRows.map(
-      ({ id }) => id,
-    );
+    [draft, closed, classId, raceCreate, raceRestore, raceClose] =
+      classRows.map(({ id }) => id);
 
     const links = await db
       .insert(class_subjects)
@@ -125,6 +168,7 @@ describe('Предметы классов (e2e)', () => {
           lessons_per_week: 2,
           deleted_at: new Date(),
         },
+        { class_id: raceClose, subject_id: biology.id, lessons_per_week: 2 },
       ])
       .returning({ id: class_subjects.id });
     [, closedSubjectId, restoreSubjectId] = links.map(({ id }) => id);
@@ -222,8 +266,17 @@ describe('Предметы классов (e2e)', () => {
     const base = { id: row.id, classId, subject: algebra };
     expect(created.body).toEqual({ ...base, lessonsPerWeek: 1, teacher: null });
 
-    const assignment = { lessonsPerWeek: 5, teacherId: teacher.id };
-    const assigned = { ...base, lessonsPerWeek: 5, teacher };
+    const assignment = { lessonsPerWeek: 5, teacherId: users.parent.id };
+    const assigned = {
+      ...base,
+      lessonsPerWeek: 5,
+      teacher: {
+        id: users.parent.id,
+        lastName: 'Петрова',
+        name: 'Мария',
+        middleName: 'Ивановна',
+      },
+    };
     await update(classId, row.id, assignment, 'director').expect(200, assigned);
     const changed = { ...assigned, lessonsPerWeek: 6 };
     await update(classId, row.id, { lessonsPerWeek: 6 }).expect(200, changed);
@@ -239,7 +292,7 @@ describe('Предметы классов (e2e)', () => {
     ]);
 
     for (const pending of [
-      update(classId, row.id, { lessonsPerWeek: 4 }),
+      update(classId, row.id, { teacherId: missingUuid }),
       remove(classId, row.id),
       update(classId, closedSubjectId, { lessonsPerWeek: 4 }),
       remove(classId, closedSubjectId),
@@ -268,7 +321,7 @@ describe('Предметы классов (e2e)', () => {
       message: 'Учитель не найден',
       error: 'Bad Request',
     });
-    const nonTeacher = { ...base, teacherId: users.student.id };
+    const nonTeacher = { ...base, teacherId: users.admin.id };
     await create(classId, nonTeacher).expect(400, {
       statusCode: 400,
       message: 'Вести предмет может только учитель',
@@ -305,6 +358,35 @@ describe('Предметы классов (e2e)', () => {
     }
   });
 
+  it('отклоняет все три записи, если год закрывается после первой проверки', async () => {
+    const [, currentYearId] = yearIds;
+    const before = await getRows(raceClose);
+    onTestFinished(async () => {
+      await db
+        .update(academic_years)
+        .set({ status: 'current' })
+        .where(eq(academic_years.id, currentYearId));
+    });
+
+    const responses = await runWithLock(
+      sql`UPDATE academic_years SET status = 'closed' WHERE id = ${currentYearId}`,
+      [
+        create(raceClose, { subjectId: algebra.id, lessonsPerWeek: 3 }),
+        update(raceClose, before[0].id, { lessonsPerWeek: 4 }),
+        remove(raceClose, before[0].id),
+      ],
+    );
+    for (const response of responses) {
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        statusCode: 409,
+        message: 'Нельзя изменять предметы классов в закрытом учебном году',
+        error: 'Conflict',
+      });
+    }
+    expect(await getRows(raceClose)).toEqual(before);
+  }, 10_000);
+
   it.each(['создания', 'восстановления'])(
     'две одновременные попытки %s оставляют одну строку и ответы 201 и 409',
     async (action) => {
@@ -315,7 +397,8 @@ describe('Предметы классов (e2e)', () => {
         { subjectId: subject.id, lessonsPerWeek: 4 },
         { subjectId: subject.id, lessonsPerWeek: 5, teacherId: teacher.id },
       ];
-      const responses = await Promise.all(
+      const responses = await runWithLock(
+        sql`LOCK TABLE class_subjects IN EXCLUSIVE MODE`,
         payloads.map((body) => create(raceClassId, body)),
       );
       expect(
@@ -346,5 +429,6 @@ describe('Предметы классов (e2e)', () => {
         error: 'Conflict',
       });
     },
+    10_000,
   );
 });

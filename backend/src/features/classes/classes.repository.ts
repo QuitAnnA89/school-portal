@@ -4,7 +4,6 @@ import {
   classes,
   users,
   type NewSchoolClass,
-  type SchoolClass,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
@@ -30,20 +29,6 @@ export class ClassesRepository {
       .leftJoin(users, eq(classes.homeroom_teacher_id, users.id))
       .where(eq(classes.academic_year_id, academicYearId))
       .orderBy(asc(classes.class_number));
-  }
-
-  async findById(
-    id: string,
-  ): Promise<Pick<SchoolClass, 'id' | 'academic_year_id'> | undefined> {
-    const rows = await this.db
-      .select({
-        id: classes.id,
-        academic_year_id: classes.academic_year_id,
-      })
-      .from(classes)
-      .where(eq(classes.id, id));
-
-    return rows.at(0);
   }
 
   async findWithYearById(id: string) {
