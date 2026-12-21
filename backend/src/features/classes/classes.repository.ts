@@ -1,4 +1,8 @@
-import { DB, type Database } from '@/infrastructure/db/index.js';
+import {
+  DB,
+  type Database,
+  type Transaction,
+} from '@/infrastructure/db/index.js';
 import {
   academic_years,
   classes,
@@ -51,17 +55,9 @@ export class ClassesRepository {
     >,
   ) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, data.academic_year_id))
-        .for('share');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, data.academic_year_id);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const [created] = await tx.insert(classes).values(data).returning({
@@ -80,17 +76,9 @@ export class ClassesRepository {
     homeroomTeacherId: string | null,
   ) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, academicYearId))
-        .for('share');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, academicYearId);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const rows = await tx
@@ -107,5 +95,23 @@ export class ClassesRepository {
 
       return rows.at(0);
     });
+  }
+
+  private async lockYearForWrite(
+    tx: Transaction,
+    academicYearId: number,
+  ): Promise<'year-not-found' | 'year-closed' | undefined> {
+    const [year] = await tx
+      .select({ status: academic_years.status })
+      .from(academic_years)
+      .where(eq(academic_years.id, academicYearId))
+      .for('share');
+
+    if (year === undefined) {
+      return 'year-not-found';
+    }
+    if (year.status === 'closed') {
+      return 'year-closed';
+    }
   }
 }

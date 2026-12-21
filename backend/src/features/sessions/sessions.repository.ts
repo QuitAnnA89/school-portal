@@ -1,4 +1,8 @@
-import { DB, type Database } from '@/infrastructure/db/index.js';
+import {
+  DB,
+  type Database,
+  type Transaction,
+} from '@/infrastructure/db/index.js';
 import { refresh_tokens, sessions } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
@@ -7,7 +11,6 @@ import type {
   CreateSessionResult,
   RefreshTokenOwner,
   RotateResult,
-  SessionTransaction,
 } from './interfaces/index.js';
 import { lifetimeFields } from './session-lifetime-fields.js';
 import { classifyRefreshToken, isSessionActive } from './session-policy.js';
@@ -29,12 +32,12 @@ export class SessionsRepository {
         })
         .returning({ id: sessions.id, expires_at: sessions.expires_at });
 
-      await tx.insert(refresh_tokens).values({
-        session_id: session.id,
-        token_hash: data.token_hash,
-        expires_at: data.expires_at,
-        created_at: data.created_at,
-      });
+      await this.insertRefreshToken(
+        tx,
+        session,
+        data.token_hash,
+        data.created_at,
+      );
       return session;
     });
   }
@@ -174,7 +177,7 @@ export class SessionsRepository {
     });
   }
 
-  private async lockSessionByToken(tx: SessionTransaction, tokenHash: string) {
+  private async lockSessionByToken(tx: Transaction, tokenHash: string) {
     const rows = await tx
       .select({
         id: sessions.id,
@@ -190,7 +193,7 @@ export class SessionsRepository {
   }
 
   private async findToken(
-    tx: SessionTransaction,
+    tx: Transaction,
     sessionId: string,
     tokenHash: string,
   ) {
@@ -210,7 +213,7 @@ export class SessionsRepository {
   }
 
   private async replaceToken(
-    tx: SessionTransaction,
+    tx: Transaction,
     session: CreateSessionResult,
     newTokenHash: string,
     now: Date,
@@ -224,19 +227,24 @@ export class SessionsRepository {
           isNull(refresh_tokens.revoked_at),
         ),
       );
+    await this.insertRefreshToken(tx, session, newTokenHash, now);
+  }
+
+  private async insertRefreshToken(
+    tx: Transaction,
+    session: CreateSessionResult,
+    tokenHash: string,
+    createdAt: Date,
+  ) {
     await tx.insert(refresh_tokens).values({
       session_id: session.id,
-      token_hash: newTokenHash,
+      token_hash: tokenHash,
       expires_at: session.expires_at,
-      created_at: now,
+      created_at: createdAt,
     });
   }
 
-  private async revokeSessions(
-    tx: SessionTransaction,
-    ids: string[],
-    now: Date,
-  ) {
+  private async revokeSessions(tx: Transaction, ids: string[], now: Date) {
     await tx
       .update(sessions)
       .set({ revoked_at: now })

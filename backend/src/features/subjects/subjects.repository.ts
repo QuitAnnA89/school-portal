@@ -1,4 +1,8 @@
-import { DB, type Database } from '@/infrastructure/db/index.js';
+import {
+  DB,
+  type Database,
+  type Transaction,
+} from '@/infrastructure/db/index.js';
 import {
   grade_type_subjects,
   grade_types,
@@ -32,39 +36,16 @@ export class SubjectsRepository {
 
   async create(data: Pick<NewSubject, 'name'>, gradeTypeIds: number[] = []) {
     if (gradeTypeIds.length === 0) {
-      const [created] = await this.db
-        .insert(subjects)
-        .values(data)
-        .returning(subjectFields);
-      return created;
+      return this.insertSubject(data);
     }
 
     return this.db.transaction(async (tx) => {
-      const available = await tx
-        .select({ id: grade_types.id })
-        .from(grade_types)
-        .where(
-          and(
-            eq(grade_types.applies_to_all, false),
-            inArray(grade_types.id, gradeTypeIds),
-          ),
-        )
-        .orderBy(asc(grade_types.id))
-        .for('share');
-      if (available.length !== gradeTypeIds.length) {
+      if (!(await this.lockAndCheckAdditionalGradeTypes(tx, gradeTypeIds))) {
         return 'invalid-grade-types' as const;
       }
 
-      const [created] = await tx
-        .insert(subjects)
-        .values(data)
-        .returning(subjectFields);
-      await tx.insert(grade_type_subjects).values(
-        gradeTypeIds.map((gradeTypeId) => ({
-          grade_type_id: gradeTypeId,
-          subject_id: created.id,
-        })),
-      );
+      const created = await this.insertSubject(data, tx);
+      await this.insertGradeTypeLinks(tx, created.id, gradeTypeIds);
       return created;
     });
   }
@@ -89,21 +70,11 @@ export class SubjectsRepository {
         return undefined;
       }
 
-      if (gradeTypeIds.length > 0) {
-        const available = await tx
-          .select({ id: grade_types.id })
-          .from(grade_types)
-          .where(
-            and(
-              eq(grade_types.applies_to_all, false),
-              inArray(grade_types.id, gradeTypeIds),
-            ),
-          )
-          .orderBy(asc(grade_types.id))
-          .for('share');
-        if (available.length !== gradeTypeIds.length) {
-          return 'invalid-grade-types' as const;
-        }
+      if (
+        gradeTypeIds.length > 0 &&
+        !(await this.lockAndCheckAdditionalGradeTypes(tx, gradeTypeIds))
+      ) {
+        return 'invalid-grade-types' as const;
       }
 
       if (name !== undefined) {
@@ -113,12 +84,7 @@ export class SubjectsRepository {
         .delete(grade_type_subjects)
         .where(eq(grade_type_subjects.subject_id, id));
       if (gradeTypeIds.length > 0) {
-        await tx.insert(grade_type_subjects).values(
-          gradeTypeIds.map((gradeTypeId) => ({
-            grade_type_id: gradeTypeId,
-            subject_id: id,
-          })),
-        );
+        await this.insertGradeTypeLinks(tx, id, gradeTypeIds);
       }
 
       return { id: subject.id, name: name ?? subject.name };
@@ -132,5 +98,48 @@ export class SubjectsRepository {
       .returning({ id: subjects.id });
 
     return rows.at(0);
+  }
+
+  private async insertSubject(
+    data: Pick<NewSubject, 'name'>,
+    tx?: Transaction,
+  ) {
+    const db = tx ?? this.db;
+    const [created] = await db
+      .insert(subjects)
+      .values(data)
+      .returning(subjectFields);
+    return created;
+  }
+
+  private async lockAndCheckAdditionalGradeTypes(
+    tx: Transaction,
+    gradeTypeIds: number[],
+  ) {
+    const available = await tx
+      .select({ id: grade_types.id })
+      .from(grade_types)
+      .where(
+        and(
+          eq(grade_types.applies_to_all, false),
+          inArray(grade_types.id, gradeTypeIds),
+        ),
+      )
+      .orderBy(asc(grade_types.id))
+      .for('share');
+    return available.length === gradeTypeIds.length;
+  }
+
+  private async insertGradeTypeLinks(
+    tx: Transaction,
+    subjectId: number,
+    gradeTypeIds: number[],
+  ) {
+    await tx.insert(grade_type_subjects).values(
+      gradeTypeIds.map((gradeTypeId) => ({
+        grade_type_id: gradeTypeId,
+        subject_id: subjectId,
+      })),
+    );
   }
 }

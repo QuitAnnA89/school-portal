@@ -1,4 +1,8 @@
-import { DB, type Database } from '@/infrastructure/db/index.js';
+import {
+  DB,
+  type Database,
+  type Transaction,
+} from '@/infrastructure/db/index.js';
 import {
   academic_years,
   class_subjects,
@@ -68,17 +72,9 @@ export class ClassSubjectsRepository {
     },
   ) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, academicYearId))
-        .for('share');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, academicYearId);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const [created] = await tx
@@ -99,14 +95,7 @@ export class ClassSubjectsRepository {
         return 'already-exists' as const;
       }
 
-      const [row] = await tx
-        .select(rowFields)
-        .from(class_subjects)
-        .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
-        .leftJoin(users, eq(class_subjects.teacher_id, users.id))
-        .where(eq(class_subjects.id, created.id));
-
-      return row;
+      return this.findClassSubjectById(tx, created.id);
     });
   }
 
@@ -117,17 +106,9 @@ export class ClassSubjectsRepository {
     data: { lessons_per_week?: number; teacher_id?: string | null },
   ) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, academicYearId))
-        .for('share');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, academicYearId);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const updated = await tx
@@ -146,30 +127,15 @@ export class ClassSubjectsRepository {
         return undefined;
       }
 
-      const [row] = await tx
-        .select(rowFields)
-        .from(class_subjects)
-        .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
-        .leftJoin(users, eq(class_subjects.teacher_id, users.id))
-        .where(eq(class_subjects.id, id));
-
-      return row;
+      return this.findClassSubjectById(tx, id);
     });
   }
 
   async delete(academicYearId: number, classId: string, id: number) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, academicYearId))
-        .for('share');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, academicYearId);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const rows = await tx
@@ -186,5 +152,34 @@ export class ClassSubjectsRepository {
 
       return rows.at(0);
     });
+  }
+
+  private async lockYearForWrite(
+    tx: Transaction,
+    academicYearId: number,
+  ): Promise<'year-not-found' | 'year-closed' | undefined> {
+    const [year] = await tx
+      .select({ status: academic_years.status })
+      .from(academic_years)
+      .where(eq(academic_years.id, academicYearId))
+      .for('share');
+
+    if (year === undefined) {
+      return 'year-not-found';
+    }
+    if (year.status === 'closed') {
+      return 'year-closed';
+    }
+  }
+
+  private async findClassSubjectById(tx: Transaction, id: number) {
+    const [row] = await tx
+      .select(rowFields)
+      .from(class_subjects)
+      .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
+      .leftJoin(users, eq(class_subjects.teacher_id, users.id))
+      .where(eq(class_subjects.id, id));
+
+    return row;
   }
 }

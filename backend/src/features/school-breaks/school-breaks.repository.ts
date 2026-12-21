@@ -1,4 +1,8 @@
-import { DB, type Database } from '@/infrastructure/db/index.js';
+import {
+  DB,
+  type Database,
+  type Transaction,
+} from '@/infrastructure/db/index.js';
 import {
   academic_years,
   school_breaks,
@@ -45,30 +49,17 @@ export class SchoolBreaksRepository {
     >,
   ) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, data.academic_year_id))
-        .for('update');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, data.academic_year_id);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
-      const [overlap] = await tx
-        .select({ id: school_breaks.id })
-        .from(school_breaks)
-        .where(
-          and(
-            eq(school_breaks.academic_year_id, data.academic_year_id),
-            lte(school_breaks.start_date, data.end_date),
-            gte(school_breaks.end_date, data.start_date),
-          ),
-        )
-        .limit(1);
+      const overlap = await this.findOverlappingBreak(
+        tx,
+        data.academic_year_id,
+        data.start_date,
+        data.end_date,
+      );
       if (overlap !== undefined) {
         return 'overlap' as const;
       }
@@ -89,17 +80,9 @@ export class SchoolBreaksRepository {
     >,
   ) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, academicYearId))
-        .for('update');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, academicYearId);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const target = and(
@@ -107,18 +90,13 @@ export class SchoolBreaksRepository {
         eq(school_breaks.academic_year_id, academicYearId),
       );
       if (data.start_date !== undefined && data.end_date !== undefined) {
-        const [overlap] = await tx
-          .select({ id: school_breaks.id })
-          .from(school_breaks)
-          .where(
-            and(
-              eq(school_breaks.academic_year_id, academicYearId),
-              ne(school_breaks.id, id),
-              lte(school_breaks.start_date, data.end_date),
-              gte(school_breaks.end_date, data.start_date),
-            ),
-          )
-          .limit(1);
+        const overlap = await this.findOverlappingBreak(
+          tx,
+          academicYearId,
+          data.start_date,
+          data.end_date,
+          id,
+        );
         if (overlap !== undefined) {
           // Пока ждали блокировку года, редактируемый период могли удалить.
           const [current] = await tx
@@ -143,17 +121,9 @@ export class SchoolBreaksRepository {
 
   async deleteSchoolBreak(id: number, academicYearId: number) {
     return this.db.transaction(async (tx) => {
-      const [year] = await tx
-        .select({ status: academic_years.status })
-        .from(academic_years)
-        .where(eq(academic_years.id, academicYearId))
-        .for('update');
-
-      if (year === undefined) {
-        return 'year-not-found' as const;
-      }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
+      const yearError = await this.lockYearForWrite(tx, academicYearId);
+      if (yearError !== undefined) {
+        return yearError;
       }
 
       const [deleted] = await tx
@@ -206,5 +176,46 @@ export class SchoolBreaksRepository {
       start_date: school_breaks.start_date,
       end_date: school_breaks.end_date,
     };
+  }
+
+  private async lockYearForWrite(
+    tx: Transaction,
+    academicYearId: number,
+  ): Promise<'year-not-found' | 'year-closed' | undefined> {
+    const [year] = await tx
+      .select({ status: academic_years.status })
+      .from(academic_years)
+      .where(eq(academic_years.id, academicYearId))
+      .for('update');
+
+    if (year === undefined) {
+      return 'year-not-found';
+    }
+    if (year.status === 'closed') {
+      return 'year-closed';
+    }
+  }
+
+  private async findOverlappingBreak(
+    tx: Transaction,
+    academicYearId: number,
+    startDate: string,
+    endDate: string,
+    excludeId?: number,
+  ) {
+    const [overlap] = await tx
+      .select({ id: school_breaks.id })
+      .from(school_breaks)
+      .where(
+        and(
+          eq(school_breaks.academic_year_id, academicYearId),
+          excludeId === undefined ? undefined : ne(school_breaks.id, excludeId),
+          lte(school_breaks.start_date, endDate),
+          gte(school_breaks.end_date, startDate),
+        ),
+      )
+      .limit(1);
+
+    return overlap;
   }
 }

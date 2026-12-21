@@ -1,4 +1,8 @@
-import { DB, type Database } from '@/infrastructure/db/index.js';
+import {
+  DB,
+  type Database,
+  type Transaction,
+} from '@/infrastructure/db/index.js';
 import { academic_years } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, inArray } from 'drizzle-orm';
@@ -64,14 +68,8 @@ export class AcademicYearsRepository {
         return 'invalid-draft' as const;
       }
 
-      await tx
-        .update(academic_years)
-        .set({ status: 'closed' })
-        .where(eq(academic_years.id, current.id));
-      await tx
-        .update(academic_years)
-        .set({ status: 'current' })
-        .where(eq(academic_years.id, next.id));
+      await this.updateYearStatus(tx, current.id, 'closed');
+      await this.updateYearStatus(tx, next.id, 'current');
       const [draft] = await tx
         .insert(academic_years)
         .values({ start_year: next.start_year + 1, status: 'draft' })
@@ -82,5 +80,16 @@ export class AcademicYearsRepository {
 
       return { current: { id: next.id, start_year: next.start_year }, draft };
     });
+  }
+
+  private async updateYearStatus(
+    tx: Transaction,
+    id: number,
+    status: 'closed' | 'current',
+  ) {
+    await tx
+      .update(academic_years)
+      .set({ status })
+      .where(eq(academic_years.id, id));
   }
 }

@@ -321,6 +321,44 @@ describe('Типы работ (e2e)', () => {
     expect(await getLinks()).toEqual(linksBefore);
   });
 
+  it('откатывает создание и изменение предмета при ошибке вставки привязки', async () => {
+    const [, previous, replacement] = types;
+    const [subject] = await seedSubjects('Тест: предмет до отката');
+    await db
+      .insert(grade_type_subjects)
+      .values({ subject_id: subject.id, grade_type_id: previous.id });
+    const before = await getOwnSubjects();
+    const linksBefore = await getLinks();
+    const constraint = sql.identifier('test_grade_types_subject_rollback');
+
+    await db.execute(sql`
+      ALTER TABLE grade_type_subjects
+      ADD CONSTRAINT ${constraint} CHECK (false) NOT VALID
+    `);
+    onTestFinished(async () => {
+      await db.execute(sql`
+        ALTER TABLE grade_type_subjects DROP CONSTRAINT ${constraint}
+      `);
+    });
+
+    const body = {
+      name: 'Тест: новое название при откате',
+      additionalGradeTypeIds: [replacement.id],
+    };
+    for (const pending of [
+      createSubject(body, 'deputy'),
+      updateSubject(subject.id, body, 'deputy'),
+    ]) {
+      await pending.expect(400, {
+        statusCode: 400,
+        message: 'Неверные данные',
+        error: 'Bad Request',
+      });
+      expect(await getOwnSubjects()).toEqual(before);
+      expect(await getLinks()).toEqual(linksBefore);
+    }
+  });
+
   it('требует роль завуча или директора при явном массиве, даже пустом', async () => {
     const [, , unlinked] = types;
     const [subject] = await seedSubjects('Тест: предмет для проверки доступа');
