@@ -80,18 +80,24 @@ describe('Пользователи (e2e)', () => {
   });
 
   it('возвращает точный профиль взрослого и ученика', async () => {
-    const adultResponse = await getMe(adultAccessToken).expect(200);
-    const body: unknown = adultResponse.body;
-    expect(body).toHaveProperty('roles.length', 2);
-    expect(body).toEqual({
-      id: adultId,
-      email: adultEmail,
-      login: null,
-      name: 'Анна',
-      middleName: 'Сергеевна',
-      lastName: 'Иванова',
-      roles: expect.arrayContaining(['teacher', 'parent']),
-    });
+    const findRoles = vi.spyOn(app.get(UsersRepository), 'findActiveUserRoles');
+    try {
+      const adultResponse = await getMe(adultAccessToken).expect(200);
+      expect(findRoles).toHaveBeenCalledTimes(1);
+      const body: unknown = adultResponse.body;
+      expect(body).toHaveProperty('roles.length', 2);
+      expect(body).toEqual({
+        id: adultId,
+        email: adultEmail,
+        login: null,
+        name: 'Анна',
+        middleName: 'Сергеевна',
+        lastName: 'Иванова',
+        roles: expect.arrayContaining(['teacher', 'parent']),
+      });
+    } finally {
+      findRoles.mockRestore();
+    }
 
     await getMe(studentAccessToken).expect(200, {
       id: studentId,

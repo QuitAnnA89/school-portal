@@ -1,14 +1,22 @@
-import { type Role } from '@/infrastructure/db/schema/index.js';
+import type { Role, User } from '@/infrastructure/db/schema/index.js';
 import { Injectable } from '@nestjs/common';
-import { type ResponseUser } from './interfaces/index.js';
+import type { ResponseUser } from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
 
-  async getMe(userId: string): Promise<ResponseUser | undefined> {
-    return this.getActiveUserById(userId);
+  async getMe(
+    userId: string,
+    roles: Role[],
+  ): Promise<ResponseUser | undefined> {
+    const user = await this.usersRepository.findActiveProfileById(userId);
+    if (user === undefined) {
+      return undefined;
+    }
+
+    return this.toResponse(user, roles);
   }
 
   async getActiveUserById(userId: string): Promise<ResponseUser | undefined> {
@@ -22,15 +30,7 @@ export class UsersService {
       return undefined;
     }
 
-    return {
-      id: user.id,
-      email: user.email,
-      login: user.login,
-      name: user.name,
-      middleName: user.middle_name,
-      lastName: user.last_name,
-      roles,
-    };
+    return this.toResponse(user, roles);
   }
 
   async getActiveUserRoles(userId: string): Promise<Role[] | undefined> {
@@ -47,5 +47,23 @@ export class UsersService {
   ): Promise<{ id: string; password_hash: string } | undefined> {
     const field = identifier.includes('@') ? 'email' : 'login';
     return this.usersRepository.findCredentialsByIdentifier(field, identifier);
+  }
+
+  private toResponse(
+    user: Pick<
+      User,
+      'id' | 'email' | 'login' | 'name' | 'middle_name' | 'last_name'
+    >,
+    roles: Role[],
+  ): ResponseUser {
+    return {
+      id: user.id,
+      email: user.email,
+      login: user.login,
+      name: user.name,
+      middleName: user.middle_name,
+      lastName: user.last_name,
+      roles,
+    };
   }
 }

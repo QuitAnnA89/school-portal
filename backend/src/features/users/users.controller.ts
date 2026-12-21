@@ -11,7 +11,7 @@ export class UsersController {
 
   @Get('me')
   async me(@CurrentUser() user: JwtPayload): Promise<ResponseUser> {
-    const profile = await this.usersService.getMe(user.sub);
+    const profile = await this.usersService.getMe(user.sub, user.roles);
 
     if (profile === undefined) {
       throw new ReloginRequiredException();
