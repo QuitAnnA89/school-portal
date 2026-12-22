@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AcademicYearsModule } from './features/academic-years/index.js';
 import { AuthModule } from './features/auth/index.js';
+import { BellTimesModule } from './features/bell-times/index.js';
 import { ClassSubjectsModule } from './features/class-subjects/index.js';
 import { ClassesModule } from './features/classes/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
@@ -24,6 +25,7 @@ import { DbModule } from './infrastructure/db/index.js';
     GradeTypesModule,
     TermsModule,
     SchoolBreaksModule,
+    BellTimesModule,
   ],
 })
 export class AppModule {}

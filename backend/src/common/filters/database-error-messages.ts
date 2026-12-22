@@ -2,6 +2,8 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
   academic_years_start_year_unique: 'Такой год уже создан',
   one_draft_year: 'Черновик учебного года уже есть, второй создать нельзя',
   one_current_year: 'Текущий учебный год уже есть',
+  bell_schedules_class_day_date_one_off_unique:
+    'Расписание звонков для этого класса, дня недели и даты уже существует',
   classes_number_year_unique:
     'Класс с таким номером в этом учебном году уже есть',
   classes_homeroom_teacher_year_unique:
@@ -31,9 +33,16 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
     'Название периода должно быть от 1 до 100 символов',
   school_breaks_name_trimmed:
     'Название периода не должно начинаться или заканчиваться пробелами',
-  bell_times_lesson_number_range: 'Номер урока должен быть от 1 до 10',
-  bell_times_start_time_less_than_end_time:
-    'Начало урока должно быть раньше его конца',
+  bell_schedules_weekday_school_days:
+    'Звонки можно настроить с понедельника по пятницу',
+  bell_schedules_one_off_weekday_matches_date:
+    'День недели разового расписания звонков должен совпадать с датой',
+  bell_blocks_position_range: 'Позиция блока должна быть от 1 до 100',
+  bell_blocks_start_time_less_than_end_time:
+    'Начало блока должно быть раньше его конца',
+  bell_blocks_time_minute_precision:
+    'Время начала и конца блока задаётся с точностью до минуты',
+  bell_blocks_end_time_before_midnight: 'Блок должен закончиться до 24:00',
   class_subjects_lessons_per_week_range:
     'Уроков в неделю должно быть от 1 до 20',
   grade_types_weight_greater_than_zero: 'Неправильно задан вес оценки',

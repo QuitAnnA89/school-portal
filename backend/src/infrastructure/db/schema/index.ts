@@ -1,19 +1,23 @@
 export { academic_years } from './academic-years.js';
 export type { AcademicYear, NewAcademicYear } from './academic-years.js';
-export { bell_times } from './bell-times.js';
-export type { BellTime, NewBellTime } from './bell-times.js';
+export { bell_blocks } from './bell-blocks.js';
+export type { BellBlock, NewBellBlock } from './bell-blocks.js';
+export { bell_schedules } from './bell-schedules.js';
+export type { BellSchedule, NewBellSchedule } from './bell-schedules.js';
 export { class_subjects } from './class-subjects.js';
 export type { ClassSubject, NewClassSubject } from './class-subjects.js';
 export { classes } from './classes.js';
 export type { NewSchoolClass, SchoolClass } from './classes.js';
 export {
   academicYearStatusEnum,
+  bellBlockTypeEnum,
   rolesEnum,
   schoolBreakTypeEnum,
   weekdaysEnum,
 } from './enums/index.js';
 export type {
   AcademicYearStatus,
+  BellBlockType,
   Role,
   SchoolBreakType,
   Weekday,
