@@ -3,7 +3,11 @@ import {
   type Database,
   type Transaction,
 } from '@/infrastructure/db/index.js';
-import { academic_years, classes } from '@/infrastructure/db/schema/index.js';
+import {
+  academic_years,
+  classes,
+  MAX_ACADEMIC_START_YEAR,
+} from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 
@@ -67,13 +71,17 @@ export class AcademicYearsRepository {
       if (next === undefined || next.start_year !== current.start_year + 1) {
         return 'invalid-draft' as const;
       }
+      const draftStartYear = next.start_year + 1;
+      if (draftStartYear > MAX_ACADEMIC_START_YEAR) {
+        return 'year-limit-reached' as const;
+      }
 
       await this.updateYearStatus(tx, current.id, 'closed');
       await this.updateYearStatus(tx, next.id, 'current');
       const [draft] = await tx
         .insert(academic_years)
         .values({
-          start_year: next.start_year + 1,
+          start_year: draftStartYear,
           status: 'draft',
           max_class_number: next.max_class_number,
         })

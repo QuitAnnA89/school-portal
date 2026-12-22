@@ -14,11 +14,12 @@ import {
   createTestUsers,
   deleteTestUsers,
   lockAcademicYear,
+  rejectTableWrites,
   runInLockQueue,
   type TestUsers,
 } from './utils/index.js';
 
-const testYears = [2023, 2024, 2025, 2026, 2027, 2028];
+const testYears = [2023, 2024, 2025, 2026, 2027, 2028, 2098, 2099, 2100];
 
 describe('Учебные годы (e2e)', () => {
   let app: INestApplication<App>;
@@ -61,9 +62,9 @@ describe('Учебные годы (e2e)', () => {
       .where(inArray(academic_years.start_year, testYears))
       .orderBy(academic_years.start_year);
 
-  const seedPair = async (draftYear = 2027) => {
+  const seedPair = async (currentYear = 2026, draftYear = currentYear + 1) => {
     await db.insert(academic_years).values([
-      { start_year: 2026, status: 'current' },
+      { start_year: currentYear, status: 'current' },
       { start_year: draftYear, status: 'draft', max_class_number: 9 },
     ]);
     return getRows();
@@ -195,7 +196,7 @@ describe('Учебные годы (e2e)', () => {
     'не закрывает текущий год, если черновик %s',
     async (_label, wrongYear) => {
       if (wrongYear) {
-        await seedPair(2028);
+        await seedPair(2026, 2028);
         await getAcademicYears('director').expect(409, {
           statusCode: 409,
           message: 'Нет корректного черновика следующего учебного года',
@@ -271,6 +272,34 @@ describe('Учебные годы (e2e)', () => {
     expect(response.body).toEqual(expected);
     await getAcademicYears('director').expect(200, expected);
     await getAcademicYears('admin').expect(200, { current: updatedDraft });
+  });
+
+  it('создаёт черновик 2100 года и отклоняет его запуск до записи', async () => {
+    const [current, draft] = await seedPair(2098);
+    const response = await startNextYear(current.id, 'director').expect(200);
+    const rows = await getRows();
+    expect(rows).toEqual([
+      { ...current, status: 'closed' },
+      { ...draft, status: 'current' },
+      {
+        id: expect.any(Number),
+        startYear: 2100,
+        status: 'draft',
+        maxClassNumber: 9,
+      },
+    ]);
+    expect(response.body).toEqual({
+      current: { id: draft.id, startYear: 2099, maxClassNumber: 9 },
+      draft: { id: rows[2].id, startYear: 2100, maxClassNumber: 9 },
+    });
+
+    await rejectTableWrites(db, academic_years, 'test_academic_years_limit');
+    await startNextYear(draft.id, 'director').expect(409, {
+      statusCode: 409,
+      message: 'Достигнут предел поддерживаемых учебных лет',
+      error: 'Conflict',
+    });
+    expect(await getRows()).toEqual(rows);
   });
 
   it('отклоняет изменения администратора до проверки DTO', async () => {

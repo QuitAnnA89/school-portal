@@ -8,6 +8,8 @@ import {
 } from 'drizzle-orm/pg-core';
 import { academicYearStatusEnum } from './enums/index.js';
 
+export const MAX_ACADEMIC_START_YEAR = 2100;
+
 export const academic_years = pgTable(
   'academic_years',
   {
@@ -30,7 +32,7 @@ export const academic_years = pgTable(
       .where(sql`${t.status} = 'current'`),
     check(
       'academic_years_start_year_range',
-      sql`${t.start_year} BETWEEN 2001 AND 2100`,
+      sql`${t.start_year} BETWEEN 2001 AND ${MAX_ACADEMIC_START_YEAR}`.inlineParams(),
     ),
     check(
       'academic_years_max_class_number_range',

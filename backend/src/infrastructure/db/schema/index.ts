@@ -1,4 +1,4 @@
-export { academic_years } from './academic-years.js';
+export { academic_years, MAX_ACADEMIC_START_YEAR } from './academic-years.js';
 export type { AcademicYear, NewAcademicYear } from './academic-years.js';
 export { bell_blocks } from './bell-blocks.js';
 export type { BellBlock, NewBellBlock } from './bell-blocks.js';

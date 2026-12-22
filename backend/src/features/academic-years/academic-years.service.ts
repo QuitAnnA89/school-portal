@@ -74,6 +74,11 @@ export class AcademicYearsService {
         'Нет корректного черновика следующего учебного года',
       );
     }
+    if (years === 'year-limit-reached') {
+      throw new ConflictException(
+        'Достигнут предел поддерживаемых учебных лет',
+      );
+    }
 
     return {
       current: this.toResponse(years.current),
