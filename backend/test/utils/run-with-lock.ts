@@ -1,7 +1,8 @@
 import type { Database, Transaction } from '@/infrastructure/db/index.js';
-import { sql } from 'drizzle-orm';
+import { academic_years } from '@/infrastructure/db/schema/index.js';
+import { eq, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
-import type { Response, Test } from 'supertest';
+import type { Test } from 'supertest';
 import { vi } from 'vitest';
 
 type AcquireLock = (tx: Transaction) => PromiseLike<unknown>;
@@ -10,10 +11,24 @@ export function lockTable(table: PgTable): AcquireLock {
   return (tx) => tx.execute(sql`LOCK TABLE ${table} IN EXCLUSIVE MODE`);
 }
 
+export function lockAcademicYear(id: number): AcquireLock {
+  return (tx) =>
+    tx
+      .select({ id: academic_years.id })
+      .from(academic_years)
+      .where(eq(academic_years.id, id))
+      .for('update');
+}
+
 export function runWithLock(db: Database, lock: AcquireLock, requests: Test[]) {
-  return runLockedRequests(db, lock, [
-    requests.map((request) => request.expect('Content-Type', /json/)),
-  ]);
+  return runOperationsWithLock(
+    db,
+    lock,
+    requests.map(
+      (request) => () =>
+        request.expect('Content-Type', /json/).timeout({ deadline: 6000 }),
+    ),
+  );
 }
 
 export function runInLockQueue(
@@ -24,17 +39,25 @@ export function runInLockQueue(
   return runLockedRequests(
     db,
     lock,
-    requests.map((request) => [request]),
+    requests.map((request) => [() => request.timeout({ deadline: 6000 })]),
   );
 }
 
-async function runLockedRequests(
+export function runOperationsWithLock<T>(
   db: Database,
   lock: AcquireLock,
-  batches: Test[][],
+  operations: (() => PromiseLike<T>)[],
 ) {
-  const pending: Promise<PromiseSettledResult<Response>[]>[] = [];
-  let results: PromiseSettledResult<Response>[];
+  return runLockedRequests(db, lock, [operations]);
+}
+
+async function runLockedRequests<T>(
+  db: Database,
+  lock: AcquireLock,
+  batches: (() => PromiseLike<T>)[][],
+) {
+  const pending: Promise<PromiseSettledResult<T>[]>[] = [];
+  let results: PromiseSettledResult<T>[];
   let waiters = 0;
   try {
     await db.transaction(async (tx) => {
@@ -42,7 +65,7 @@ async function runLockedRequests(
       for (const batch of batches) {
         pending.push(
           Promise.allSettled(
-            batch.map((request) => request.timeout({ deadline: 6000 })),
+            batch.map((operation) => Promise.resolve().then(operation)),
           ),
         );
         waiters += batch.length;

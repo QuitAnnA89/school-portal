@@ -19,8 +19,10 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockAcademicYear,
   lockTable,
   rejectTableWrites,
+  runInLockQueue,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -149,13 +151,6 @@ describe('Звонки (e2e)', () => {
         end_date: '2087-11-30',
       },
     ]);
-    await db.insert(school_breaks).values({
-      academic_year_id: versionYearId,
-      type: 'holiday',
-      name: 'День школы',
-      start_date: '2087-09-30',
-      end_date: '2087-09-30',
-    });
   });
 
   afterAll(async () => {
@@ -181,7 +176,7 @@ describe('Звонки (e2e)', () => {
     await app.close();
   });
 
-  it('при одновременной записи создаёт одну сетку, заменяет её блоки с сохранением id и удаляет', async () => {
+  it('при конкурентном создании и замене сохраняет одну полную сетку, удаляет её отдельно от другой версии', async () => {
     onTestFinished(clearClassSchedules);
     await get().expect(200, []);
 
@@ -226,26 +221,60 @@ describe('Звонки (e2e)', () => {
       })),
     );
 
-    const replacement = lesson('09:00', '09:40');
-    const updated = {
-      ...schedule,
-      blocks: [{ ...replacement, lessonNumber: 1 }],
+    const later = dayFor(classId, '2086-09-16');
+    const laterResponse = await put([later]).expect(200);
+    const [, laterSchedule] = await getSchedules();
+    const laterExpected = {
+      ...later,
+      id: laterSchedule.id,
+      oneOff: false,
+      blocks: [{ ...later.blocks[0], lessonNumber: 1 }],
     };
-    await put([{ ...day, blocks: [replacement] }]).expect(200, [updated]);
-    await get().expect(200, [updated]);
-    expect(await getSchedules()).toEqual([schedule]);
+    const laterBody: unknown = laterResponse.body;
+    expect(laterBody).toEqual([laterExpected]);
+    const laterBlocks = await getBlocks(laterSchedule.id);
+
+    const replacements = [
+      [lesson('09:00', '09:40'), lesson('09:40', '10:20')],
+      [lesson('10:00', '10:40'), lesson('10:40', '11:20')],
+    ];
+    const updated = replacements.map((replacement) => ({
+      ...schedule,
+      blocks: replacement.map((block, index) => ({
+        ...block,
+        lessonNumber: index + 1,
+      })),
+    }));
+    await runInLockQueue(
+      db,
+      lockAcademicYear(academicYearId),
+      replacements.map((blocks, index) =>
+        put([{ ...day, blocks }])
+          .expect('Content-Type', /json/)
+          .expect(200, [updated[index]]),
+      ),
+    );
+    await get().expect(200, [updated[1], laterExpected]);
+    expect(await getSchedules()).toEqual([schedule, laterSchedule]);
     expect(await getBlocks(id)).toEqual([
       {
         position: 1,
         type: 'lesson',
-        startTime: '09:00:00',
-        endTime: '09:40:00',
+        startTime: '10:00:00',
+        endTime: '10:40:00',
+      },
+      {
+        position: 2,
+        type: 'lesson',
+        startTime: '10:40:00',
+        endTime: '11:20:00',
       },
     ]);
 
     await remove(id).expect(204, '');
-    expect(await getSchedules()).toEqual([]);
+    expect(await getSchedules()).toEqual([laterSchedule]);
     expect(await getBlocks(id)).toEqual([]);
+    expect(await getBlocks(laterSchedule.id)).toEqual(laterBlocks);
   }, 10_000);
 
   it('требует JWT и роль завуча на каждом маршруте', async () => {
@@ -588,13 +617,30 @@ describe('Звонки (e2e)', () => {
       date: '2087-09-23',
       classId: juniorClassId,
     }).expect(200, [revised]);
-    await get({ academicYearId: versionYearId, date: '2087-09-30' }).expect(
-      200,
-      [],
-    );
-    await shorten({
+    const date = '2087-09-30';
+    const query = { academicYearId: versionYearId, date };
+    await get(query).expect(200, [revised, otherClass]);
+    const holiday = {
       academicYearId: versionYearId,
-      date: '2087-09-30',
+      type: 'holiday',
+      name: 'День школы',
+      startDate: date,
+      endDate: date,
+    };
+    const created = await http()
+      .post('/school-breaks')
+      .set('Authorization', auth())
+      .send(holiday)
+      .expect(201);
+    const [row] = await db
+      .select({ id: school_breaks.id })
+      .from(school_breaks)
+      .where(eq(school_breaks.academic_year_id, versionYearId));
+    const holidayBody: unknown = created.body;
+    expect(holidayBody).toEqual({ id: row.id, ...holiday });
+    await get(query).expect(200, []);
+    await shorten({
+      ...query,
       classIds: [juniorClassId],
       lessonMinutes: 30,
       keepLunchTime: false,
@@ -603,6 +649,12 @@ describe('Звонки (e2e)', () => {
       message: 'Выбранная дата не является учебным днём',
       error: 'Bad Request',
     });
+    await http()
+      .delete(`/school-breaks/${row.id}`)
+      .set('Authorization', auth())
+      .expect(204, '');
+    await get(query).expect(200, [revised, otherClass]);
+    await get({ academicYearId: versionYearId }).expect(200, allVersions);
   });
 
   it('сдвигает обед в предпросмотре без записи и принимает его ответ в PUT', async () => {

@@ -17,7 +17,9 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockAcademicYear,
   lockTable,
+  runInLockQueue,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -495,5 +497,28 @@ describe('Каникулы и праздники (e2e)', () => {
       { id: expect.any(Number), ...periods[responses.indexOf(created)] },
     ]);
     expect(created.body).toEqual(rows[0]);
+  }, 10_000);
+
+  it('возвращает 404 при переносе уже удалённого периода на занятую дату', async () => {
+    onTestFinished(removeCurrentBreaks);
+    const [target, other] = await seedSchoolBreaks(
+      holiday(currentYearId, '2083-11-04'),
+      holiday(currentYearId, '2083-11-06'),
+    );
+
+    await runInLockQueue(db, lockAcademicYear(currentYearId), [
+      deleteSchoolBreak(target.id).expect(204, ''),
+      updateSchoolBreak(target.id, {
+        startDate: other.startDate,
+        endDate: other.endDate,
+      })
+        .expect('Content-Type', /json/)
+        .expect(404, {
+          statusCode: 404,
+          message: 'Период не найден',
+          error: 'Not Found',
+        }),
+    ]);
+    expect(await getSchoolBreakRows(currentYearId)).toEqual([other]);
   }, 10_000);
 });

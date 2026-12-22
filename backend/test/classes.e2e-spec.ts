@@ -17,6 +17,8 @@ import {
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
+  lockAcademicYear,
+  lockTable,
   runInLockQueue,
   runWithLock,
   type TestUsers,
@@ -334,12 +336,7 @@ describe('Классы (e2e)', () => {
 
       const [firstResponse] = await runInLockQueue(
         db,
-        (tx) =>
-          tx
-            .select({ id: academic_years.id })
-            .from(academic_years)
-            .where(eq(academic_years.id, draftYearId))
-            .for('update'),
+        lockAcademicYear(draftYearId),
         patchFirst ? [patch, create] : [create, patch],
       );
 
@@ -535,6 +532,83 @@ describe('Классы (e2e)', () => {
     }
     expect(await getClassRows(currentYearId)).toEqual([class5, class6]);
   });
+
+  it('при одновременных запросах создаёт один класс с заданным номером', async () => {
+    const existing = await seedClass(currentYearId, teacher.id);
+    const body = { classNumber: 6, academicYearId: currentYearId };
+
+    const responses = await runWithLock(db, lockTable(classes), [
+      createClass(body, 'deputy'),
+      createClass(body, 'director'),
+    ]);
+    const [created, conflict] = responses.toSorted(
+      (a, b) => a.status - b.status,
+    );
+    expect(created.status).toBe(201);
+    expect(conflict.status).toBe(409);
+    const conflictBody: unknown = conflict.body;
+    expect(conflictBody).toEqual({
+      statusCode: 409,
+      message: 'Класс с таким номером в этом учебном году уже есть',
+      error: 'Conflict',
+    });
+
+    const rows = await getClassRows(currentYearId);
+    expect(rows).toEqual([
+      existing,
+      { id: expect.any(String), ...body, homeroomTeacherId: null },
+    ]);
+    const createdClass = { id: rows[1].id, ...body, homeroomTeacher: null };
+    const createdBody: unknown = created.body;
+    expect(createdBody).toEqual(createdClass);
+    await getClasses(currentYearId, 'deputy').expect(200, [
+      {
+        id: existing.id,
+        classNumber: existing.classNumber,
+        academicYearId: currentYearId,
+        homeroomTeacher: teacher,
+      },
+      createdClass,
+    ]);
+  }, 10_000);
+
+  it('при одновременных назначениях закрепляет руководителя за одним классом', async () => {
+    await db.insert(classes).values([
+      { class_number: 5, academic_year_id: currentYearId },
+      { class_number: 6, academic_year_id: currentYearId },
+    ]);
+    const before = await getClassRows(currentYearId);
+    const assignment = { homeroomTeacherId: teacher.id };
+    const responses = await runWithLock(db, lockTable(classes), [
+      updateHomeroomTeacher(before[0].id, assignment, 'deputy'),
+      updateHomeroomTeacher(before[1].id, assignment, 'director'),
+    ]);
+    const [updated, conflict] = responses.toSorted(
+      (a, b) => a.status - b.status,
+    );
+    const winner = before[responses.indexOf(updated)];
+    expect(updated.status).toBe(200);
+    const updatedBody: unknown = updated.body;
+    expect(updatedBody).toEqual({
+      id: winner.id,
+      classNumber: winner.classNumber,
+      academicYearId: currentYearId,
+      homeroomTeacher: teacher,
+    });
+    expect(conflict.status).toBe(409);
+    const conflictBody: unknown = conflict.body;
+    expect(conflictBody).toEqual({
+      statusCode: 409,
+      message:
+        'Этот учитель уже классный руководитель другого класса в этом учебном году',
+      error: 'Conflict',
+    });
+    expect(await getClassRows(currentYearId)).toEqual(
+      before.map((row) =>
+        row.id === winner.id ? { ...row, ...assignment } : row,
+      ),
+    );
+  }, 10_000);
 
   it('возвращает 409 при создании класса и смене руководителя в закрытом году', async () => {
     const closedClass = await seedClass(closedYearId);

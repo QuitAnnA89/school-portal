@@ -13,6 +13,7 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockAcademicYear,
   runInLockQueue,
   type TestUsers,
 } from './utils/index.js';
@@ -376,27 +377,18 @@ describe('Учебные годы (e2e)', () => {
         ? startNextYear(current.id, 'director')
         : patchMaxClassNumber(draft.id, { maxClassNumber: 8 }, 'director');
 
-      const [started] = await runInLockQueue(
-        db,
-        (tx) =>
-          tx
-            .select({ id: academic_years.id })
-            .from(academic_years)
-            .where(eq(academic_years.id, draft.id))
-            .for('update'),
-        [
-          startNextYear(current.id, 'deputy')
-            .expect('Content-Type', /json/)
-            .expect(200),
-          pending.expect('Content-Type', /json/).expect(409, {
-            statusCode: 409,
-            message: anotherStart
-              ? 'Указанный учебный год больше не текущий'
-              : 'Менять выпускной класс можно только в черновике учебного года',
-            error: 'Conflict',
-          }),
-        ],
-      );
+      const [started] = await runInLockQueue(db, lockAcademicYear(draft.id), [
+        startNextYear(current.id, 'deputy')
+          .expect('Content-Type', /json/)
+          .expect(200),
+        pending.expect('Content-Type', /json/).expect(409, {
+          statusCode: 409,
+          message: anotherStart
+            ? 'Указанный учебный год больше не текущий'
+            : 'Менять выпускной класс можно только в черновике учебного года',
+          error: 'Conflict',
+        }),
+      ]);
 
       const rows = await getRows();
       expect(rows).toEqual([

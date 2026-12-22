@@ -12,7 +12,9 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
   rejectTableWrites,
+  runOperationsWithLock,
   type TestUsers,
 } from './utils/index.js';
 
@@ -70,9 +72,13 @@ describe('Первоначальное заполнение школы (e2e)', (
     await app.close();
   });
 
-  it('загружает школьный справочник и сохраняет переименование и снятые связи при повторном запуске', async () => {
+  it('при двух первичных запусках загружает один справочник и сохраняет правки при повторном запуске', async () => {
     const repository = new SchoolSeedRepository(db);
-    await repository.seed();
+    const results = await runOperationsWithLock(db, lockTable(grade_types), [
+      () => repository.seed(),
+      () => repository.seed(),
+    ]);
+    expect(results.toSorted()).toEqual(['already-seeded', 'seeded']);
     const { subjectRows, typeRows, links } = await getState();
     expect(subjectRows.map(({ name }) => name).sort()).toEqual([
       'Английский язык',
@@ -151,10 +157,10 @@ describe('Первоначальное заполнение школы (e2e)', (
     expect(before.subjectRows).toContainEqual(
       expect.objectContaining({ id: russian.id, name: renamed }),
     );
-    await repository.seed();
+    await expect(repository.seed()).resolves.toBe('already-seeded');
     expect(await getState()).toEqual(before);
     await getGradeTypes(math.id).expect(200, common);
-  });
+  }, 10_000);
 
   it('откатывает вставку предметов и типов работ при сбое вставки привязок', async () => {
     await db.insert(subjects).values({ name: 'Математика' });
