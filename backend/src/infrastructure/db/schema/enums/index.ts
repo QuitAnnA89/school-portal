@@ -6,5 +6,5 @@ export { rolesEnum } from './roles-enum.js';
 export type { Role } from './roles-enum.js';
 export { schoolBreakTypeEnum } from './school-break-types-enum.js';
 export type { SchoolBreakType } from './school-break-types-enum.js';
-export { weekdaysEnum } from './weekdays-enum.js';
+export { SCHOOL_WEEKDAYS, weekdaysEnum } from './weekdays-enum.js';
 export type { Weekday } from './weekdays-enum.js';

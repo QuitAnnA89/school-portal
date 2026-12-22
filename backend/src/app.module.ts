@@ -8,6 +8,7 @@ import { ClassesModule } from './features/classes/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
 import { SchoolBreaksModule } from './features/school-breaks/index.js';
 import { SubjectsModule } from './features/subjects/index.js';
+import { TeacherWorkingDaysModule } from './features/teacher-working-days/index.js';
 import { TermsModule } from './features/terms/index.js';
 import { UsersModule } from './features/users/index.js';
 import { DbModule } from './infrastructure/db/index.js';
@@ -26,6 +27,7 @@ import { DbModule } from './infrastructure/db/index.js';
     TermsModule,
     SchoolBreaksModule,
     BellTimesModule,
+    TeacherWorkingDaysModule,
   ],
 })
 export class AppModule {}

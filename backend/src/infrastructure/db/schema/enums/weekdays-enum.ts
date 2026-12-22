@@ -1,11 +1,15 @@
 import { pgEnum } from 'drizzle-orm/pg-core';
 
-export const weekdaysEnum = pgEnum('weekdays', [
+export const SCHOOL_WEEKDAYS = [
   'monday',
   'tuesday',
   'wednesday',
   'thursday',
   'friday',
+] as const;
+
+export const weekdaysEnum = pgEnum('weekdays', [
+  ...SCHOOL_WEEKDAYS,
   'saturday',
   'sunday',
 ]);

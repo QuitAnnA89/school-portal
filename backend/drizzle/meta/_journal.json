@@ -36,6 +36,13 @@
       "when": 1797935280502,
       "tag": "0004_drop_bell_times",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797936590742,
+      "tag": "0005_teacher_working_days",
+      "breakpoints": true
     }
   ]
 }

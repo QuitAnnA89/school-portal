@@ -1,5 +1,7 @@
 import { DB, type Database } from '@/infrastructure/db/index.js';
 import {
+  SCHOOL_WEEKDAYS,
+  teacher_working_days,
   users,
   users_roles,
   type NewUser,
@@ -29,6 +31,14 @@ export class UsersRepository {
       await tx
         .insert(users_roles)
         .values(roles.map((role) => ({ user_id: user.id, role: role })));
+      if (roles.includes('teacher')) {
+        await tx.insert(teacher_working_days).values(
+          SCHOOL_WEEKDAYS.map((weekday) => ({
+            teacher_id: user.id,
+            weekday,
+          })),
+        );
+      }
 
       return user;
     });

@@ -1,6 +1,6 @@
 import { CALENDAR_DATE_PATTERN } from '@/features/school-breaks/utils/index.js';
 import {
-  weekdaysEnum,
+  SCHOOL_WEEKDAYS,
   type Weekday,
 } from '@/infrastructure/db/schema/index.js';
 import { Transform, Type } from 'class-transformer';
@@ -26,7 +26,7 @@ export class BellDayDto {
   @IsUUID()
   classId: string;
 
-  @IsIn(weekdaysEnum.enumValues.slice(0, 5))
+  @IsIn(SCHOOL_WEEKDAYS)
   weekday: Weekday;
 
   @IsString()

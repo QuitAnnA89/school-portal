@@ -12,6 +12,7 @@ export {
   academicYearStatusEnum,
   bellBlockTypeEnum,
   rolesEnum,
+  SCHOOL_WEEKDAYS,
   schoolBreakTypeEnum,
   weekdaysEnum,
 } from './enums/index.js';
@@ -37,18 +38,13 @@ export { sessions } from './sessions.js';
 export type { NewSession, Session } from './sessions.js';
 export { subjects } from './subjects.js';
 export type { NewSubject, Subject } from './subjects.js';
+export { teacher_working_days } from './teacher-working-days.js';
+export type {
+  NewTeacherWorkingDay,
+  TeacherWorkingDay,
+} from './teacher-working-days.js';
 export { terms } from './terms.js';
 export type { NewTerm, Term } from './terms.js';
 export { users_roles } from './users-roles.js';
 export { users } from './users.js';
 export type { NewUser, User } from './users.js';
-export { visiting_teacher_days } from './visiting-teacher-days.js';
-export type {
-  NewVisitingTeacherDay,
-  VisitingTeacherDay,
-} from './visiting-teacher-days.js';
-export { visiting_teachers } from './visiting-teachers.js';
-export type {
-  NewVisitingTeacher,
-  VisitingTeacher,
-} from './visiting-teachers.js';

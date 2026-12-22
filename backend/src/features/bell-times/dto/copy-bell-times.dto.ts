@@ -1,6 +1,6 @@
 import { CALENDAR_DATE_PATTERN } from '@/features/school-breaks/utils/index.js';
 import {
-  weekdaysEnum,
+  SCHOOL_WEEKDAYS,
   type Weekday,
 } from '@/infrastructure/db/schema/index.js';
 import {
@@ -25,9 +25,9 @@ export class CopyBellTimesDto extends BellClassesDto {
 
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(5)
+  @ArrayMaxSize(SCHOOL_WEEKDAYS.length)
   @ArrayUnique()
-  @IsIn(weekdaysEnum.enumValues.slice(0, 5), { each: true })
+  @IsIn(SCHOOL_WEEKDAYS, { each: true })
   weekdays: Weekday[];
 
   @IsString()

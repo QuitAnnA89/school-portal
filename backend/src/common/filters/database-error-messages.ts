@@ -43,6 +43,8 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   bell_blocks_time_minute_precision:
     'Время начала и конца блока задаётся с точностью до минуты',
   bell_blocks_end_time_before_midnight: 'Блок должен закончиться до 24:00',
+  teacher_working_days_weekday_school_days:
+    'Рабочие дни учителя можно выбрать с понедельника по пятницу',
   class_subjects_lessons_per_week_range:
     'Уроков в неделю должно быть от 1 до 20',
   grade_types_weight_greater_than_zero: 'Неправильно задан вес оценки',

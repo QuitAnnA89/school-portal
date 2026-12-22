@@ -2,8 +2,7 @@
 // Источник: https://dbdiagram.io/d/6af315ad063ad9ee167f2bc9 (скопировано 2026-11-20).
 // 2026-11-20: внесены правки по ревью (academic_years, даты в class_students, CHECK ленты,
 // приглашения для второго ребёнка, «директор один») — ЭТОТ ФАЙЛ ГЛАВНЕЕ dbdiagram, вставь его туда.
-// 2026-12-06: по макету убрана роль parent (parent_students, invitations.student_id и его CHECK),
-// добавлены visiting_teachers и visiting_teacher_days.
+// 2026-12-06: по макету убрана роль parent (parent_students, invitations.student_id и его CHECK).
 // 2026-12-06: academic_years — start_year вместо name, статус года (draft/current/closed);
 // classes — один класс на классного руководителя в году (сверено с Drizzle).
 // 2026-12-06: school_breaks (каникулы и праздники) + enum school_break_types (сверено с Drizzle).
@@ -14,6 +13,7 @@
 // 2026-12-21: grade_types.applies_to_all для общих типов работ (сверено с Drizzle и 0001).
 // 2026-12-21: school_breaks.name — длина 1–100 символов, без пробельных символов по краям (Drizzle и 0002).
 // 2026-12-22: bell_schedules и bell_blocks — версии времени занятий по классам (Drizzle и 0003).
+// 2026-12-22: teacher_working_days — единый недельный график для каждого учителя (Drizzle и 0005).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -166,26 +166,17 @@ Table schedule {
 }
 Ref: schedule.(class_id, subject_id) > class_subjects.(class_id, subject_id)
 
-// Приходящие учителя (решение 2026-12-06, по макету): не отдельная роль, а данные об учителе.
-// Строка есть = приходящий. Ставит и снимает завуч / директор / admin; роль teacher проверяет сервис.
-// Строки только добавляют и удаляют, поэтому нет updated_at и deleted_at.
-Table visiting_teachers {
-  teacher_id uuid        [pk, ref: - users.id]
-  created_at timestamptz [not null, default: `now()`]
-}
-
-Table visiting_teacher_days {
+// При создании учителя записываем пять будней. Пустой график исключает уроки и замены.
+Table teacher_working_days {
   teacher_id uuid        [not null]
-  weekday    weekdays    [not null]
+  weekday    weekdays    [not null, note: 'Понедельник — пятница']
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
     (teacher_id, weekday) [pk]
   }
-
-  note: 'дни, когда приходящий учитель в школе; урок в другой день сервис не поставит'
 }
-Ref: visiting_teacher_days.teacher_id > visiting_teachers.teacher_id [delete: cascade]
+Ref: teacher_working_days.teacher_id > users.id [delete: cascade]
 
 Table terms {
   id               integer     [pk, increment]
