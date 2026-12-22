@@ -1,5 +1,4 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
-import { SchoolBreaksService } from '@/features/school-breaks/index.js';
 import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { BellTimesRepository } from './bell-times.repository.js';
@@ -7,7 +6,7 @@ import { BellTimesService } from './bell-times.service.js';
 
 function createBellTimesRepositoryMock() {
   return {
-    findSchedules: vi.fn<BellTimesRepository['findSchedules']>(),
+    findSchedulesForDate: vi.fn<BellTimesRepository['findSchedulesForDate']>(),
     saveSchedules: vi.fn<BellTimesRepository['saveSchedules']>(),
   };
 }
@@ -16,27 +15,20 @@ function createAcademicYearsServiceMock() {
   return { getById: vi.fn<AcademicYearsService['getById']>() };
 }
 
-function createSchoolBreaksServiceMock() {
-  return { isSchoolDay: vi.fn<SchoolBreaksService['isSchoolDay']>() };
-}
-
 describe('BellTimesService', () => {
   let repository: ReturnType<typeof createBellTimesRepositoryMock>;
   let academicYearsService: ReturnType<typeof createAcademicYearsServiceMock>;
-  let schoolBreaksService: ReturnType<typeof createSchoolBreaksServiceMock>;
   let service: BellTimesService;
 
   beforeEach(async () => {
     repository = createBellTimesRepositoryMock();
     academicYearsService = createAcademicYearsServiceMock();
-    schoolBreaksService = createSchoolBreaksServiceMock();
 
     const module = await Test.createTestingModule({
       providers: [
         BellTimesService,
         { provide: BellTimesRepository, useValue: repository },
         { provide: AcademicYearsService, useValue: academicYearsService },
-        { provide: SchoolBreaksService, useValue: schoolBreaksService },
       ],
     }).compile();
     service = module.get(BellTimesService);
@@ -87,7 +79,6 @@ describe('BellTimesService', () => {
         start_year: 2026,
         status: 'current',
       });
-      schoolBreaksService.isSchoolDay.mockResolvedValue(true);
       const rows = [
         ['lesson', '08:30:00', '09:10:00'],
         ['lesson', '09:10:00', '09:30:00'],
@@ -95,7 +86,7 @@ describe('BellTimesService', () => {
         ['lunch', '10:10:00', '10:30:00'],
         ['lesson', '10:30:00', '11:10:00'],
       ] as const;
-      repository.findSchedules.mockResolvedValue(
+      repository.findSchedulesForDate.mockResolvedValue(
         rows.map(([type, start_time, end_time], index) => ({
           id: 8,
           class_id: classId,

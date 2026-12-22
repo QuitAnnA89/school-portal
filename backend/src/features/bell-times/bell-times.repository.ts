@@ -1,3 +1,4 @@
+import { termWithoutBreakCondition } from '@/features/school-breaks/utils/index.js';
 import {
   DB,
   type Database,
@@ -8,6 +9,8 @@ import {
   bell_blocks,
   bell_schedules,
   classes,
+  terms,
+  type Weekday,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -28,28 +31,45 @@ import {
 import type { BellDayWrite } from './interfaces/index.js';
 import { assignScheduleIds, toBellScheduleRow } from './utils/index.js';
 
+const bellBlockFields = {
+  position: bell_blocks.position,
+  type: bell_blocks.type,
+  start_time: bell_blocks.start_time,
+  end_time: bell_blocks.end_time,
+};
+
 @Injectable()
 export class BellTimesRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
 
-  async findSchedules(
-    academicYearId: number,
-    classIds?: string[],
-    date?: string,
-  ) {
-    const scope = this.classScope(academicYearId, classIds);
-    if (date === undefined) {
-      return this.findScheduleRows(scope);
-    }
+  async findSchedules(academicYearId: number, classIds?: string[]) {
+    return this.findScheduleRows(this.classScope(academicYearId, classIds));
+  }
 
-    const effectiveIds = this.db
-      .selectDistinctOn([bell_schedules.class_id], { id: bell_schedules.id })
+  async findSchedulesForDate(
+    academicYearId: number,
+    date: string,
+    weekday: Weekday,
+    classIds?: string[],
+  ) {
+    const schoolDay = this.db
+      .select({ id: terms.id })
+      .from(terms)
+      .where(termWithoutBreakCondition(academicYearId, date))
+      .limit(1)
+      .as('school_day');
+
+    const effective = this.db
+      .selectDistinctOn([bell_schedules.class_id], {
+        ...bellScheduleFields,
+        class_number: classes.class_number,
+      })
       .from(bell_schedules)
       .innerJoin(classes, eq(classes.id, bell_schedules.class_id))
       .where(
         and(
-          scope,
-          sql`${bell_schedules.weekday} = (enum_range(NULL::weekdays))[EXTRACT(ISODOW FROM ${date}::date)::integer]`,
+          this.classScope(academicYearId, classIds),
+          eq(bell_schedules.weekday, weekday),
           lte(bell_schedules.effective_from, date),
           or(
             eq(bell_schedules.one_off, false),
@@ -61,9 +81,44 @@ export class BellTimesRepository {
         asc(bell_schedules.class_id),
         desc(bell_schedules.one_off),
         desc(bell_schedules.effective_from),
-      );
+      )
+      .as('effective_schedules');
 
-    return this.findScheduleRows(inArray(bell_schedules.id, effectiveIds));
+    const blocks = this.db
+      .select(bellBlockFields)
+      .from(bell_blocks)
+      .where(eq(bell_blocks.schedule_id, effective.id))
+      .orderBy(asc(bell_blocks.position))
+      .as('effective_blocks');
+
+    const rows = await this.db
+      .select({
+        schedule: {
+          id: effective.id,
+          class_id: effective.class_id,
+          weekday: effective.weekday,
+          effective_from: effective.effective_from,
+          one_off: effective.one_off,
+        },
+        block: {
+          position: blocks.position,
+          type: blocks.type,
+          start_time: blocks.start_time,
+          end_time: blocks.end_time,
+        },
+      })
+      .from(schoolDay)
+      .leftJoin(effective, sql`true`)
+      .leftJoinLateral(blocks, sql`true`)
+      .orderBy(asc(effective.class_number), asc(blocks.position));
+
+    // В неучебный день строк нет. В учебный день LEFT JOIN сохраняет строку даже без звонков.
+    if (rows.length === 0) {
+      return undefined;
+    }
+    return rows.flatMap(({ schedule, block }) =>
+      schedule === null || block === null ? [] : [{ ...schedule, ...block }],
+    );
   }
 
   async findScheduleById(id: number) {
@@ -169,13 +224,7 @@ export class BellTimesRepository {
   private findScheduleRows(condition: SQL | undefined, tx?: Transaction) {
     const db = tx ?? this.db;
     return db
-      .select({
-        ...bellScheduleFields,
-        position: bell_blocks.position,
-        type: bell_blocks.type,
-        start_time: bell_blocks.start_time,
-        end_time: bell_blocks.end_time,
-      })
+      .select({ ...bellScheduleFields, ...bellBlockFields })
       .from(bell_schedules)
       .innerJoin(classes, eq(classes.id, bell_schedules.class_id))
       .innerJoin(bell_blocks, eq(bell_blocks.schedule_id, bell_schedules.id))

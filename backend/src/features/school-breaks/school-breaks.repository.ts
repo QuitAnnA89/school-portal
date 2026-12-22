@@ -11,7 +11,8 @@ import {
   type SchoolBreak,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, gte, lte, ne, notExists } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
+import { termWithoutBreakCondition } from './utils/index.js';
 
 @Injectable()
 export class SchoolBreaksRepository {
@@ -143,25 +144,7 @@ export class SchoolBreaksRepository {
     const [term] = await this.db
       .select({ id: terms.id })
       .from(terms)
-      .where(
-        and(
-          eq(terms.academic_year_id, academicYearId),
-          lte(terms.start_date, date),
-          gte(terms.end_date, date),
-          notExists(
-            this.db
-              .select({ id: school_breaks.id })
-              .from(school_breaks)
-              .where(
-                and(
-                  eq(school_breaks.academic_year_id, academicYearId),
-                  lte(school_breaks.start_date, date),
-                  gte(school_breaks.end_date, date),
-                ),
-              ),
-          ),
-        ),
-      )
+      .where(termWithoutBreakCondition(academicYearId, date))
       .limit(1);
 
     return term;

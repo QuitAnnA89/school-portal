@@ -608,6 +608,17 @@ describe('Звонки (e2e)', () => {
       200,
       [base, otherClass],
     );
+    await shorten({
+      academicYearId: versionYearId,
+      date: '2087-09-10',
+      classIds: [juniorClassId],
+      lessonMinutes: 30,
+      keepLunchTime: false,
+    }).expect(404, {
+      statusCode: 404,
+      message: 'Для выбранных классов не найдены звонки на эту дату',
+      error: 'Not Found',
+    });
     await get({ academicYearId: versionYearId, date: '2087-09-16' }).expect(
       200,
       [special, otherClass],

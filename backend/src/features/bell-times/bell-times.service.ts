@@ -1,7 +1,9 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
 import { getAcademicYearBounds } from '@/features/academic-years/utils/index.js';
-import { SchoolBreaksService } from '@/features/school-breaks/index.js';
-import { parseCalendarDate } from '@/features/school-breaks/utils/index.js';
+import {
+  getSchoolWeekday,
+  parseCalendarDate,
+} from '@/features/school-breaks/utils/index.js';
 import { weekdaysEnum, type Role } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -34,7 +36,6 @@ export class BellTimesService {
   constructor(
     private readonly bellTimesRepository: BellTimesRepository,
     private readonly academicYearsService: AcademicYearsService,
-    private readonly schoolBreaksService: SchoolBreaksService,
   ) {}
 
   async getBellTimes(
@@ -46,19 +47,17 @@ export class BellTimesService {
     }
 
     const year = await this.academicYearsService.getById(academicYearId);
-    if (date !== undefined) {
-      this.validateDate(date, year.start_year);
-      if (!(await this.schoolBreaksService.isSchoolDay(academicYearId, date))) {
-        return [];
-      }
-    }
-
-    const rows = await this.bellTimesRepository.findSchedules(
-      academicYearId,
-      classId === undefined ? undefined : [classId],
-      date,
-    );
-    return this.toResponse(rows);
+    const classIds = classId === undefined ? undefined : [classId];
+    const rows =
+      date === undefined
+        ? await this.bellTimesRepository.findSchedules(academicYearId, classIds)
+        : await this.getScheduleRowsForDate(
+            academicYearId,
+            date,
+            year.start_year,
+            classIds,
+          );
+    return this.toResponse(rows ?? []);
   }
 
   async saveBellTimes(
@@ -74,7 +73,7 @@ export class BellTimesService {
     const schedules = days.map((day) => {
       const { weekday, effectiveFrom, oneOff = false, blocks } = day;
       const date = this.validateDate(effectiveFrom, year.start_year);
-      if (oneOff && weekdaysEnum.enumValues[date.getUTCDay() - 1] !== weekday) {
+      if (oneOff && getSchoolWeekday(date) !== weekday) {
         throw new BadRequestException(
           'День недели не совпадает с датой разового расписания',
         );
@@ -180,16 +179,15 @@ export class BellTimesService {
     }
 
     const year = await this.getWritableYear(academicYearId);
-    this.validateDate(date, year.start_year);
-    if (!(await this.schoolBreaksService.isSchoolDay(academicYearId, date))) {
+    const rows = await this.getScheduleRowsForDate(
+      academicYearId,
+      date,
+      year.start_year,
+      classIds,
+    );
+    if (rows === undefined) {
       throw new BadRequestException('Выбранная дата не является учебным днём');
     }
-
-    const rows = await this.bellTimesRepository.findSchedules(
-      academicYearId,
-      classIds,
-      date,
-    );
     const schedules = this.toResponse(rows);
     if (schedules.length !== classIds.length) {
       throw new NotFoundException(
@@ -238,6 +236,25 @@ export class BellTimesService {
       );
     }
     return year;
+  }
+
+  private async getScheduleRowsForDate(
+    academicYearId: number,
+    date: string,
+    startYear: number,
+    classIds?: string[],
+  ) {
+    const weekday = getSchoolWeekday(this.validateDate(date, startYear));
+    if (weekday === undefined) {
+      return undefined;
+    }
+
+    return this.bellTimesRepository.findSchedulesForDate(
+      academicYearId,
+      date,
+      weekday,
+      classIds,
+    );
   }
 
   private validateDate(date: string, startYear: number) {

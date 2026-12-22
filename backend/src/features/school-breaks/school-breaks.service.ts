@@ -17,7 +17,7 @@ import type {
 } from './dto/index.js';
 import type { SchoolBreakResponse } from './interfaces/index.js';
 import { SchoolBreaksRepository } from './school-breaks.repository.js';
-import { parseCalendarDate } from './utils/index.js';
+import { getSchoolWeekday, parseCalendarDate } from './utils/index.js';
 
 type SchoolBreakRow = Awaited<
   ReturnType<SchoolBreaksRepository['findSchoolBreaksByAcademicYearId']>
@@ -201,8 +201,7 @@ export class SchoolBreaksService {
       throw new BadRequestException('Указана несуществующая календарная дата');
     }
 
-    const dayOfWeek = calendarDate.getUTCDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) {
+    if (getSchoolWeekday(calendarDate) === undefined) {
       return false;
     }
 

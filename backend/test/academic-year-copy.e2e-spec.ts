@@ -14,15 +14,17 @@ import {
   type Weekday,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { onTestFinished } from 'vitest';
 import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
   lockAcademicYear,
+  lockTable,
   rejectTableWrites,
   runInLockQueue,
   type TestUsers,
@@ -112,6 +114,15 @@ describe('Копирование учебного года (e2e)', () => {
       .from(terms)
       .where(eq(terms.academic_year_id, targetYearId))
       .orderBy(terms.number);
+
+  const clearCopiedCalendar = async () => {
+    await db
+      .delete(school_breaks)
+      .where(
+        inArray(school_breaks.academic_year_id, [sourceYearId, targetYearId]),
+      );
+    await db.delete(terms).where(eq(terms.academic_year_id, targetYearId));
+  };
 
   const getAssignments = (classId: string) =>
     db
@@ -592,6 +603,7 @@ describe('Копирование учебного года (e2e)', () => {
   });
 
   it('требует исправить 29 февраля перед записью календаря и переносит три триместра вместе', async () => {
+    onTestFinished(clearCopiedCalendar);
     const [holiday] = await db
       .insert(school_breaks)
       .values([
@@ -707,6 +719,153 @@ describe('Копирование учебного года (e2e)', () => {
       copiedTerms.map(({ id, end_date }) => ({ id, end_date })),
     );
     expect(await targetBreaks()).toEqual(copiedBreaks.slice(1));
+  });
+
+  it('читает согласованные календарь и звонки во время замены данных черновика', async () => {
+    const source = await addClass(sourceYearId, 6);
+    const classId = unselectedClassId;
+    onTestFinished(async () => {
+      await db
+        .delete(bell_schedules)
+        .where(inArray(bell_schedules.class_id, [source, classId]));
+      await db.delete(classes).where(eq(classes.id, source));
+      await clearCopiedCalendar();
+    });
+
+    const date = '2044-09-07';
+    const effectiveFrom = '2044-09-01';
+    const weekday = 'wednesday';
+    const id = await addSchedule(classId, weekday, effectiveFrom, '10:00');
+    await addSchedule(source, weekday, '2039-09-01', '08:00');
+    await db.insert(terms).values({
+      academic_year_id: targetYearId,
+      number: 1,
+      start_date: effectiveFrom,
+      end_date: '2044-11-30',
+    });
+    const holiday = { type: 'holiday', name: 'Школьный праздник' } as const;
+    await db.insert(school_breaks).values({
+      academic_year_id: sourceYearId,
+      ...holiday,
+      start_date: '2039-09-07',
+      end_date: '2039-09-07',
+    });
+
+    const getBellTimes = () =>
+      request(app.getHttpServer())
+        .get('/bell-times')
+        .auth(users.deputy.accessToken, { type: 'bearer' })
+        .query({ academicYearId: targetYearId, date, classId });
+    const shorten = () =>
+      request(app.getHttpServer())
+        .post('/bell-times/shorten')
+        .auth(users.deputy.accessToken, { type: 'bearer' })
+        .send({
+          academicYearId: targetYearId,
+          classIds: [classId],
+          date,
+          lessonMinutes: 30,
+          keepLunchTime: false,
+        });
+    const before = await getBellTimes().expect(200);
+    const original: unknown = before.body;
+    expect(original).toMatchObject([
+      { id, blocks: [{ startTime: '10:00', endTime: '10:40' }] },
+    ]);
+    const previewShortDay = await shorten().expect(200);
+    const originalShortDay: unknown = previewShortDay.body;
+    expect(originalShortDay).toMatchObject({
+      days: [{ classId, blocks: [{ startTime: '10:00', endTime: '10:30' }] }],
+    });
+
+    const input = {
+      sourceYearId,
+      classNumbers: [6],
+      bellTimes: true,
+      schoolBreaks: true,
+      mode: 'replace',
+    };
+    const preview = await post(input, { preview: true }).expect(200);
+    const body: unknown = preview.body;
+    const payload = { ...input, previewToken: readPreviewToken(body) };
+
+    // Копирование первым ждёт блокировку звонков после вставки праздника.
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        CREATE FUNCTION lock_bell_blocks_after_break() RETURNS trigger AS $$
+        BEGIN
+          LOCK TABLE ${bell_blocks} IN ACCESS EXCLUSIVE MODE;
+          RETURN NULL;
+        END;
+        $$ LANGUAGE plpgsql
+      `);
+      await tx.execute(sql`
+        CREATE TRIGGER lock_bell_blocks_after_break
+        AFTER INSERT ON ${school_breaks}
+        FOR EACH ROW EXECUTE FUNCTION lock_bell_blocks_after_break()
+      `);
+    });
+    onTestFinished(async () => {
+      await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`DROP TRIGGER lock_bell_blocks_after_break ON ${school_breaks}`,
+        );
+        await tx.execute(sql`DROP FUNCTION lock_bell_blocks_after_break()`);
+      });
+    });
+
+    const [, schedule, shortDay] = await runInLockQueue(
+      db,
+      lockTable(bell_blocks),
+      [
+        post(payload).expect('Content-Type', /json/).expect(200, body),
+        getBellTimes().expect('Content-Type', /json/).expect(200),
+        shorten().expect('Content-Type', /json/),
+      ],
+    );
+    const scheduleBody: unknown = schedule.body;
+    const shortDayBody: unknown = shortDay.body;
+    expect.soft([original, []]).toContainEqual(scheduleBody);
+    if (shortDay.status === 200) {
+      expect.soft(shortDayBody).toEqual(originalShortDay);
+    } else {
+      expect.soft(shortDay.status).toBe(400);
+      expect.soft(shortDayBody).toEqual({
+        statusCode: 400,
+        message: 'Выбранная дата не является учебным днём',
+        error: 'Bad Request',
+      });
+    }
+
+    await getBellTimes().expect(200, []);
+    await shorten().expect(400, {
+      statusCode: 400,
+      message: 'Выбранная дата не является учебным днём',
+      error: 'Bad Request',
+    });
+
+    expect(
+      await db
+        .select()
+        .from(school_breaks)
+        .where(eq(school_breaks.academic_year_id, targetYearId)),
+    ).toMatchObject([{ ...holiday, start_date: date, end_date: date }]);
+    expect(await getSchedules(classId)).toMatchObject([
+      { id, weekday, effective_from: effectiveFrom, one_off: false },
+    ]);
+    expect(
+      await db
+        .select()
+        .from(bell_blocks)
+        .where(eq(bell_blocks.schedule_id, id)),
+    ).toMatchObject([
+      {
+        position: 1,
+        type: 'lesson',
+        start_time: '08:00:00',
+        end_time: '08:40:00',
+      },
+    ]);
   });
 
   it.each([
