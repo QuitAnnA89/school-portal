@@ -787,7 +787,6 @@ describe('Звонки (e2e)', () => {
     const before = await getSchedules(atomicClassId);
     const originalBlocks = await getBlocks(before[0].id);
 
-    // Провоцируем ошибку INSERT блоков после записи заголовков сеток.
     await rejectTableWrites(
       db,
       bell_blocks,

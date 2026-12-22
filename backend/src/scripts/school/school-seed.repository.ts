@@ -15,7 +15,6 @@ export class SchoolSeedRepository {
 
   async seed() {
     return this.db.transaction(async (tx) => {
-      // Два одновременных запуска должны проверить справочник по очереди.
       await tx.execute(
         sql`LOCK TABLE ${grade_types} IN SHARE ROW EXCLUSIVE MODE`,
       );
@@ -28,7 +27,6 @@ export class SchoolSeedRepository {
         })
         .from(grade_types);
 
-      // Типы фиксированы, а предметы и привязки после загрузки меняет школа.
       if (existing.length > 0) {
         const matches = gradeTypes.every((type) =>
           existing.some(
