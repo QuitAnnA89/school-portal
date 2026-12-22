@@ -21,6 +21,10 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
     'У этой сессии уже есть действующий refresh-токен',
 };
 
+export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
+  class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
+};
+
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
   academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
   academic_years_max_class_number_range:

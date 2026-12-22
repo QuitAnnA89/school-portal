@@ -20,6 +20,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   lockTable,
+  runInLockQueue,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -421,6 +422,90 @@ describe('Предметы классов (e2e)', () => {
     }
     expect(await getClassSubjectRows(raceClose)).toEqual(before);
   }, 10_000);
+
+  it.each(['удаление → назначение', 'назначение → удаление'])(
+    'выполняет только первую операцию в гонке «%s»',
+    async (order) => {
+      const deleteFirst = order === 'удаление → назначение';
+      const [subject] = await db
+        .insert(subjects)
+        .values({ name: 'Астрономия' })
+        .returning({ id: subjects.id, name: subjects.name });
+      onTestFinished(async () => {
+        await db
+          .delete(class_subjects)
+          .where(eq(class_subjects.subject_id, subject.id));
+        await db.delete(subjects).where(eq(subjects.id, subject.id));
+      });
+
+      const remove = http()
+        .delete(`/subjects/${subject.id}`)
+        .set('Authorization', auth('director'));
+      const assign = createClassSubject(raceCreate, {
+        subjectId: subject.id,
+        lessonsPerWeek: 4,
+      }).expect('Content-Type', /json/);
+      const [first] = await runInLockQueue(
+        db,
+        (tx) =>
+          tx
+            .select({ id: subjects.id })
+            .from(subjects)
+            .where(eq(subjects.id, subject.id))
+            .for('update'),
+        deleteFirst
+          ? [
+              remove.expect(204, ''),
+              assign.expect(400, {
+                statusCode: 400,
+                message: 'Предмет не найден',
+                error: 'Bad Request',
+              }),
+            ]
+          : [
+              assign.expect(201),
+              remove.expect('Content-Type', /json/).expect(409, {
+                statusCode: 409,
+                message: 'Запись используется, её нельзя удалить',
+                error: 'Conflict',
+              }),
+            ],
+      );
+
+      const subjectRows = await db
+        .select({ id: subjects.id, name: subjects.name })
+        .from(subjects)
+        .where(eq(subjects.id, subject.id));
+      const assignments = (await getClassSubjectRows(raceCreate)).filter(
+        (row) => row.subjectId === subject.id,
+      );
+      if (deleteFirst) {
+        expect(first.get('Content-Type')).toBeUndefined();
+        expect(subjectRows).toEqual([]);
+        expect(assignments).toEqual([]);
+        return;
+      }
+
+      expect(subjectRows).toEqual([subject]);
+      expect(assignments).toEqual([
+        {
+          id: expect.any(Number),
+          subjectId: subject.id,
+          teacherId: null,
+          lessonsPerWeek: 4,
+          deletedAt: null,
+        },
+      ]);
+      expect(first.body).toEqual({
+        id: assignments[0].id,
+        classId: raceCreate,
+        subject,
+        teacher: null,
+        lessonsPerWeek: 4,
+      });
+    },
+    10_000,
+  );
 
   it.each(['создания', 'восстановления'])(
     'две одновременные попытки %s оставляют одну строку и ответы 201 и 409',

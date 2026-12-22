@@ -10,7 +10,11 @@ import { BaseExceptionFilter } from '@nestjs/core';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { type Request } from 'express';
 import { DatabaseError } from 'pg';
-import { CHECK_MESSAGES, UNIQUE_MESSAGES } from './database-error-messages.js';
+import {
+  CHECK_MESSAGES,
+  FOREIGN_KEY_MESSAGES,
+  UNIQUE_MESSAGES,
+} from './database-error-messages.js';
 
 @Catch(DrizzleQueryError)
 export class DatabaseExceptionFilter extends BaseExceptionFilter {
@@ -42,9 +46,19 @@ export class DatabaseExceptionFilter extends BaseExceptionFilter {
           ),
         );
       case '23503':
-        return method === 'DELETE'
-          ? new ConflictException('Запись используется, её нельзя удалить')
-          : new BadRequestException('Связанная запись не найдена');
+        if (method === 'DELETE') {
+          return new ConflictException(
+            'Запись используется, её нельзя удалить',
+          );
+        }
+        return new BadRequestException(
+          this.messageFor(
+            FOREIGN_KEY_MESSAGES,
+            dbError.constraint,
+            'Связанная запись не найдена',
+            false,
+          ),
+        );
       case '23514':
         return new BadRequestException(
           this.messageFor(
@@ -57,19 +71,20 @@ export class DatabaseExceptionFilter extends BaseExceptionFilter {
         return undefined;
     }
   }
+
   private messageFor(
     messages: Record<string, string | undefined>,
     constraint: string | undefined,
     fallback: string,
+    warnIfMissing = true,
   ): string {
     const message = constraint === undefined ? undefined : messages[constraint];
 
-    if (message === undefined) {
+    if (message === undefined && warnIfMissing) {
       this.logger.warn(
         `Нет сообщения для ограничения ${constraint ?? '(без имени)'}`,
       );
-      return fallback;
     }
-    return message;
+    return message ?? fallback;
   }
 }
