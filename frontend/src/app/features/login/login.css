@@ -1,0 +1,162 @@
+h1 {
+  margin: 0 0 28px;
+  font-size: 30px;
+  font-weight: 680;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text);
+}
+
+.field {
+  display: block;
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 16px;
+  margin-bottom: 18px;
+  border: 1px solid #8593a6;
+  border-radius: var(--control-radius);
+  background: #fff;
+}
+
+.field::placeholder {
+  color: #66758e;
+  font-size: 15px;
+}
+
+.field:hover {
+  border-color: #536884;
+}
+
+.field:focus {
+  outline: 3px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.password {
+  position: relative;
+}
+
+.password .field {
+  padding-right: 48px;
+}
+
+.eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: #64748b;
+}
+
+.eye:hover {
+  color: var(--accent);
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 24px;
+  cursor: pointer;
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+.remember input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+[role='alert'] {
+  margin: 0 0 16px;
+  color: var(--error);
+  font-size: 14px;
+}
+
+.forgot {
+  display: block;
+  margin: 14px auto -4px;
+  padding: 8px;
+  color: var(--accent);
+  font-weight: 550;
+  font-size: 14px;
+}
+
+.forgot:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+dialog {
+  width: min(386px, 100% - 32px);
+  padding: 26px;
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--card-radius);
+  box-shadow: 0 20px 60px #0f172a40;
+}
+
+dialog::backdrop {
+  background: #12244366;
+}
+
+h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+dialog p {
+  margin: 12px 0 22px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+@media (width < 980px) {
+  h1 {
+    font-size: 26px;
+    margin-bottom: 22px;
+  }
+
+  label {
+    margin-bottom: 6px;
+  }
+
+  .field {
+    margin-bottom: 16px;
+  }
+
+  .remember {
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+
+  .forgot {
+    margin-top: 11px;
+  }
+}

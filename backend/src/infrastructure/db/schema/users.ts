@@ -5,7 +5,8 @@ export const users = pgTable(
   'users',
   {
     id: uuid().primaryKey().defaultRandom(),
-    email: text().notNull().unique(),
+    email: text().unique(),
+    login: text().unique(),
     password_hash: text().notNull(),
     name: text().notNull(),
     middle_name: text(),
@@ -19,6 +20,17 @@ export const users = pgTable(
   },
   (t) => [
     check('users_email_normalized', sql`${t.email} = lower(trim(${t.email}))`),
+    check('users_email_not_empty', sql`${t.email} IS NULL OR ${t.email} <> ''`),
+    check(
+      'users_email_trimmed',
+      sql`translate(${t.email}, U&'\\0085\\FEFF', 'x ') COLLATE pg_unicode_fast !~ '^[[:space:]]|[[:space:]]$'`,
+    ),
+    check('users_login_not_empty', sql`${t.login} IS NULL OR ${t.login} <> ''`),
+    check('users_login_format', sql`${t.login} COLLATE "C" ~ '^[a-z0-9.]*$'`),
+    check(
+      'users_one_identifier',
+      sql`(${t.email} IS NOT NULL) <> (${t.login} IS NOT NULL)`,
+    ),
   ],
 );
 export type User = typeof users.$inferSelect;

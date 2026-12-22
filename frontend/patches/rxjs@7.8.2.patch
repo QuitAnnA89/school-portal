@@ -1,0 +1,26 @@
+--- a/src/internal/observable/dom/WebSocketSubject.ts
++++ b/src/internal/observable/dom/WebSocketSubject.ts
+@@ -155,1 +155,1 @@
+-export type WebSocketMessage = string | ArrayBuffer | Blob | ArrayBufferView;
++export type WebSocketMessage = string | BufferSource | Blob;
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -5,17 +5,16 @@
+     "preserveConstEnums": true,
+     "sourceMap": true,
+     "strict": true,
+     "noImplicitReturns": true,
+-    "moduleResolution": "node",
++    "moduleResolution": "bundler",
+     "stripInternal": true,
+     "noEmit": true,
+     "lib": [
+       "esnext",
+       "dom"
+     ],
+     "target": "esnext",
+-    "baseUrl": ".",
+     "paths": {
+       "rxjs": ["./src/index"],
+       "rxjs/operators": ["./src/operators/index"],
+       "rxjs/testing": ["./src/testing/index"],

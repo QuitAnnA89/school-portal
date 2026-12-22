@@ -1,0 +1,73 @@
+export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
+  academic_years_start_year_unique: 'Такой год уже создан',
+  one_draft_year: 'Черновик учебного года уже есть, второй создать нельзя',
+  one_current_year: 'Текущий учебный год уже есть',
+  bell_schedules_class_day_date_one_off_unique:
+    'Расписание звонков для этого класса, дня недели и даты уже существует',
+  classes_number_year_unique:
+    'Класс с таким номером в этом учебном году уже есть',
+  classes_homeroom_teacher_year_unique:
+    'Этот учитель уже классный руководитель другого класса в этом учебном году',
+  subjects_name_unique: 'Предмет с таким именем существует',
+  class_subjects_class_id_subject_id_unique:
+    'Такой предмет уже есть в этом классе',
+  grade_types_name_unique: 'Тип оценки с таким названием уже есть',
+  terms_academic_year_id_number_unique:
+    'Триместр с таким номером в этом учебном году уже есть',
+  users_email_unique: 'Пользователь с таким email уже существует',
+  users_login_unique: 'Пользователь с таким логином уже существует',
+  one_director: 'Директор уже назначен',
+  refresh_tokens_one_active_per_session:
+    'У этой сессии уже есть действующий refresh-токен',
+};
+
+export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
+  class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
+};
+
+export const CHECK_MESSAGES: Record<string, string | undefined> = {
+  academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
+  academic_years_max_class_number_range:
+    'Номер выпускного класса должен быть от 1 до 11',
+  classes_class_number_range: 'Номер класса должен быть от 1 до 11',
+  terms_number_range: 'Номер триместра должен быть от 1 до 3',
+  terms_start_date_less_than_end_date:
+    'Начало триместра должно быть раньше его конца',
+  school_breaks_end_after_start:
+    'Дата окончания не может быть раньше даты начала',
+  school_breaks_name_length:
+    'Название периода должно быть от 1 до 100 символов',
+  school_breaks_name_trimmed:
+    'Название периода не должно начинаться или заканчиваться пробелами',
+  bell_schedules_weekday_school_days:
+    'Звонки можно настроить с понедельника по пятницу',
+  bell_schedules_one_off_weekday_matches_date:
+    'День недели разового расписания звонков должен совпадать с датой',
+  bell_blocks_position_range: 'Позиция блока должна быть от 1 до 100',
+  bell_blocks_start_time_less_than_end_time:
+    'Начало блока должно быть раньше его конца',
+  bell_blocks_time_minute_precision:
+    'Время начала и конца блока задаётся с точностью до минуты',
+  bell_blocks_end_time_before_midnight: 'Блок должен закончиться до 24:00',
+  teacher_working_days_weekday_school_days:
+    'Рабочие дни учителя можно выбрать с понедельника по пятницу',
+  class_subjects_lessons_per_week_range:
+    'Уроков в неделю должно быть от 1 до 20',
+  grade_types_weight_greater_than_zero: 'Неправильно задан вес оценки',
+  subjects_name_length: 'Название предмета должно быть от 1 до 100 символов',
+  subjects_name_trimmed:
+    'Название предмета не должно начинаться или заканчиваться пробелами',
+  users_email_not_empty: 'Email не может быть пустым',
+  users_email_trimmed: 'Email не должен начинаться или заканчиваться пробелами',
+  users_login_not_empty: 'Логин не может быть пустым',
+  users_login_format:
+    'Логин может содержать только строчные латинские буквы, цифры и точку',
+  users_one_identifier:
+    'У пользователя должен быть указан только email или только логин',
+  sessions_expires_after_created:
+    'Срок действия сессии должен быть позже времени её создания',
+  sessions_last_activity_range:
+    'Время последней активности должно быть не раньше создания и раньше истечения сессии',
+  sessions_revoked_after_created:
+    'Время завершения сессии не может быть раньше её создания',
+};

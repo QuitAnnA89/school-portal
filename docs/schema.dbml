@@ -2,6 +2,20 @@
 // Источник: https://dbdiagram.io/d/6af315ad063ad9ee167f2bc9 (скопировано 2026-11-20).
 // 2026-11-20: внесены правки по ревью (academic_years, даты в class_students, CHECK ленты,
 // приглашения для второго ребёнка, «директор один») — ЭТОТ ФАЙЛ ГЛАВНЕЕ dbdiagram, вставь его туда.
+// 2026-12-06: по макету убрана роль parent (parent_students, invitations.student_id и его CHECK).
+// 2026-12-06: academic_years — start_year вместо name, статус года (draft/current/closed);
+// classes — один класс на классного руководителя в году (сверено с Drizzle).
+// 2026-12-06: school_breaks (каникулы и праздники) + enum school_break_types (сверено с Drizzle).
+// 2026-12-07: class_subjects — lessons_per_week и deleted_at (мягко убрать предмет из класса).
+// 2026-12-07: grade_type_subjects — типы оценок по предметам (диктант — только русский).
+// 2026-12-17: subjects — уникальность name без учёта регистра (lower(name)), CHECK длины 1–100 и без пробельных символов по краям как в JS trim (сверено с Drizzle).
+// 2026-12-19: возвращена роль parent, у ученика школьный логин, у взрослого почта.
+// 2026-12-21: grade_types.applies_to_all для общих типов работ (сверено с Drizzle и 0001).
+// 2026-12-21: school_breaks.name — длина 1–100 символов, без пробельных символов по краям (Drizzle и 0002).
+// 2026-12-22: bell_schedules и bell_blocks — версии времени занятий по классам (Drizzle и 0003).
+// 2026-12-22: teacher_working_days — единый недельный график для каждого учителя (Drizzle и 0005).
+// 2026-12-22: academic_years.max_class_number — выпускной класс каждого учебного года (Drizzle и 0006).
+// 2026-12-22: subjects — сравнение названий без учёта регистра при любой локали базы (Drizzle и 0007).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -19,11 +33,16 @@ Table users {
   last_name     text        [not null]
   name          text        [not null]
   middle_name   text        [null]
-  email         text        [unique, not null, note: 'check email = lower(trim(email))']
+  email         text        [unique, null, note: 'Непустая почта в нижнем регистре без пробельных символов по краям']
+  login         text        [unique, null, note: 'Непустой логин ученика из строчных латинских букв, цифр и точек']
   password_hash text        [not null]
   created_at    timestamptz [not null, default: `now()`]
   deleted_at    timestamptz [null]
   updated_at    timestamptz [not null, default: `now()`]
+
+  checks {
+    `(email IS NOT NULL) <> (login IS NOT NULL)`
+  }
 }
 
 Table users_roles {
@@ -42,26 +61,36 @@ Table invitations {
   class_id   uuid        [null, ref: >? classes.id]
   role       roles       [not null]
   token_hash text        [unique, not null]
-  student_id uuid        [null, ref: >? users.id, note: 'для приглашения родителя']
-  used_by    uuid        [null, ref: >? users.id, note: 'кто принял: новый пользователь или уже существующий (родитель второго ребёнка)']
+  used_by    uuid        [null, ref: >? users.id, note: 'кто принял']
   created_by uuid        [not null, ref: > users.id, note: 'кто создал']
   expires_at timestamptz [not null]
   used_at    timestamptz [null]
   created_at timestamptz [not null, default: `now()`]
+}
 
-  note: 'check (role = parent) = (student_id IS NOT NULL) — у приглашения родителя ученик обязателен, у остальных его нет'
+Enum academic_year_statuses {
+  draft   [note: 'готовим: завуч набирает 1 класс, ученики и учителя не видят']
+  current [note: 'идёт сейчас']
+  closed  [note: 'архив: смотреть можно, менять нельзя']
 }
 
 Table academic_years {
-  id         integer     [pk, increment]
-  name       text        [unique, not null, note: 'например 2026/27; check формат ГГГГ/ГГ, regex ^[0-9]{4}/[0-9]{2}$']
-  created_at timestamptz [not null, default: `now()`]
-  updated_at timestamptz [not null, default: `now()`]
+  id               integer                [pk, increment]
+  start_year       integer                [unique, not null, note: '2026 = 2026/27, вторая часть вычисляется; check start_year BETWEEN 2001 AND 2100']
+  max_class_number integer                [not null, default: 7, note: 'check max_class_number BETWEEN 1 AND 11. Меняется только в черновике.']
+  status           academic_year_statuses [not null, default: 'draft']
+  created_at       timestamptz            [not null, default: `now()`]
+  updated_at       timestamptz            [not null, default: `now()`]
+
+  indexes {
+    status [unique, name: 'one_draft_year', note: 'partial: where status = draft']
+    status [unique, name: 'one_current_year', note: 'partial: where status = current']
+  }
 }
 
 Table classes {
   id                  uuid        [pk, default: `gen_random_uuid()`]
-  class_number        integer     [not null]
+  class_number        integer     [not null, note: 'check 1 <= class_number <= 11']
   academic_year_id    integer     [not null, ref: > academic_years.id]
   homeroom_teacher_id uuid        [null, ref: >? users.id]
   created_at          timestamptz [not null, default: `now()`]
@@ -69,6 +98,7 @@ Table classes {
 
   indexes {
     (class_number, academic_year_id) [unique]
+    (homeroom_teacher_id, academic_year_id) [unique, note: 'один класс на руководителя в году; NULL не мешают']
   }
 }
 
@@ -88,9 +118,13 @@ Table class_students {
 
 Table subjects {
   id         integer     [pk, increment]
-  name       text        [unique, not null]
+  name       text        [not null, note: 'check: translate(name, NEL→обычная буква, BOM→пробел) COLLATE pg_unicode_fast !~ ^[[:space:]]|[[:space:]]$ (края как в JS trim); char_length(name) BETWEEN 1 AND 100']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    `lower(name COLLATE pg_catalog.pg_unicode_fast)` [unique, name: 'subjects_name_unique', note: 'Регистр не учитывается. Е и Ё различаются.']
+  }
 }
 
 Table class_subjects {
@@ -98,16 +132,18 @@ Table class_subjects {
   class_id   uuid        [not null, ref: > classes.id]
   subject_id integer     [not null, ref: > subjects.id]
   teacher_id uuid        [null, ref: >? users.id]
+  lessons_per_week integer [not null, note: 'check BETWEEN 1 AND 20; сколько уроков уже стоит — считает код по schedule']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz [null, note: 'предмет убран из класса; повторное добавление = восстановление (deleted_at = NULL)']
 
   indexes {
-    (class_id, subject_id) [unique]
+    (class_id, subject_id) [unique, note: 'полный, без WHERE: на пару ссылаются FK из schedule и lessons']
     teacher_id [note: 'мои классы и предметы']
   }
 }
 
-Enum weekday {
+Enum weekdays {
   monday
   tuesday
   wednesday
@@ -117,59 +153,127 @@ Enum weekday {
   sunday
 }
 
+// Проект среза 5. Связь назначения со временем уточняется при реализации версий расписания.
 Table schedule {
   id            integer     [pk, increment]
   class_id      uuid        [not null]
   subject_id    integer     [not null]
-  weekday       weekday     [not null]
-  lesson_number integer     [not null]
+  weekday       weekdays    [not null]
+  block_position integer    [not null, note: 'Позиция урока или допа в сетке класса']
   created_at    timestamptz [not null, default: `now()`]
   updated_at    timestamptz [not null, default: `now()`]
 
   indexes {
-    (class_id, weekday, lesson_number) [unique]
+    (class_id, weekday, block_position) [unique]
   }
 }
 Ref: schedule.(class_id, subject_id) > class_subjects.(class_id, subject_id)
 
-Table parent_students{
-  parent_id  uuid        [not null, ref: > users.id]
-  student_id uuid        [not null, ref: > users.id]
+// При создании учителя записываем пять будней. Пустой график исключает уроки и замены.
+Table teacher_working_days {
+  teacher_id uuid        [not null]
+  weekday    weekdays    [not null, note: 'Понедельник — пятница']
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
-    (student_id, parent_id) [pk]
-    parent_id [note: 'мои дети']
+    (teacher_id, weekday) [pk]
   }
 }
+Ref: teacher_working_days.teacher_id > users.id [delete: cascade]
 
 Table terms {
-  id            integer     [pk, increment]
+  id               integer     [pk, increment]
   number           integer     [not null, note: 'check 1-3']
   academic_year_id integer     [not null, ref: > academic_years.id]
   start_date       date        [not null]
-  end_date         date        [not null, note: 'check end_date >= start_date']
+  end_date         date        [not null, note: 'check end_date > start_date (строго: однодневный триместр — ошибка ввода)']
   created_at       timestamptz [not null, default: `now()`]
   updated_at       timestamptz [not null, default: `now()`]
 
   indexes {
-    (academic_year_id, number) [unique]
+    (academic_year_id, number) [unique, note: 'покрывает и WHERE academic_year_id = X, отдельный индекс не нужен']
   }
 }
 
-Table grade_types {
-  id         integer     [pk, increment]
-  name       text        [unique, not null]
-  weight     integer     [not null, note:'check > 0']
-  is_paired  boolean     [not null, default: false]
-  created_at timestamptz [not null, default: `now()`]
-  updated_at timestamptz [not null, default: `now()`]
+// Каникулы и праздники (уточнено 2026-12-21). Одна строка — один непрерывный период любого типа.
+// Обе даты включены. Для одного дня start_date = end_date.
+// Выходные не храним (видно по дню недели), летние каникулы тоже (дни вне триместров).
+// «Учебный ли день» проверяет сервис; удаление обычное (на строки никто не ссылается).
+Enum school_break_types {
+  vacation
+  holiday
 }
 
+Table school_breaks {
+  id               integer            [pk, increment]
+  academic_year_id integer            [not null, ref: > academic_years.id]
+  type             school_break_types [not null]
+  name             text               [not null, note: 'От 1 до 100 символов без пробельных символов по краям']
+  start_date       date               [not null]
+  end_date         date               [not null, note: 'check start_date <= end_date']
+  created_at       timestamptz        [not null, default: `now()`]
+  updated_at       timestamptz        [not null, default: `now()`]
+}
+
+Enum bell_block_types {
+  lesson
+  extra
+  break
+  lunch
+}
+
+Table bell_schedules {
+  id              integer     [pk, increment]
+  class_id        uuid        [not null, ref: > classes.id]
+  weekday         weekdays    [not null, note: 'Понедельник — пятница']
+  effective_from  date        [not null]
+  one_off         boolean     [not null, default: false, note: 'Для разовой сетки день недели совпадает с датой']
+  created_at      timestamptz [not null, default: `now()`]
+  updated_at      timestamptz [not null, default: `now()`]
+  indexes {
+    (class_id, weekday, effective_from, one_off) [unique]
+  }
+}
+
+Table bell_blocks {
+  schedule_id integer          [not null]
+  position    integer          [not null, note: 'Позиция в сетке от 1 до 100, включая перемены']
+  type        bell_block_types [not null]
+  start_time  time             [not null, note: 'Точность до минут']
+  end_time    time             [not null, note: 'Строго позже начала и раньше 24:00, точность до минут']
+  indexes {
+    (schedule_id, position) [pk]
+  }
+}
+Ref: bell_blocks.schedule_id > bell_schedules.id [delete: cascade]
+
+Table grade_types {
+  id             integer     [pk, increment]
+  name           text        [unique, not null]
+  weight         integer     [not null, note:'check > 0']
+  is_paired      boolean     [not null, default: false]
+  applies_to_all boolean     [not null, default: false, note: 'true для ответа на уроке, контрольной и проверочной']
+  created_at     timestamptz [not null, default: `now()`]
+  updated_at     timestamptz [not null, default: `now()`]
+}
+
+Table grade_type_subjects {
+  grade_type_id integer     [not null, ref: > grade_types.id]
+  subject_id    integer     [not null, ref: > subjects.id]
+  created_at    timestamptz [not null, default: `now()`]
+
+  indexes {
+    (grade_type_id, subject_id) [pk]
+  }
+
+  note: 'При applies_to_all = false тип доступен только перечисленным предметам. Без пар он недоступен нигде.'
+}
+
+// Проект среза 5. Проведённому занятию нужно сохранить фактическое время при изменениях сетки.
 Table lessons {
   id            integer     [pk,increment]
   lesson_date   date        [not null]
-  lesson_number integer     [not null]
+  block_position integer    [not null]
   topic         text        [null]
   class_id      uuid        [not null]
   subject_id    integer     [not null]
@@ -177,7 +281,7 @@ Table lessons {
   updated_at    timestamptz [not null, default: `now()`]
 
   indexes {
-    (class_id, lesson_date, lesson_number) [unique]
+    (class_id, lesson_date, block_position) [unique]
   }
 }
 Ref: lessons.(class_id, subject_id) > class_subjects.(class_id, subject_id)
@@ -280,18 +384,34 @@ Table password_reset_tokens{
   }
 }
 
+Table sessions {
+  id               uuid        [pk, default: `gen_random_uuid()`]
+  user_id          uuid        [not null, ref: > users.id]
+  created_at       timestamptz [not null, default: `now()`]
+  last_activity_at timestamptz [not null, default: `now()`, note: 'created_at <= last_activity_at < expires_at; 7 суток без активности']
+  expires_at       timestamptz [not null, note: '30 полных суток после входа, не продлевается при ротации']
+  revoked_at       timestamptz [null, note: 'не раньше created_at']
+  remember_me      boolean     [not null, default: false]
+
+  indexes {
+    user_id [note: 'все входы владельца']
+  }
+}
+
 Table refresh_tokens {
   id         uuid        [pk, default: `gen_random_uuid()`]
-  user_id    uuid        [not null, ref: > users.id]
+  session_id uuid        [not null]
   token_hash text        [unique, not null]
   expires_at timestamptz [not null]
   created_at timestamptz [not null, default: `now()`]
   revoked_at timestamptz [null]
 
   indexes {
-    user_id [note: 'reuse detection, отзыв всех токенов']
+    session_id [note: 'история ротаций; дополнительно UNIQUE (session_id) WHERE revoked_at IS NULL']
   }
 }
+
+Ref: refresh_tokens.session_id > sessions.id [delete: cascade]
 
 Table posts {
   id         integer     [pk, increment]

@@ -5,12 +5,21 @@ import {
   Module,
   OnApplicationShutdown,
 } from '@nestjs/common';
-import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import type { ExtractTablesWithRelations } from 'drizzle-orm';
+import {
+  drizzle,
+  type NodePgDatabase,
+  type NodePgTransaction,
+} from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema/index.js';
 
 export const DB = Symbol('DB');
 export type Database = NodePgDatabase<typeof schema> & { $client: Pool };
+export type Transaction = NodePgTransaction<
+  typeof schema,
+  ExtractTablesWithRelations<typeof schema>
+>;
 
 @Global()
 @Module({

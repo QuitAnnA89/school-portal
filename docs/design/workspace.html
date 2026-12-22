@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Учебный год · Кабинет завуча · Kidsbridge</title>
+<style>
+  @font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(fonts/inter/inter-latin-wght-normal.woff2) format('woff2');
+  }
+  @font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url(fonts/inter/inter-cyrillic-wght-normal.woff2) format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  }
+
+  * { box-sizing: border-box; }
+  body, h1, h2, p { margin: 0; }
+  body { font-family: Inter, var(--font-sans, system-ui), sans-serif; }
+  button, select, summary { cursor: pointer; color: inherit; font: inherit; }
+  button { border: 0; padding: 0; background: none; }
+  button, summary, select { touch-action: manipulation; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  :focus-visible { outline: 3px solid var(--ring, #2859c8); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .icons { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .icon {
+    display: block;
+    width: 21px;
+    height: 21px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .small { width: 17px; height: 17px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .between { justify-content: space-between; }
+  .viewport { margin: auto; container: screen / inline-size; }
+  .viewport.phone { max-width: 390px; }
+  .portal {
+    --ink: #172c4e;
+    --copy: #334968;
+    --soft: #526782;
+    --blue: #2859c8;
+    --edge: #e2e8f1;
+    --hover: #f0f5ff;
+    --pad: clamp(24px, 5cqw, 80px);
+    --size: 16px;
+    --landscape: .43;
+    position: relative;
+    isolation: isolate;
+    color-scheme: light;
+    color: var(--ink);
+    font-size: var(--size);
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+    background: linear-gradient(#e9f3ff, #f3f8ff 53%, #fff8eb 78%, #e6f4ff 95%);
+    border-radius: var(--radius, 0);
+    overflow: clip;
+  }
+  .large { --size: 18px; }
+  .wrap { margin-inline: auto; width: min(1120px, 100% - 2 * var(--pad)); }
+
+  /* Обе строки шапки принадлежат одному рабочему кабинету. */
+  header {
+    position: relative;
+    z-index: 3;
+    background: #fff;
+    box-shadow: 0 1px 0 #284d7910, 0 4px 16px #2c497806;
+  }
+  .head { min-height: 82px; gap: 22px; }
+  .brand { gap: 9px; font: 600 26px Georgia, serif; letter-spacing: -.6px; }
+  .brand img { display: block; width: 66px; height: auto; }
+  .divider { width: 1px; height: 28px; background: #dce3ed; }
+  .account { margin-left: auto; gap: 18px; }
+  details { position: relative; }
+  summary { min-height: 44px; border-radius: 12px; }
+  summary:hover, details[open] > summary, .back:hover { background: var(--hover); }
+  .switch { padding: 0 10px; margin-left: -10px; font-weight: 600; }
+  .switch .icon:first-child { color: var(--blue); }
+  .chevron { color: var(--soft); transition: transform .16s; }
+  details[open] > summary .chevron { transform: rotate(180deg); }
+  .bell { position: relative; width: 44px; display: grid; place-items: center; }
+  .bell .icon { width: 23px; height: 23px; }
+  .profile { text-align: left; padding: 5px 8px; margin-right: -8px; gap: 12px; }
+  .profile-copy { display: grid; gap: 1px; font-size: .94em; font-weight: 610; }
+  .profile-copy span { color: var(--soft); font-size: .9em; font-weight: 460; }
+  .avatar {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #e2edff;
+    color: #214f9e;
+    font-size: .94em;
+    font-weight: 630;
+  }
+  .popover {
+    position: absolute;
+    z-index: 4;
+    inset: calc(100% + 6px) 0 auto auto;
+    padding: 16px;
+    width: 248px;
+    max-width: calc(100cqw - 32px);
+    background: #fff;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px #1c416b21;
+    font-size: .94em;
+  }
+  .popover p { color: var(--soft); margin-top: 5px; }
+  .rooms { right: auto; left: -10px; width: 198px; padding: 6px; }
+  .rooms > * { width: 100%; padding: 11px; border-radius: 10px; }
+  .rooms .chosen { background: var(--hover); color: var(--blue); font-weight: 600; }
+  .rooms button:hover { background: #f4f6fb; }
+  .nav-line { border-top: 1px solid #edf1f7; }
+  .nav { gap: clamp(24px, 3cqw, 50px); }
+  .nav button, .mobile-nav > button, .mobile-nav summary {
+    position: relative;
+    white-space: nowrap;
+    font-size: .95em;
+    font-weight: 515;
+    color: var(--copy);
+    height: 57px;
+    gap: 9px;
+  }
+  .nav .icon { width: 19px; height: 19px; }
+  .nav button:is([aria-current], :hover), .mobile-nav :is(button, summary):is([aria-current], :hover) {
+    color: var(--blue);
+  }
+  .nav button[aria-current] { font-weight: 630; }
+  .nav button[aria-current]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--blue);
+  }
+  .mobile-nav { display: none; }
+
+  /* Панель учебного года. */
+  main { position: relative; z-index: 1; padding-top: clamp(28px, 3cqw, 46px); }
+  .title-row { margin-bottom: 25px; }
+  h1:focus { outline: none; }
+  .title { gap: 15px; }
+  .back {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: #fff;
+    border: 1px solid #dfe7f3;
+    border-radius: 13px;
+    color: var(--copy);
+  }
+  h1 { font-size: 2.125em; line-height: 1.22; letter-spacing: -.035em; font-weight: 680; }
+  .today { color: #455e7f; font-size: .95em; font-weight: 490; }
+  .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .year, .section-link {
+    background: white;
+    border-radius: 22px;
+    box-shadow: 0 10px 32px #2446720b, 0 2px 6px #284b7307;
+  }
+  .year {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(24px, 2.25cqw, 34px);
+    min-width: 0;
+    gap: 21px;
+  }
+  h2 { gap: 14px; letter-spacing: -.035em; font-size: 1.68em; font-weight: 670; line-height: 1.25; }
+  .tile {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    color: var(--blue);
+    background: #eaf2ff;
+    border-radius: 14px;
+  }
+  .tile .icon { width: 25px; height: 25px; }
+  .status {
+    border-radius: 20px;
+    padding: 5px 12px;
+    white-space: nowrap;
+    color: #12684f;
+    background: #e4f6ee;
+    font-size: .855em;
+    font-weight: 580;
+    gap: 7px;
+  }
+  .current::before { content: ''; width: 7px; height: 7px; background: #25936e; border-radius: 50%; }
+  .draft { color: #895310; background: #fff3d8; }
+  .draft .icon { width: 14px; height: 14px; stroke-width: 2; }
+  .limit { min-height: 48px; color: var(--copy); font-weight: 510; }
+  .limit strong { color: var(--ink); font-weight: 610; }
+  .lock { color: #617493; }
+  .select { position: relative; flex: none; }
+  select {
+    appearance: none;
+    font-weight: 550;
+    border-radius: 12px;
+    height: 48px;
+    padding: 0 43px 0 16px;
+    min-width: 156px;
+    border: 1px solid #96a9c2;
+    color: var(--ink);
+    background: #fff;
+  }
+  select:hover { border-color: var(--blue); }
+  .select .icon { position: absolute; top: 50%; translate: 0 -50%; right: 13px; pointer-events: none; }
+  .lower {
+    border-top: 1px solid var(--edge);
+    padding-top: 21px;
+    flex: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 17px;
+  }
+  .term { flex-wrap: wrap; gap: 4px 14px; }
+  .term strong { font-weight: 620; }
+  .term span, .note, .holiday { font-size: .94em; color: var(--copy); }
+  .timeline { display: grid; grid-template-columns: 84fr 98fr 92fr; gap: 5px; }
+  .timeline span { height: 7px; background: #e7eef8; border-radius: 6px; }
+  .timeline .past { background: #7195e2; }
+  .timeline .now { position: relative; background: linear-gradient(90deg, var(--blue) 31%, #d2e1ff 31%); }
+  .now::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 31%;
+    translate: -50% -50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--blue);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 5px #204a9230;
+  }
+  .holiday { gap: 9px; min-height: 25px; text-wrap: pretty; }
+  .holiday .icon { color: #356cce; }
+  .save {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-weight: 585;
+    color: #fff;
+    background: var(--blue);
+  }
+  .save:hover { background: #1f47a0; }
+  .save.saved { background: #16725a; }
+  .note { text-wrap: pretty; }
+  .note.error { color: #a52826; }
+  .directory { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .section-link { text-align: left; font-weight: 590; padding: 24px; gap: 16px; }
+  .section-link:hover { box-shadow: 0 0 0 2px #acc7fa; }
+  .section-link > .icon { margin-left: auto; color: var(--soft); }
+  /* На широких экранах растягивается только дальний берег между утками и мостом. */
+  .landscape {
+    --art: min(100cqw, 915px);
+    position: relative;
+    z-index: -1;
+    height: calc(var(--art) * 560 / 1440);
+    margin-top: calc(var(--art) * -.021);
+    pointer-events: none;
+  }
+  .landscape::before, .landscape::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-style: solid;
+    border-width: 0 calc(var(--art) * .37) 0 calc(var(--art) * .44);
+    border-image: url(campus.svg) 0 37% 0 44% fill stretch;
+    opacity: var(--landscape);
+  }
+  .landscape::after {
+    mask-image: linear-gradient(transparent 65%, black 90%);
+    opacity: calc(.74 * var(--landscape));
+  }
+  .notice {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    translate: -50% 0;
+    top: 150px;
+    width: max-content;
+    max-width: 90%;
+    padding: 12px 18px;
+    border-radius: 14px;
+    color: #fff;
+    background: #203b5e;
+    font-size: .94em;
+    text-align: center;
+  }
+
+  @container screen (max-width: 1180px) {
+    .nav { justify-content: space-between; gap: 12px; }
+    .wrap { --pad: 4cqw; }
+    .large .nav .icon { display: none; }
+  }
+  @container screen (max-width: 1010px) {
+    .nav .icon { display: none; }
+    .head { min-height: 74px; }
+    .nav button { height: 50px; }
+    .cards { gap: 18px; }
+    .year { padding: 23px; gap: 17px; }
+    h2 { font-size: 1.53em; gap: 11px; }
+    .limit { font-size: .96em; }
+    select { min-width: 130px; }
+    .lower { padding-top: 18px; gap: 15px; }
+    .directory { grid-template-columns: repeat(2, 1fr); }
+    .notice { top: 134px; }
+  }
+  @container screen (max-width: 845px) {
+    .wrap { --pad: 3cqw; }
+    .head { gap: 16px; }
+    .brand { font-size: 23px; }
+    .brand img { width: 58px; }
+    .account { gap: 10px; }
+    .nav button { font-size: .89em; height: 48px; }
+    .nav { gap: 9px; }
+    .large .nav button { font-size: .82em; }
+    .title-row { margin-bottom: 20px; }
+    .title { gap: 12px; }
+    h1 { font-size: 1.8em; }
+    .cards { gap: 15px; }
+    .year { padding: 20px; gap: 16px; border-radius: 19px; }
+    .tile { width: 39px; height: 39px; border-radius: 12px; }
+    .tile .icon { width: 22px; height: 22px; }
+    h2 { font-size: 1.39em; gap: 9px; }
+    .status { padding: 5px 10px; font-size: .8em; }
+    .limit { font-size: .92em; gap: 6px; min-height: 44px; }
+    select { min-width: 0; height: 44px; padding: 0 34px 0 12px; }
+    .select .icon { right: 9px; }
+    .limit strong { flex: none; gap: 7px; }
+    .term span, .note, .holiday { font-size: .91em; }
+    .lower { gap: 14px; padding-top: 17px; }
+    .term { flex-direction: column; align-items: flex-start; }
+    .save { min-height: 46px; }
+    .section-link { padding: 16px; gap: 10px; }
+  }
+  @container screen (min-width: 671px) and (max-width: 708px) {
+    .large .switch .icon:first-child { display: none; }
+    .large .head { gap: 12px; }
+    .large .year { padding-inline: 16px; }
+  }
+  @container screen (max-width: 670px) {
+    .wrap { width: min(100% - 32px, 480px); }
+    .nav-line, .profile-copy, .profile .chevron, .switch .icon:first-child, .today,
+    .brand span { display: none; }
+    .head { gap: 12px; min-height: 68px; }
+    .brand img { width: 56px; }
+    .divider { height: 22px; }
+    .switch { padding: 0 5px; margin-left: -5px; gap: 7px; }
+    .rooms { left: -50px; }
+    .account { gap: 7px; }
+    .avatar { width: 38px; height: 38px; }
+    .profile { margin-right: 0; padding: 3px; border-radius: 50%; }
+    .alerts { right: -44px; }
+    main { padding-top: 22px; }
+    .title-row { margin-bottom: 17px; }
+    h1 { font-size: 1.61em; }
+    .back { width: 39px; height: 39px; border-radius: 12px; }
+    .cards, .directory { grid-template-columns: 1fr; gap: 14px; }
+    .year { padding: 20px; gap: 12px; }
+    .lower { gap: 16px; padding-top: 16px; }
+    .term { flex-direction: row; align-items: center; }
+    .limit { font-size: .95em; }
+    .save { min-height: 48px; }
+    .landscape { --art: 165cqw; width: var(--art); margin-left: -4cqw; }
+    .mobile-nav {
+      display: flex;
+      position: relative;
+      z-index: 2;
+      background: #fff;
+      box-shadow: 0 -2px 16px #2c49780d;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .mobile-nav > * { flex: 1 1 20%; }
+    .mobile-nav > button, .mobile-nav summary {
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 4px;
+      height: 65px;
+      font-size: .71em;
+    }
+    .mobile-nav .rooms { inset: auto 10px calc(100% + 6px) auto; }
+    .notice { top: 78px; }
+    .section-link { padding: 15px 18px; }
+  }
+  @container screen (max-width: 365px) {
+    .wrap { width: calc(100% - 24px); }
+    .head { gap: 8px; }
+    .brand img { width: 47px; }
+    .year { padding: 17px 15px; }
+    h2 { font-size: 1.28em; }
+    .tile { width: 35px; height: 35px; }
+    .status { font-size: .77em; padding-inline: 8px; }
+    .mobile-nav > button, .mobile-nav summary { font-size: .66em; }
+    .large .year .tile { display: none; }
+  }
+  @container screen (max-width: 298px) {
+    .year .tile, .divider, .bell-wrap { display: none; }
+    .limit { align-items: flex-start; flex-direction: column; }
+    .mobile-nav > button, .mobile-nav summary { font-size: .57em; }
+    h1 { font-size: 1.3em; }
+    .head { gap: 5px; }
+    .brand img { width: 38px; }
+    .switch { font-size: .86em; }
+  }
+
+  /* Только для сравнения вариантов в макете. */
+  .preview-tools {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    padding-block: 16px;
+    margin: auto;
+    gap: 12px 24px;
+    color: var(--foreground, #314766);
+    font-size: 14px;
+  }
+  .preview-tools button {
+    border: 1px solid var(--border, #d6deea);
+    border-radius: var(--radius, 10px);
+    padding: 8px 12px;
+    font-weight: 500;
+    gap: 7px;
+  }
+  .preview-tools button:hover, .preview-tools [aria-pressed=true] {
+    background: var(--secondary, #edf4ff);
+    color: var(--secondary-foreground, #214f9e);
+  }
+  .preview-tools input { width: 110px; accent-color: var(--primary, #2859c8); cursor: pointer; }
+  .preview-tools output { min-width: 40px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 670px) {
+    .preview-tools { gap: 8px 14px; }
+    #phone { display: none; }
+    .preview-tools input { width: 84px; }
+    .preview-tools .row { gap: 6px; }
+  }
+  @media (hover: none) {
+    .mobile-nav { position: sticky; bottom: 0; }
+  }
+</style>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="work" viewBox="0 0 24 24"><rect x="2" y="6.5" width="20" height="14" rx="3"/><path d="M8 6.5V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1.5M2 11q10 5 20 0m-10 1.5v3"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M18.5 9.5a6.5 6.5 0 1 0-13 0c0 3.2-.8 4.7-2 6.2A1.4 1.4 0 0 0 4.6 18h14.8a1.4 1.4 0 0 0 1.1-2.3c-1.2-1.5-2-3-2-6.2ZM10 21q2 2 4 0"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7.5 9 7.5v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M7.5 2v5m9-5v5M3 10h18m-13.5 4h.3m4.2 0h.3m4.2 0h.3m-9.3 4h.3m4.2 0h.3"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4.5v14Q7 17 12 20q5-3 10-1.5v-14Q17 3 12 6Zm0 0v14"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20.5V19c0-2.8 2.8-4.5 7-4.5s7 1.7 7 4.5v1.5M16 4.3a3.9 3.9 0 0 1 0 7.4m2.5 3.4c2.2.6 3.5 2.2 3.5 4v1.4"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/></symbol>
+  <symbol id="report" viewBox="0 0 24 24"><path d="M4 20V10m8 10V4m8 16v-7" stroke-width="2.6"/></symbol>
+  <symbol id="news" viewBox="0 0 24 24"><path d="M5 20h13a3 3 0 0 0 3-3V4H6v14a2 2 0 0 1-4 0V8h4m4 0h7m-7 4h7m-7 4h4"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.5"/></symbol>
+  <symbol id="year-now" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="17" rx="3"/><path d="M7.5 2v5m9-5v5M3 10h18m-12.5 5.2 2.4 2.4 4.8-4.8"/></symbol>
+  <symbol id="year-next" viewBox="0 0 24 24"><path d="M11 21.5H6a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3V11M7.5 2v5m9-5v5M3 10h17m-3 4v8m-4-4h8"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
+  <symbol id="snow" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 3l3 3 3-3m0 18-3-3-3 3M3 10l4-1-1-4m15 9-4 1 1 4M6 19l1-4-4-1M18 5l-1 4 4 1"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="mobile" viewBox="0 0 24 24"><rect x="5.5" y="1.5" width="13" height="21" rx="3"/><path d="M11 19h2"/></symbol>
+  <symbol id="desktop" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2.5"/><path d="M12 17v4m-5 0h10"/></symbol>
+</svg>
+
+<div class="viewport">
+  <div class="portal">
+    <header>
+      <div class="wrap head row">
+        <div class="row brand">
+          <img src="kidsbridge.png" width="78" height="50" alt="Герб Kidsbridge">
+          <span>Kidsbridge</span>
+        </div>
+        <span class="divider"></span>
+        <details>
+          <summary class="row switch">
+            <svg class="icon" aria-hidden="true"><use href="#work"/></svg>Работа
+            <svg class="icon small chevron" aria-hidden="true"><use href="#down"/></svg>
+          </summary>
+          <div class="popover rooms">
+            <span class="row between chosen">Работа <svg class="icon small" aria-hidden="true"><use href="#check"/></svg></span>
+            <button type="button" class="row" data-preview>Мои дети</button>
+          </div>
+        </details>
+        <div class="row account">
+          <details class="bell-wrap">
+            <summary class="bell" aria-label="Уведомления"><svg class="icon" aria-hidden="true"><use href="#bell"/></svg></summary>
+            <div class="popover alerts"><b>Уведомления</b><p>Новых уведомлений нет</p></div>
+          </details>
+          <details>
+            <summary class="row profile" aria-label="Профиль Елены Громовой">
+              <span class="avatar">ЕГ</span>
+              <span class="profile-copy">Елена Громова<span>Завуч</span></span>
+              <svg class="icon small chevron" aria-hidden="true"><use href="#down"/></svg>
+            </summary>
+            <div class="popover"><b>Елена Громова</b><p>Завуч · Kidsbridge</p><p>Профиль для просмотра макета</p></div>
+          </details>
+        </div>
+      </div>
+      <div class="nav-line">
+        <nav class="wrap row nav" aria-label="Работа">
+          <button type="button" class="row" data-preview><svg class="icon" aria-hidden="true"><use href="#home"/></svg>Сегодня</button>
+          <button type="button" class="row" data-preview><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>Расписание</button>
+          <button type="button" class="row" data-preview><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Журнал</button>
+          <button type="button" class="row" data-preview><svg class="icon" aria-hidden="true"><use href="#users"/></svg>Люди</button>
+          <button type="button" class="row" data-directory aria-current="true"><svg class="icon" aria-hidden="true"><use href="#grid"/></svg>Управление</button>
+          <button type="button" class="row" data-preview><svg class="icon" aria-hidden="true"><use href="#report"/></svg>Отчёты</button>
+          <button type="button" class="row" data-preview><svg class="icon" aria-hidden="true"><use href="#news"/></svg>Лента</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row between title-row">
+        <div class="row title">
+          <button type="button" data-directory class="back" aria-label="Вернуться к управлению">
+            <svg class="icon" aria-hidden="true"><use href="#left"/></svg>
+          </button>
+          <h1 tabindex="-1">Учебный год</h1>
+        </div>
+        <time class="today" datetime="2026-12-22">Вторник, 22 декабря 2026</time>
+      </div>
+      <div class="cards">
+        <section class="year" aria-labelledby="year-title">
+          <div class="row between">
+            <h2 class="row" id="year-title">
+              <span class="tile"><svg class="icon" aria-hidden="true"><use href="#year-now"/></svg></span>
+              2026/27
+            </h2>
+            <span class="row status current">Текущий</span>
+          </div>
+          <div class="row between limit">
+            Выпускной класс
+            <strong class="row"><svg class="icon small lock" aria-hidden="true"><use href="#lock"/></svg>7-й класс</strong>
+          </div>
+          <div class="lower">
+            <div class="term row between"><strong>2-й триместр</strong><span>23 ноября — 28 февраля</span></div>
+            <div class="timeline" aria-hidden="true"><span class="past"></span><span class="now"></span><span></span></div>
+            <div class="row holiday">
+              <svg class="icon" aria-hidden="true"><use href="#snow"/></svg>
+              Зимние каникулы с&nbsp;31&nbsp;декабря
+            </div>
+          </div>
+        </section>
+        <form class="year" aria-labelledby="draft-title">
+          <div class="row between">
+            <h2 class="row" id="draft-title">
+              <span class="tile"><svg class="icon" aria-hidden="true"><use href="#year-next"/></svg></span>
+              2027/28
+            </h2>
+            <span class="row status draft"><svg class="icon" aria-hidden="true"><use href="#pencil"/></svg>Черновик</span>
+          </div>
+          <div class="row between limit">
+            <label for="grade">Выпускной класс</label>
+            <div class="select">
+              <select id="grade" aria-describedby="hint">
+                <option value="1">1-й класс</option>
+                <option value="2">2-й класс</option>
+                <option value="3">3-й класс</option>
+                <option value="4">4-й класс</option>
+                <option value="5">5-й класс</option>
+                <option value="6">6-й класс</option>
+                <option value="7" selected>7-й класс</option>
+                <option value="8">8-й класс</option>
+                <option value="9">9-й класс</option>
+                <option value="10">10-й класс</option>
+                <option value="11">11-й класс</option>
+              </select>
+              <svg class="icon small" aria-hidden="true"><use href="#down"/></svg>
+            </div>
+          </div>
+          <div class="lower">
+            <p class="note" id="hint" role="status">Можно создать классы с&nbsp;1-го по&nbsp;7-й.</p>
+            <button class="save" type="submit">
+              <svg class="icon" hidden aria-hidden="true"><use href="#check"/></svg>
+              <span>Сохранить изменения</span>
+            </button>
+          </div>
+        </form>
+      </div>
+      <div class="directory" hidden>
+        <button type="button" class="row section-link" id="open-year">
+          <span class="tile"><svg class="icon" aria-hidden="true"><use href="#year-now"/></svg></span>Учебный год
+          <svg class="icon small" aria-hidden="true"><use href="#right"/></svg>
+        </button>
+        <button type="button" class="row section-link" data-preview><span class="tile"><svg class="icon" aria-hidden="true"><use href="#users"/></svg></span>Классы</button>
+        <button type="button" class="row section-link" data-preview><span class="tile"><svg class="icon" aria-hidden="true"><use href="#book"/></svg></span>Предметы и назначения</button>
+        <button type="button" class="row section-link" data-preview><span class="tile"><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg></span>Календарь и триместры</button>
+        <button type="button" class="row section-link" data-preview><span class="tile"><svg class="icon" aria-hidden="true"><use href="#bell"/></svg></span>Звонки</button>
+      </div>
+    </main>
+    <div class="landscape" aria-hidden="true"></div>
+    <nav class="mobile-nav" aria-label="Работа">
+      <button type="button" data-preview><svg class="icon" aria-hidden="true"><use href="#home"/></svg>Сегодня</button>
+      <button type="button" data-preview><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>Расписание</button>
+      <button type="button" data-preview><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Журнал</button>
+      <button type="button" data-preview><svg class="icon" aria-hidden="true"><use href="#users"/></svg>Люди</button>
+      <details>
+        <summary aria-current="true"><svg class="icon" aria-hidden="true"><use href="#more"/></svg>Ещё</summary>
+        <div class="popover rooms">
+          <button type="button" class="row chosen" data-directory><svg class="icon small" aria-hidden="true"><use href="#grid"/></svg>Управление</button>
+          <button type="button" class="row" data-preview><svg class="icon small" aria-hidden="true"><use href="#report"/></svg>Отчёты</button>
+          <button type="button" class="row" data-preview><svg class="icon small" aria-hidden="true"><use href="#news"/></svg>Лента</button>
+        </div>
+      </details>
+    </nav>
+    <div class="notice" role="status" hidden></div>
+  </div>
+</div>
+<aside class="preview-tools" aria-label="Настройки макета">
+  <button type="button" id="phone" class="row" aria-pressed="false">
+    <svg class="icon small" aria-hidden="true"><use href="#mobile"/></svg><span>На телефоне</span>
+  </button>
+  <label class="row">Фон <input id="opacity" type="range" min="0" max="100" value="43"><output for="opacity">43%</output></label>
+  <button type="button" id="size" aria-pressed="false">Крупный текст</button>
+</aside>
+<script>
+  const viewport = document.querySelector('.viewport');
+  const portal = document.querySelector('.portal');
+  const phone = document.querySelector('#phone');
+  const size = document.querySelector('#size');
+  const opacity = document.querySelector('#opacity');
+
+  phone.addEventListener('click', () => {
+    const narrow = viewport.classList.toggle('phone');
+    phone.setAttribute('aria-pressed', String(narrow));
+    phone.querySelector('use').setAttribute('href', narrow ? '#desktop' : '#mobile');
+    phone.querySelector('span').textContent = narrow ? 'На компьютере' : 'На телефоне';
+  });
+  size.addEventListener('click', () => {
+    size.setAttribute('aria-pressed', String(portal.classList.toggle('large')));
+  });
+  opacity.addEventListener('input', () => {
+    portal.style.setProperty('--landscape', opacity.valueAsNumber / 100);
+    document.querySelector('output').value = opacity.value + '%';
+  });
+
+  const menus = document.querySelectorAll('details');
+  document.addEventListener('click', event => {
+    for (const menu of menus) {
+      if (!menu.contains(event.target) || event.target.closest('button')) menu.open = false;
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    for (const menu of menus) {
+      if (menu.open) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      }
+    }
+  });
+
+  const heading = document.querySelector('h1');
+  const notice = document.querySelector('.notice');
+  let noticeTimer;
+  function showDirectory(open) {
+    notice.hidden = true;
+    document.querySelector('.back').hidden = open;
+    document.querySelector('.cards').hidden = open;
+    document.querySelector('.directory').hidden = !open;
+    heading.textContent = open ? 'Управление' : 'Учебный год';
+    heading.focus({ preventScroll: true });
+    viewport.scrollIntoView({ block: 'nearest' });
+  }
+  for (const button of document.querySelectorAll('[data-directory]')) {
+    button.addEventListener('click', () => showDirectory(true));
+  }
+  document.querySelector('#open-year').addEventListener('click', () => showDirectory(false));
+  for (const button of document.querySelectorAll('[data-preview]')) {
+    button.addEventListener('click', () => {
+      clearTimeout(noticeTimer);
+      notice.textContent = 'В этом макете доступен раздел «Управление → Учебный год».';
+      notice.hidden = false;
+      noticeTimer = setTimeout(() => { notice.hidden = true; }, 2500);
+    });
+  }
+
+  // Демонстрация без сети. В черновике для примера уже есть шестой класс.
+  const grade = document.querySelector('#grade');
+  const hint = document.querySelector('#hint');
+  const save = document.querySelector('.save');
+  const saveText = save.querySelector('span');
+  function showGrade() {
+    save.classList.remove('saved');
+    save.querySelector('svg').toggleAttribute('hidden', true);
+    saveText.textContent = 'Сохранить изменения';
+    hint.classList.remove('error');
+    grade.removeAttribute('aria-invalid');
+    hint.textContent = grade.value === '1' ? 'Можно создать только 1-й класс.'
+      : 'Можно создать классы с\u00a01-го по\u00a0' + grade.value + '-й.';
+  }
+  grade.addEventListener('change', showGrade);
+  document.querySelector('form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (Number(grade.value) < 6) {
+      grade.setAttribute('aria-invalid', 'true');
+      hint.textContent = 'В черновике уже есть 6-й класс. Выберите 6-й или выше.';
+      hint.classList.add('error');
+      grade.focus();
+      return;
+    }
+    save.classList.add('saved');
+    save.querySelector('svg').removeAttribute('hidden');
+    saveText.textContent = 'Сохранено';
+    hint.textContent = 'Выпускной класс в черновике — ' + grade.value + '-й.';
+  });
+</script>
+</body>
+</html>

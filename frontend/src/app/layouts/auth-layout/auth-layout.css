@@ -1,0 +1,131 @@
+:host {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px clamp(20px, 4vw, 72px) 0;
+  background: linear-gradient(#dbeaff, #edf5ff 45%, #fff8e8 82%);
+}
+
+.campus {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@media (aspect-ratio > 2 / 1) and (width >= 1280px) {
+  .campus {
+    /* На сверхшироких экранах крыша школы доходит до названия портала. */
+    mask-image: linear-gradient(
+      to top,
+      black calc(100dvh - 170px),
+      transparent calc(100dvh - 76px)
+    );
+  }
+}
+
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.brand {
+  font:
+    600 25px Georgia,
+    'Times New Roman',
+    serif;
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  margin-left: 10px;
+  padding-left: 20px;
+  border-left: 1px solid #c3cedd;
+  color: #344967;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 32px 0 120px;
+}
+
+.card {
+  width: min(440px, 100%);
+  min-width: 0;
+  padding: 38px 40px 30px;
+  border-radius: var(--card-radius);
+  background: #fff;
+  box-shadow:
+    0 16px 48px #233f7314,
+    0 3px 12px #29466b0a;
+}
+
+@media (width < 980px) {
+  :host {
+    padding: 18px 22px 0;
+  }
+
+  header img {
+    width: 64px;
+    height: auto;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .subtitle {
+    margin-left: 4px;
+    padding-left: 14px;
+    font-size: 14px;
+  }
+
+  main {
+    padding: 24px 0 108px;
+  }
+
+  .card {
+    width: min(358px, 100%);
+    padding: 28px 26px 22px;
+  }
+}
+
+@media (width < 650px) {
+  :host {
+    padding: 16px clamp(10px, 4vw, 16px) 0;
+  }
+
+  .brand {
+    font-size: 20px;
+  }
+
+  .subtitle {
+    display: none;
+  }
+
+  main {
+    padding: 26px 0 37vw;
+  }
+
+  .card {
+    width: min(388px, 100%);
+    padding-inline: clamp(16px, 6vw, 32px);
+  }
+}
+
+@media (height < 700px) and (width >= 650px) {
+  main {
+    padding: 18px 0 64px;
+  }
+}

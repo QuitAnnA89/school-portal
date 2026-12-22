@@ -4,12 +4,12 @@ import { type App } from 'supertest/types.js';
 
 export async function login(
   app: INestApplication<App>,
-  email: string,
+  identifier: string,
   password: string,
 ): Promise<{ accessToken: string; refreshCookie: string }> {
   const response = await request(app.getHttpServer())
     .post('/auth/login')
-    .send({ email, password })
+    .send({ identifier, password })
     .expect(200);
 
   const body: unknown = response.body;

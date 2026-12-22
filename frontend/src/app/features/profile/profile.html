@@ -1,0 +1,24 @@
+<app-auth-layout>
+  <section aria-labelledby="profile-title" [attr.aria-busy]="busy()">
+    <h1 id="profile-title">Профиль</h1>
+
+    @if (profile(); as user) {
+      <p class="profile-name">{{ user.lastName }} {{ user.name }} {{ user.middleName }}</p>
+      <p>{{ user.email ?? user.login }}</p>
+      <button class="primary-button" type="button" [disabled]="busy()" (click)="logout()">
+        {{ busy() ? 'Выходим…' : 'Выйти' }}
+      </button>
+    } @else if (busy()) {
+      <p role="status">Загружаем профиль…</p>
+    }
+
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+
+    @if (!busy() && !profile()) {
+      <button class="primary-button" type="button" (click)="load()">Повторить</button>
+      <a routerLink="/login">Перейти ко входу</a>
+    }
+  </section>
+</app-auth-layout>

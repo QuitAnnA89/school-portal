@@ -15,7 +15,9 @@ declare module 'vitest' {
 let container: StartedPostgreSqlContainer | undefined;
 
 export async function setup(project: TestProject): Promise<void> {
-  container = await new PostgreSqlContainer('postgres:18').start();
+  container = await new PostgreSqlContainer('postgres:18')
+    .withEnvironment({ POSTGRES_INITDB_ARGS: '--locale=C --encoding=UTF8' })
+    .start();
   const url = container.getConnectionUri();
 
   const db = drizzle(url);

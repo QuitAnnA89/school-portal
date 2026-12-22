@@ -1,10 +1,35 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
-import { AuthModule } from './auth/auth.module.js';
-import { UsersModule } from './features/users/users.module.js';
-import { DbModule } from './infrastructure/db/db.module.js';
+import { AcademicYearCopyModule } from './features/academic-year-copy/index.js';
+import { AcademicYearsModule } from './features/academic-years/index.js';
+import { AuthModule } from './features/auth/index.js';
+import { BellTimesModule } from './features/bell-times/index.js';
+import { ClassSubjectsModule } from './features/class-subjects/index.js';
+import { ClassesModule } from './features/classes/index.js';
+import { GradeTypesModule } from './features/grade-types/index.js';
+import { SchoolBreaksModule } from './features/school-breaks/index.js';
+import { SubjectsModule } from './features/subjects/index.js';
+import { TeacherWorkingDaysModule } from './features/teacher-working-days/index.js';
+import { TermsModule } from './features/terms/index.js';
+import { UsersModule } from './features/users/index.js';
+import { DbModule } from './infrastructure/db/index.js';
 
 @Module({
-  imports: [ScheduleModule.forRoot(), DbModule, UsersModule, AuthModule],
+  imports: [
+    ScheduleModule.forRoot(),
+    DbModule,
+    UsersModule,
+    AuthModule,
+    AcademicYearsModule,
+    AcademicYearCopyModule,
+    ClassesModule,
+    ClassSubjectsModule,
+    SubjectsModule,
+    GradeTypesModule,
+    TermsModule,
+    SchoolBreaksModule,
+    BellTimesModule,
+    TeacherWorkingDaysModule,
+  ],
 })
 export class AppModule {}
