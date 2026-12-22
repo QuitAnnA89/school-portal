@@ -17,6 +17,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
+  runInLockQueue,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -89,7 +90,7 @@ describe('Классы (e2e)', () => {
       .insert(academic_years)
       .values([
         { start_year: 2031, status: 'closed' },
-        { start_year: 2032, status: 'current' },
+        { start_year: 2032, status: 'current', max_class_number: 11 },
         { start_year: 2033, status: 'draft' },
       ])
       .returning({ id: academic_years.id });
@@ -213,6 +214,26 @@ describe('Классы (e2e)', () => {
   });
 
   it('создаёт класс без руководителя, назначает, меняет и снимает учителя', async () => {
+    await db
+      .update(academic_years)
+      .set({ max_class_number: 10 })
+      .where(eq(academic_years.id, currentYearId));
+    onTestFinished(async () => {
+      await db
+        .update(academic_years)
+        .set({ max_class_number: 11 })
+        .where(eq(academic_years.id, currentYearId));
+    });
+    await createClass(
+      { classNumber: 11, academicYearId: currentYearId },
+      'admin',
+    ).expect(409, {
+      statusCode: 409,
+      message: 'Номер класса превышает выпускной класс этого учебного года',
+      error: 'Conflict',
+    });
+    expect(await getClassRows(currentYearId)).toEqual([]);
+
     const body = { classNumber: 10, academicYearId: currentYearId };
     const created = await createClass(body, 'director').expect(201);
     const [row] = await getClassRows(currentYearId);
@@ -258,6 +279,101 @@ describe('Классы (e2e)', () => {
       ]);
     }
   });
+
+  it.each(['PATCH', 'POST'] as const)(
+    'согласует выпускной класс черновика с созданием класса, если первым идёт %s',
+    async (first) => {
+      const patchFirst = first === 'PATCH';
+      onTestFinished(async () => {
+        await db
+          .update(academic_years)
+          .set({ max_class_number: 7 })
+          .where(eq(academic_years.id, draftYearId));
+      });
+      const [existing] = await db
+        .insert(classes)
+        .values([
+          { class_number: 6, academic_year_id: draftYearId },
+          { class_number: 11, academic_year_id: currentYearId },
+        ])
+        .returning(classFields);
+
+      const classBody = { classNumber: 7, academicYearId: draftYearId };
+      const create = createClass(classBody, 'admin').expect(
+        'Content-Type',
+        /json/,
+      );
+      const patch = http()
+        .patch(`/academic-years/${draftYearId}/max-class-number`)
+        .set('Authorization', auth('deputy'))
+        .send({ maxClassNumber: 6 })
+        .expect('Content-Type', /json/);
+      if (patchFirst) {
+        patch.expect(200, {
+          id: draftYearId,
+          startYear: 2033,
+          maxClassNumber: 6,
+        });
+        create.expect(409, {
+          statusCode: 409,
+          message: 'Номер класса превышает выпускной класс этого учебного года',
+          error: 'Conflict',
+        });
+      } else {
+        create.expect(201);
+        patch.expect(409, {
+          statusCode: 409,
+          message:
+            'В этом учебном году уже есть класс выше выбранного выпускного',
+          error: 'Conflict',
+        });
+      }
+
+      const [firstResponse] = await runInLockQueue(
+        db,
+        (tx) =>
+          tx
+            .select({ id: academic_years.id })
+            .from(academic_years)
+            .where(eq(academic_years.id, draftYearId))
+            .for('update'),
+        patchFirst ? [patch, create] : [create, patch],
+      );
+
+      const years = await db
+        .select({
+          id: academic_years.id,
+          status: academic_years.status,
+          maxClassNumber: academic_years.max_class_number,
+        })
+        .from(academic_years)
+        .where(inArray(academic_years.id, [currentYearId, draftYearId]))
+        .orderBy(academic_years.start_year);
+      expect(years).toEqual([
+        { id: currentYearId, status: 'current', maxClassNumber: 11 },
+        {
+          id: draftYearId,
+          status: 'draft',
+          maxClassNumber: patchFirst ? 6 : 7,
+        },
+      ]);
+      const rows = await getClassRows(draftYearId);
+      if (patchFirst) {
+        expect(rows).toEqual([existing]);
+      } else {
+        expect(rows).toEqual([
+          existing,
+          { id: expect.any(String), ...classBody, homeroomTeacherId: null },
+        ]);
+        expect(firstResponse.body).toEqual({
+          id: rows[1].id,
+          ...classBody,
+          homeroomTeacher: null,
+        });
+      }
+    },
+    10_000,
+  );
 
   it.each(['удалён', 'лишён ролей'])(
     'не меняет руководителя, если кандидат %s',

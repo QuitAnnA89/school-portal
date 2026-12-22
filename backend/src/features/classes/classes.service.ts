@@ -105,6 +105,11 @@ export class ClassesService {
         'Нельзя создавать классы в закрытом учебном году',
       );
     }
+    if (created === 'class-above-limit') {
+      throw new ConflictException(
+        'Номер класса превышает выпускной класс этого учебного года',
+      );
+    }
 
     return this.toResponse(created, homeroomTeacher);
   }

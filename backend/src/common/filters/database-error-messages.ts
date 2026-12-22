@@ -23,6 +23,8 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
 
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
   academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
+  academic_years_max_class_number_range:
+    'Номер выпускного класса должен быть от 1 до 11',
   classes_class_number_range: 'Номер класса должен быть от 1 до 11',
   terms_number_range: 'Номер триместра должен быть от 1 до 3',
   terms_start_date_less_than_end_date:

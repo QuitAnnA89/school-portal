@@ -1,16 +1,15 @@
-import type { AcademicYear } from '@/infrastructure/db/schema/index.js';
+import type { AcademicYear, Role } from '@/infrastructure/db/schema/index.js';
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AcademicYearsRepository } from './academic-years.repository.js';
-import type { AcademicYearsResponse } from './interfaces/index.js';
-
-type YearRow = Pick<AcademicYear, 'id' | 'start_year'>;
-
-const invalidDraftMessage =
-  'Нет корректного черновика следующего учебного года';
+import type {
+  AcademicYearResponse,
+  AcademicYearsResponse,
+} from './interfaces/index.js';
 
 @Injectable()
 export class AcademicYearsService {
@@ -32,10 +31,12 @@ export class AcademicYearsService {
       throw new NotFoundException('Текущий учебный год или черновик не создан');
     }
     if (draft.start_year !== current.start_year + 1) {
-      throw new ConflictException(invalidDraftMessage);
+      throw new ConflictException(
+        'Нет корректного черновика следующего учебного года',
+      );
     }
 
-    return this.toResponse(current, draft);
+    return { current: this.toResponse(current), draft: this.toResponse(draft) };
   }
 
   async startNextYear(currentYearId: number): Promise<AcademicYearsResponse> {
@@ -45,16 +46,56 @@ export class AcademicYearsService {
       throw new ConflictException('Указанный учебный год больше не текущий');
     }
     if (years === 'invalid-draft') {
-      throw new ConflictException(invalidDraftMessage);
+      throw new ConflictException(
+        'Нет корректного черновика следующего учебного года',
+      );
     }
 
-    return this.toResponse(years.current, years.draft);
+    return {
+      current: this.toResponse(years.current),
+      draft: this.toResponse(years.draft),
+    };
   }
 
-  private toResponse(current: YearRow, draft: YearRow): AcademicYearsResponse {
+  async updateMaxClassNumber(
+    id: number,
+    maxClassNumber: number,
+    userRoles: Role[],
+  ): Promise<AcademicYearResponse> {
+    if (!userRoles.includes('director') && !userRoles.includes('deputy')) {
+      throw new ForbiddenException(
+        'Менять выпускной класс могут только завуч и директор',
+      );
+    }
+
+    const updated = await this.academicYearsRepository.updateMaxClassNumber(
+      id,
+      maxClassNumber,
+    );
+    if (updated === 'year-not-found') {
+      throw new NotFoundException('Учебный год не найден');
+    }
+    if (updated === 'year-not-draft') {
+      throw new ConflictException(
+        'Менять выпускной класс можно только в черновике учебного года',
+      );
+    }
+    if (updated === 'class-above-limit') {
+      throw new ConflictException(
+        'В этом учебном году уже есть класс выше выбранного выпускного',
+      );
+    }
+
+    return this.toResponse(updated);
+  }
+
+  private toResponse(
+    year: Pick<AcademicYear, 'id' | 'start_year' | 'max_class_number'>,
+  ): AcademicYearResponse {
     return {
-      current: { id: current.id, startYear: current.start_year },
-      draft: { id: draft.id, startYear: draft.start_year },
+      id: year.id,
+      startYear: year.start_year,
+      maxClassNumber: year.max_class_number,
     };
   }
 }

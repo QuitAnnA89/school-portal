@@ -14,6 +14,7 @@
 // 2026-12-21: school_breaks.name — длина 1–100 символов, без пробельных символов по краям (Drizzle и 0002).
 // 2026-12-22: bell_schedules и bell_blocks — версии времени занятий по классам (Drizzle и 0003).
 // 2026-12-22: teacher_working_days — единый недельный график для каждого учителя (Drizzle и 0005).
+// 2026-12-22: academic_years.max_class_number — выпускной класс каждого учебного года (Drizzle и 0006).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -73,11 +74,12 @@ Enum academic_year_statuses {
 }
 
 Table academic_years {
-  id         integer                [pk, increment]
-  start_year integer                [unique, not null, note: '2026 = 2026/27, вторая часть вычисляется; check start_year BETWEEN 2001 AND 2100']
-  status     academic_year_statuses [not null, default: 'draft']
-  created_at timestamptz            [not null, default: `now()`]
-  updated_at timestamptz            [not null, default: `now()`]
+  id               integer                [pk, increment]
+  start_year       integer                [unique, not null, note: '2026 = 2026/27, вторая часть вычисляется; check start_year BETWEEN 2001 AND 2100']
+  max_class_number integer                [not null, default: 7, note: 'check max_class_number BETWEEN 1 AND 11. Меняется только в черновике.']
+  status           academic_year_statuses [not null, default: 'draft']
+  created_at       timestamptz            [not null, default: `now()`]
+  updated_at       timestamptz            [not null, default: `now()`]
 
   indexes {
     status [unique, name: 'one_draft_year', note: 'partial: where status = draft']

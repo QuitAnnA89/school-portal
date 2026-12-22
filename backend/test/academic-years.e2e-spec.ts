@@ -1,15 +1,19 @@
 import { type Database, DB } from '@/infrastructure/db/index.js';
-import { academic_years, type Role } from '@/infrastructure/db/schema/index.js';
+import {
+  academic_years,
+  type Role,
+  users_roles,
+} from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { onTestFinished } from 'vitest';
 import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
-  lockTable,
-  runWithLock,
+  runInLockQueue,
   type TestUsers,
 } from './utils/index.js';
 
@@ -31,12 +35,26 @@ describe('Учебные годы (e2e)', () => {
       .set('Authorization', `Bearer ${users[role].accessToken}`)
       .send({ currentYearId });
 
+  const patchMaxClassNumber = (
+    id: number | string,
+    body: object,
+    role?: Role,
+  ) => {
+    const pending = request(app.getHttpServer())
+      .patch(`/academic-years/${id}/max-class-number`)
+      .send(body);
+    return role
+      ? pending.set('Authorization', `Bearer ${users[role].accessToken}`)
+      : pending;
+  };
+
   const getRows = () =>
     db
       .select({
         id: academic_years.id,
         startYear: academic_years.start_year,
         status: academic_years.status,
+        maxClassNumber: academic_years.max_class_number,
       })
       .from(academic_years)
       .where(inArray(academic_years.start_year, testYears))
@@ -45,7 +63,7 @@ describe('Учебные годы (e2e)', () => {
   const seedPair = async (draftYear = 2027) => {
     await db.insert(academic_years).values([
       { start_year: 2026, status: 'current' },
-      { start_year: draftYear, status: 'draft' },
+      { start_year: draftYear, status: 'draft', max_class_number: 9 },
     ]);
     return getRows();
   };
@@ -67,20 +85,22 @@ describe('Учебные годы (e2e)', () => {
     await app.close();
   });
 
-  it('требует входа для чтения и смены года', async () => {
-    await request(app.getHttpServer()).get('/academic-years').expect(401, {
-      statusCode: 401,
-      message: 'Требуется авторизация',
-      error: 'Unauthorized',
-    });
-    await request(app.getHttpServer())
-      .post('/academic-years/start-next')
-      .send({ currentYearId: 1 })
-      .expect(401, {
+  it('требует входа для чтения, смены года и изменения выпускного класса', async () => {
+    const before = await seedPair();
+    for (const pending of [
+      request(app.getHttpServer()).get('/academic-years'),
+      request(app.getHttpServer())
+        .post('/academic-years/start-next')
+        .send({ currentYearId: before[0].id }),
+      patchMaxClassNumber(before[1].id, { maxClassNumber: 8 }),
+    ]) {
+      await pending.expect(401, {
         statusCode: 401,
         message: 'Требуется авторизация',
         error: 'Unauthorized',
       });
+    }
+    expect(await getRows()).toEqual(before);
   });
 
   it('возвращает 404 до инициализации', async () => {
@@ -137,28 +157,165 @@ describe('Учебные годы (e2e)', () => {
     expect(await getRows()).toEqual(before);
   });
 
-  it('администратор начинает следующий год, архив не попадает в ответ', async () => {
+  it('сохраняет выпускной класс черновика при смене года администратором', async () => {
     const [current, draft] = await seedPair();
+    const updatedDraft = { id: draft.id, startYear: 2027, maxClassNumber: 8 };
+    await patchMaxClassNumber(draft.id, { maxClassNumber: 8 }, 'deputy').expect(
+      200,
+      updatedDraft,
+    );
+    await getAcademicYears().expect(200, {
+      current: { id: current.id, startYear: 2026, maxClassNumber: 7 },
+      draft: updatedDraft,
+    });
+
     const response = await startNextYear(current.id, 'admin').expect(200);
     const rows = await getRows();
     expect(rows).toEqual([
       { ...current, status: 'closed' },
-      { ...draft, status: 'current' },
-      { id: expect.any(Number), startYear: 2028, status: 'draft' },
+      { ...draft, status: 'current', maxClassNumber: 8 },
+      {
+        id: expect.any(Number),
+        startYear: 2028,
+        status: 'draft',
+        maxClassNumber: 8,
+      },
     ]);
     const expected = {
-      current: { id: draft.id, startYear: 2027 },
-      draft: { id: rows[2].id, startYear: 2028 },
+      current: updatedDraft,
+      draft: { id: rows[2].id, startYear: 2028, maxClassNumber: 8 },
     };
     expect(response.body).toEqual(expected);
     await getAcademicYears().expect(200, expected);
+  });
+
+  it('отказывает ролям без доступа и отдельно администратору без роли завуча или директора', async () => {
+    const before = await seedPair();
+    const draftId = before[1].id;
+    const body = { maxClassNumber: 8 };
+    for (const role of ['teacher', 'student', 'parent'] as const) {
+      await patchMaxClassNumber(draftId, body, role).expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      });
+    }
+    await patchMaxClassNumber(draftId, body, 'admin').expect(403, {
+      statusCode: 403,
+      message: 'Менять выпускной класс могут только завуч и директор',
+      error: 'Forbidden',
+    });
+    expect(await getRows()).toEqual(before);
+  });
+
+  it('принимает границы диапазона и повтор PATCH для администратора с ролью завуча или директора', async () => {
+    const [current, draft] = await seedPair();
+    await patchMaxClassNumber(
+      draft.id,
+      { maxClassNumber: 1 },
+      'director',
+    ).expect(200, {
+      id: draft.id,
+      startYear: draft.startYear,
+      maxClassNumber: 1,
+    });
+    expect(await getRows()).toEqual([current, { ...draft, maxClassNumber: 1 }]);
+
+    const staffIds = [users.deputy.id, users.director.id];
+    await db
+      .insert(users_roles)
+      .values(staffIds.map((user_id) => ({ user_id, role: 'admin' as const })));
+    onTestFinished(async () => {
+      await db
+        .delete(users_roles)
+        .where(
+          and(
+            inArray(users_roles.user_id, staffIds),
+            eq(users_roles.role, 'admin'),
+          ),
+        );
+    });
+    for (const role of ['deputy', 'director'] as const) {
+      await patchMaxClassNumber(draft.id, { maxClassNumber: 11 }, role).expect(
+        200,
+        { id: draft.id, startYear: draft.startYear, maxClassNumber: 11 },
+      );
+      expect(await getRows()).toEqual([
+        current,
+        { ...draft, maxClassNumber: 11 },
+      ]);
+    }
+  });
+
+  it('отклоняет неверный ID и тело PATCH, сохраняя выпускной класс', async () => {
+    const before = await seedPair();
+    const draftId = before[1].id;
+    for (const id of ['abc', '0', '1e1', '1.0', '0x10', '2147483648']) {
+      await patchMaxClassNumber(id, { maxClassNumber: 8 }, 'deputy').expect(
+        400,
+      );
+    }
+    for (const body of [
+      {},
+      { maxClassNumber: null },
+      { maxClassNumber: '8' },
+      { maxClassNumber: 8.5 },
+      { maxClassNumber: 0 },
+      { maxClassNumber: 12 },
+      { maxClassNumber: 8, extra: true },
+    ]) {
+      await patchMaxClassNumber(draftId, body, 'deputy').expect(400);
+    }
+    expect(await getRows()).toEqual(before);
+  });
+
+  it('отклоняет PATCH для отсутствующего, текущего и закрытого года', async () => {
+    const [current] = await seedPair();
+    const [closed] = await db
+      .insert(academic_years)
+      .values({ start_year: 2025, status: 'closed', max_class_number: 11 })
+      .returning({ id: academic_years.id });
+    const before = await getRows();
+    const body = { maxClassNumber: 8 };
+    await patchMaxClassNumber(999_999, body, 'deputy').expect(404, {
+      statusCode: 404,
+      message: 'Учебный год не найден',
+      error: 'Not Found',
+    });
+    for (const id of [current.id, closed.id]) {
+      await patchMaxClassNumber(id, body, 'director').expect(409, {
+        statusCode: 409,
+        message:
+          'Менять выпускной класс можно только в черновике учебного года',
+        error: 'Conflict',
+      });
+    }
+    expect(await getRows()).toEqual(before);
+  });
+
+  it('база отклоняет выпускной класс вне диапазона при прямой записи', async () => {
+    const before = await seedPair();
+    for (const maxClassNumber of [0, 12]) {
+      await expect(
+        db
+          .update(academic_years)
+          .set({ max_class_number: maxClassNumber })
+          .where(eq(academic_years.id, before[1].id)),
+      ).rejects.toMatchObject({
+        cause: {
+          code: '23514',
+          constraint: 'academic_years_max_class_number_range',
+        },
+      });
+    }
+    expect(await getRows()).toEqual(before);
   });
 
   it('откатывает обе смены статуса, если год нового черновика уже занят', async () => {
     await seedPair();
     await db
       .insert(academic_years)
-      .values({ start_year: 2028, status: 'closed' });
+      .values({ start_year: 2028, status: 'closed', max_class_number: 11 });
     const before = await getRows();
     await startNextYear(before[0].id, 'deputy').expect(409, {
       statusCode: 409,
@@ -168,30 +325,53 @@ describe('Учебные годы (e2e)', () => {
     expect(await getRows()).toEqual(before);
   });
 
-  it('два запроса с одним ID сдвигают год только один раз', async () => {
-    const [current, draft] = await seedPair();
-    const responses = await runWithLock(db, lockTable(academic_years), [
-      startNextYear(current.id, 'deputy'),
-      startNextYear(current.id, 'director'),
-    ]);
-    const statuses = responses
-      .map(({ status }) => status)
-      .sort((a, b) => a - b);
-    expect(statuses).toEqual([200, 409]);
-    const rows = await getRows();
-    expect(rows).toEqual([
-      { ...current, status: 'closed' },
-      { ...draft, status: 'current' },
-      { id: expect.any(Number), startYear: 2028, status: 'draft' },
-    ]);
-    expect(responses.find(({ status }) => status === 200)?.body).toEqual({
-      current: { id: draft.id, startYear: 2027 },
-      draft: { id: rows[2].id, startYear: 2028 },
-    });
-    expect(responses.find(({ status }) => status === 409)?.body).toEqual({
-      statusCode: 409,
-      message: 'Указанный учебный год больше не текущий',
-      error: 'Conflict',
-    });
-  }, 10_000);
+  it.each(['повторный запуск года', 'изменение выпускного класса'] as const)(
+    'после запуска отклоняет ожидавший блокировку запрос на %s',
+    async (operation) => {
+      const [current, draft] = await seedPair();
+      const anotherStart = operation === 'повторный запуск года';
+      const pending = anotherStart
+        ? startNextYear(current.id, 'director')
+        : patchMaxClassNumber(draft.id, { maxClassNumber: 8 }, 'director');
+
+      const [started] = await runInLockQueue(
+        db,
+        (tx) =>
+          tx
+            .select({ id: academic_years.id })
+            .from(academic_years)
+            .where(eq(academic_years.id, draft.id))
+            .for('update'),
+        [
+          startNextYear(current.id, 'deputy')
+            .expect('Content-Type', /json/)
+            .expect(200),
+          pending.expect('Content-Type', /json/).expect(409, {
+            statusCode: 409,
+            message: anotherStart
+              ? 'Указанный учебный год больше не текущий'
+              : 'Менять выпускной класс можно только в черновике учебного года',
+            error: 'Conflict',
+          }),
+        ],
+      );
+
+      const rows = await getRows();
+      expect(rows).toEqual([
+        { ...current, status: 'closed' },
+        { ...draft, status: 'current' },
+        {
+          id: expect.any(Number),
+          startYear: 2028,
+          status: 'draft',
+          maxClassNumber: 9,
+        },
+      ]);
+      expect(started.body).toEqual({
+        current: { id: draft.id, startYear: 2027, maxClassNumber: 9 },
+        draft: { id: rows[2].id, startYear: 2028, maxClassNumber: 9 },
+      });
+    },
+    10_000,
+  );
 });

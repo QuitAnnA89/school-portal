@@ -55,9 +55,12 @@ export class ClassesRepository {
     >,
   ) {
     return this.db.transaction(async (tx) => {
-      const yearError = await this.lockYearForWrite(tx, data.academic_year_id);
-      if (yearError !== undefined) {
-        return yearError;
+      const year = await this.lockWritableYear(tx, data.academic_year_id);
+      if (typeof year === 'string') {
+        return year;
+      }
+      if (data.class_number > year.max_class_number) {
+        return 'class-above-limit' as const;
       }
 
       const [created] = await tx.insert(classes).values(data).returning({
@@ -76,9 +79,9 @@ export class ClassesRepository {
     homeroomTeacherId: string | null,
   ) {
     return this.db.transaction(async (tx) => {
-      const yearError = await this.lockYearForWrite(tx, academicYearId);
-      if (yearError !== undefined) {
-        return yearError;
+      const year = await this.lockWritableYear(tx, academicYearId);
+      if (typeof year === 'string') {
+        return year;
       }
 
       const rows = await tx
@@ -97,21 +100,22 @@ export class ClassesRepository {
     });
   }
 
-  private async lockYearForWrite(
-    tx: Transaction,
-    academicYearId: number,
-  ): Promise<'year-not-found' | 'year-closed' | undefined> {
+  private async lockWritableYear(tx: Transaction, academicYearId: number) {
     const [year] = await tx
-      .select({ status: academic_years.status })
+      .select({
+        status: academic_years.status,
+        max_class_number: academic_years.max_class_number,
+      })
       .from(academic_years)
       .where(eq(academic_years.id, academicYearId))
       .for('share');
 
     if (year === undefined) {
-      return 'year-not-found';
+      return 'year-not-found' as const;
     }
     if (year.status === 'closed') {
-      return 'year-closed';
+      return 'year-closed' as const;
     }
+    return year;
   }
 }

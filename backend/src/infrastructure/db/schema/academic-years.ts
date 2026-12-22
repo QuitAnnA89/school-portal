@@ -13,6 +13,7 @@ export const academic_years = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     start_year: integer().unique().notNull(),
+    max_class_number: integer().notNull().default(7),
     created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updated_at: timestamp({ withTimezone: true })
       .notNull()
@@ -30,6 +31,10 @@ export const academic_years = pgTable(
     check(
       'academic_years_start_year_range',
       sql`${t.start_year} BETWEEN 2001 AND 2100`,
+    ),
+    check(
+      'academic_years_max_class_number_range',
+      sql`${t.max_class_number} BETWEEN 1 AND 11`,
     ),
   ],
 );

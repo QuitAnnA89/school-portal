@@ -1,4 +1,6 @@
+import type { AcademicYearResponse } from './academic-year-response.dto.js';
+
 export interface AcademicYearsResponse {
-  current: { id: number; startYear: number };
-  draft: { id: number; startYear: number };
+  current: AcademicYearResponse;
+  draft: AcademicYearResponse;
 }

@@ -20,6 +20,7 @@ function makeYear(overrides: Partial<YearRow> = {}): YearRow {
     id: 1,
     start_year: 2026,
     status: 'current',
+    max_class_number: 7,
     ...overrides,
   };
 }
@@ -46,15 +47,20 @@ describe('AcademicYearsService', () => {
   describe('getCurrentAndDraftYears', () => {
     it('выбирает текущий год и черновик по статусу независимо от порядка строк', async () => {
       repository.findCurrentAndDraftYears.mockResolvedValue([
-        makeYear({ id: 2, start_year: 2027, status: 'draft' }),
+        makeYear({
+          id: 2,
+          start_year: 2027,
+          status: 'draft',
+          max_class_number: 9,
+        }),
         makeYear({ id: 1, start_year: 2026, status: 'current' }),
       ]);
 
       const years = await service.getCurrentAndDraftYears();
 
       expect(years).toEqual({
-        current: { id: 1, startYear: 2026 },
-        draft: { id: 2, startYear: 2027 },
+        current: { id: 1, startYear: 2026, maxClassNumber: 7 },
+        draft: { id: 2, startYear: 2027, maxClassNumber: 9 },
       });
     });
 

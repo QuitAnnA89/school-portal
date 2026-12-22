@@ -3,15 +3,9 @@ import {
   type Database,
   type Transaction,
 } from '@/infrastructure/db/index.js';
-import { academic_years } from '@/infrastructure/db/schema/index.js';
+import { academic_years, classes } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
-
-const yearFields = {
-  id: academic_years.id,
-  start_year: academic_years.start_year,
-  status: academic_years.status,
-};
+import { and, eq, gt, inArray } from 'drizzle-orm';
 
 @Injectable()
 export class AcademicYearsRepository {
@@ -19,17 +13,18 @@ export class AcademicYearsRepository {
 
   async findById(id: number) {
     const rows = await this.db
-      .select(yearFields)
+      .select({
+        id: academic_years.id,
+        start_year: academic_years.start_year,
+        status: academic_years.status,
+      })
       .from(academic_years)
       .where(eq(academic_years.id, id));
     return rows.at(0);
   }
 
   async findCurrentAndDraftYears() {
-    return this.db
-      .select(yearFields)
-      .from(academic_years)
-      .where(inArray(academic_years.status, ['current', 'draft']));
+    return this.findCurrentAndDraftRows();
   }
 
   async findCurrentYear() {
@@ -52,10 +47,7 @@ export class AcademicYearsRepository {
 
   async startNextYear(currentYearId: number) {
     return this.db.transaction(async (tx) => {
-      const years = await tx
-        .select(yearFields)
-        .from(academic_years)
-        .where(inArray(academic_years.status, ['current', 'draft']))
+      const years = await this.findCurrentAndDraftRows(tx)
         .orderBy(academic_years.id)
         .for('update');
 
@@ -72,14 +64,78 @@ export class AcademicYearsRepository {
       await this.updateYearStatus(tx, next.id, 'current');
       const [draft] = await tx
         .insert(academic_years)
-        .values({ start_year: next.start_year + 1, status: 'draft' })
-        .returning({
-          id: academic_years.id,
-          start_year: academic_years.start_year,
-        });
+        .values({
+          start_year: next.start_year + 1,
+          status: 'draft',
+          max_class_number: next.max_class_number,
+        })
+        .returning(this.getYearFields());
 
-      return { current: { id: next.id, start_year: next.start_year }, draft };
+      return {
+        current: {
+          id: next.id,
+          start_year: next.start_year,
+          max_class_number: next.max_class_number,
+        },
+        draft,
+      };
     });
+  }
+
+  async updateMaxClassNumber(id: number, maxClassNumber: number) {
+    return this.db.transaction(async (tx) => {
+      const [year] = await tx
+        .select({ status: academic_years.status })
+        .from(academic_years)
+        .where(eq(academic_years.id, id))
+        .for('update');
+
+      if (year === undefined) {
+        return 'year-not-found' as const;
+      }
+      if (year.status !== 'draft') {
+        return 'year-not-draft' as const;
+      }
+
+      const [classAboveLimit] = await tx
+        .select({ id: classes.id })
+        .from(classes)
+        .where(
+          and(
+            eq(classes.academic_year_id, id),
+            gt(classes.class_number, maxClassNumber),
+          ),
+        )
+        .limit(1);
+
+      if (classAboveLimit !== undefined) {
+        return 'class-above-limit' as const;
+      }
+
+      const [updated] = await tx
+        .update(academic_years)
+        .set({ max_class_number: maxClassNumber })
+        .where(eq(academic_years.id, id))
+        .returning(this.getYearFields());
+
+      return updated;
+    });
+  }
+
+  private getYearFields() {
+    return {
+      id: academic_years.id,
+      start_year: academic_years.start_year,
+      max_class_number: academic_years.max_class_number,
+    };
+  }
+
+  private findCurrentAndDraftRows(tx?: Transaction) {
+    const db = tx ?? this.db;
+    return db
+      .select({ ...this.getYearFields(), status: academic_years.status })
+      .from(academic_years)
+      .where(inArray(academic_years.status, ['current', 'draft']));
   }
 
   private async updateYearStatus(

@@ -43,6 +43,13 @@
       "when": 1797936590742,
       "tag": "0005_teacher_working_days",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797938796354,
+      "tag": "0006_academic_years_max_class_number",
+      "breakpoints": true
     }
   ]
 }
