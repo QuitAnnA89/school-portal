@@ -52,6 +52,10 @@ describe('Переход учебного года (e2e)', () => {
     http().put(path).set('Authorization', auth('deputy')).send(body);
   const patch = (path: string, body: object) =>
     http().patch(path).set('Authorization', auth('deputy')).send(body);
+  const deleteSchoolBreak = (id: number) =>
+    http()
+      .delete(`/school-breaks/${id}`)
+      .set('Authorization', auth('director'));
 
   const yearRows = () =>
     db
@@ -294,6 +298,16 @@ describe('Переход учебного года (e2e)', () => {
     const { current, draft, old, next, subject } = school;
     const oldBefore = await snapshot(current.id);
     const draftBefore = await snapshot(draft.id);
+    const [holiday] = await db
+      .insert(school_breaks)
+      .values({
+        academic_year_id: current.id,
+        type: 'holiday',
+        name: 'Праздничный день',
+        start_date: `${current.startYear}-11-04`,
+        end_date: `${current.startYear}-11-04`,
+      })
+      .returning({ id: school_breaks.id });
     await get(old.classesPath, 'admin').expect(200, [old.classBody]);
     await get(next.classesPath, 'admin').expect(403, {
       statusCode: 403,
@@ -301,7 +315,8 @@ describe('Переход учебного года (e2e)', () => {
       error: 'Forbidden',
     });
 
-    const [started] = await runInLockQueue(db, lockAcademicYear(current.id), [
+    const [, started] = await runInLockQueue(db, lockAcademicYear(current.id), [
+      deleteSchoolBreak(holiday.id).expect(204, ''),
       post(
         '/academic-years/start-next',
         { currentYearId: current.id },
@@ -309,6 +324,16 @@ describe('Переход учебного года (e2e)', () => {
       )
         .expect('Content-Type', /json/)
         .expect(200),
+      ...[
+        patch(`/school-breaks/${holiday.id}`, { name: 'Новое название' }),
+        deleteSchoolBreak(holiday.id),
+      ].map((pending) =>
+        pending.expect('Content-Type', /json/).expect(404, {
+          statusCode: 404,
+          message: 'Период не найден',
+          error: 'Not Found',
+        }),
+      ),
       put('/terms', {
         academicYearId: current.id,
         terms: [
@@ -322,15 +347,18 @@ describe('Переход учебного года (e2e)', () => {
           message: 'Нельзя изменять триместры в закрытом учебном году',
           error: 'Conflict',
         }),
-      patch(`/school-breaks/${oldBefore.breaks[0].id}`, {
-        name: 'Другие каникулы',
-      })
-        .expect('Content-Type', /json/)
-        .expect(409, {
+      ...[
+        patch(`/school-breaks/${oldBefore.breaks[0].id}`, {
+          name: 'Другие каникулы',
+        }),
+        deleteSchoolBreak(oldBefore.breaks[0].id),
+      ].map((pending) =>
+        pending.expect('Content-Type', /json/).expect(409, {
           statusCode: 409,
           message: 'Нельзя изменять календарь закрытого учебного года',
           error: 'Conflict',
         }),
+      ),
       put('/bell-times', {
         academicYearId: current.id,
         days: [

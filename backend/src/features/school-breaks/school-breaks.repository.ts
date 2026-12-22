@@ -83,13 +83,9 @@ export class SchoolBreaksRepository {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
-        return yearError;
+        return this.findBreakWriteError(tx, id, academicYearId, yearError);
       }
 
-      const target = and(
-        eq(school_breaks.id, id),
-        eq(school_breaks.academic_year_id, academicYearId),
-      );
       if (data.start_date !== undefined && data.end_date !== undefined) {
         const overlap = await this.findOverlappingBreak(
           tx,
@@ -99,22 +95,14 @@ export class SchoolBreaksRepository {
           id,
         );
         if (overlap !== undefined) {
-          // Пока ждали блокировку года, редактируемый период могли удалить.
-          const [current] = await tx
-            .select({ id: school_breaks.id })
-            .from(school_breaks)
-            .where(target);
-          if (current === undefined) {
-            return undefined;
-          }
-          return 'overlap' as const;
+          return this.findBreakWriteError(tx, id, academicYearId, 'overlap');
         }
       }
 
       const [updated] = await tx
         .update(school_breaks)
         .set(data)
-        .where(target)
+        .where(this.schoolBreakTarget(id, academicYearId))
         .returning(this.getSchoolBreakFields());
       return updated;
     });
@@ -124,17 +112,12 @@ export class SchoolBreaksRepository {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
-        return yearError;
+        return this.findBreakWriteError(tx, id, academicYearId, yearError);
       }
 
       const [deleted] = await tx
         .delete(school_breaks)
-        .where(
-          and(
-            eq(school_breaks.id, id),
-            eq(school_breaks.academic_year_id, academicYearId),
-          ),
-        )
+        .where(this.schoolBreakTarget(id, academicYearId))
         .returning({ id: school_breaks.id });
       return deleted;
     });
@@ -148,6 +131,29 @@ export class SchoolBreaksRepository {
       .limit(1);
 
     return term;
+  }
+
+  private schoolBreakTarget(id: number, academicYearId: number) {
+    return and(
+      eq(school_breaks.id, id),
+      eq(school_breaks.academic_year_id, academicYearId),
+    );
+  }
+
+  private async findBreakWriteError<
+    Reason extends 'year-not-found' | 'year-closed' | 'overlap',
+  >(tx: Transaction, id: number, academicYearId: number, reason: Reason) {
+    if (reason === 'year-not-found') {
+      return reason;
+    }
+
+    // Пока запрос ждал блокировку года, другой запрос мог удалить период.
+    const [current] = await tx
+      .select({ id: school_breaks.id })
+      .from(school_breaks)
+      .where(this.schoolBreakTarget(id, academicYearId));
+
+    return current === undefined ? undefined : reason;
   }
 
   private getSchoolBreakFields() {
