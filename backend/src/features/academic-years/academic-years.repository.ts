@@ -29,7 +29,7 @@ export class AcademicYearsRepository {
 
   async findCurrentYear() {
     const rows = await this.db
-      .select({ start_year: academic_years.start_year })
+      .select(this.getYearFields())
       .from(academic_years)
       .where(eq(academic_years.status, 'current'));
     return rows.at(0);

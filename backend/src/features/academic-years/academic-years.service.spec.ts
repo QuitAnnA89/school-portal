@@ -44,7 +44,7 @@ describe('AcademicYearsService', () => {
     service = module.get(AcademicYearsService);
   });
 
-  describe('getCurrentAndDraftYears', () => {
+  describe('getAccessibleYears', () => {
     it('выбирает текущий год и черновик по статусу независимо от порядка строк', async () => {
       repository.findCurrentAndDraftYears.mockResolvedValue([
         makeYear({
@@ -56,7 +56,7 @@ describe('AcademicYearsService', () => {
         makeYear({ id: 1, start_year: 2026, status: 'current' }),
       ]);
 
-      const years = await service.getCurrentAndDraftYears();
+      const years = await service.getAccessibleYears(['director']);
 
       expect(years).toEqual({
         current: { id: 1, startYear: 2026, maxClassNumber: 7 },
@@ -76,7 +76,7 @@ describe('AcademicYearsService', () => {
     ])('выбрасывает NotFoundException, если %s', async (_label, rows) => {
       repository.findCurrentAndDraftYears.mockResolvedValue(rows);
 
-      await expect(service.getCurrentAndDraftYears()).rejects.toThrow(
+      await expect(service.getAccessibleYears(['deputy'])).rejects.toThrow(
         new NotFoundException('Текущий учебный год или черновик не создан'),
       );
     });
@@ -87,7 +87,7 @@ describe('AcademicYearsService', () => {
         makeYear({ id: 2, start_year: 2028, status: 'draft' }),
       ]);
 
-      await expect(service.getCurrentAndDraftYears()).rejects.toThrow(
+      await expect(service.getAccessibleYears(['deputy'])).rejects.toThrow(
         new ConflictException(
           'Нет корректного черновика следующего учебного года',
         ),

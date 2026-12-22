@@ -175,12 +175,15 @@ describe('Рабочие дни учителей (e2e)', () => {
     expect(await getStoredWeekdays(id)).toEqual(defaults);
   });
 
-  it('различает отказ guard и отказ сервиса для администратора', async () => {
+  it('проверяет роли управления графиками и просмотра своего графика', async () => {
     const { id } = testUsers.teacher;
     for (const pending of [
       get(auth('teacher')),
       replace(id, { weekdays: [] }, auth('teacher')),
       getMe(auth('deputy')),
+      get(auth('admin')),
+      replace(id, { weekdays: [] }, auth('admin')),
+      getMe(auth('admin')),
     ]) {
       await pending.expect(403, {
         statusCode: 403,
@@ -188,21 +191,6 @@ describe('Рабочие дни учителей (e2e)', () => {
         error: 'Forbidden',
       });
     }
-    for (const pending of [
-      get(auth('admin')),
-      replace(id, { weekdays: [] }, auth('admin')),
-    ]) {
-      await pending.expect(403, {
-        statusCode: 403,
-        message: 'Графиками учителей могут управлять только завуч и директор',
-        error: 'Forbidden',
-      });
-    }
-    await getMe(auth('admin')).expect(403, {
-      statusCode: 403,
-      message: 'Просматривать свой график может только учитель',
-      error: 'Forbidden',
-    });
     expect(await getStoredWeekdays(id)).toEqual(defaults);
   });
 

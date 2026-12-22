@@ -50,7 +50,7 @@ describe('RolesGuard', () => {
       ['отклоняет запрос без пользователя', undefined, false],
       ['пропускает при совпадении одной роли', ['teacher', 'director'], true],
       ['отклоняет при отсутствии подходящей роли', ['student'], false],
-      ['пропускает администратора без совпадения ролей', ['admin'], true],
+      ['отклоняет администратора без совпадения ролей', ['admin'], false],
     ])('%s при @Roles на методе', (_name, roles, allowed) => {
       const context = createContext(
         TestController,

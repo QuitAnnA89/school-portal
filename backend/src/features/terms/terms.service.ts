@@ -1,4 +1,5 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
 import type { Role, Term } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -33,10 +34,7 @@ export class TermsService {
       throw new NotFoundException('Учебный год не найден');
     }
 
-    const canViewAnyYear = userRoles.some(
-      (role) => role === 'admin' || role === 'director' || role === 'deputy',
-    );
-    if (!canViewAnyYear && year.status !== 'current') {
+    if (!canViewAcademicYear(year.status, userRoles)) {
       throw new ForbiddenException(
         'Нет доступа к триместрам этого учебного года',
       );

@@ -249,11 +249,20 @@ describe('Звонки (e2e)', () => {
   }, 10_000);
 
   it('требует JWT и роль завуча на каждом маршруте', async () => {
+    onTestFinished(clearClassSchedules);
+    const day = dayFor(classId);
+    await put([day]).expect(200);
+    const schedules = await getSchedules();
+    const [{ id }] = schedules;
+    const blocks = await getBlocks(id);
     const requests = () => [
       http().get('/bell-times').query({ academicYearId, classId }),
       http()
         .put('/bell-times')
-        .send({ academicYearId, days: [dayFor(classId)] }),
+        .send({
+          academicYearId,
+          days: [{ ...day, blocks: [lesson('09:00', '09:40')] }],
+        }),
       http()
         .post('/bell-times/shorten')
         .send({
@@ -266,13 +275,13 @@ describe('Звонки (e2e)', () => {
       http()
         .post('/bell-times/copy')
         .send({
-          sourceId: missingId,
+          sourceId: id,
           academicYearId,
           classIds: [classId],
           weekdays: ['monday'],
           effectiveFrom: '2086-09-01',
         }),
-      http().delete(`/bell-times/${missingId}`),
+      http().delete(`/bell-times/${id}`),
     ];
     for (const req of requests()) {
       await req.expect(401, {
@@ -281,21 +290,17 @@ describe('Звонки (e2e)', () => {
         error: 'Unauthorized',
       });
     }
-    for (const req of requests()) {
-      await req.set('Authorization', auth('teacher')).expect(403, {
-        statusCode: 403,
-        message: 'Forbidden resource',
-        error: 'Forbidden',
-      });
+    for (const role of ['teacher', 'director', 'admin'] as const) {
+      for (const req of requests()) {
+        await req.set('Authorization', auth(role)).expect(403, {
+          statusCode: 403,
+          message: 'Forbidden resource',
+          error: 'Forbidden',
+        });
+      }
     }
-    for (const req of requests()) {
-      await req.set('Authorization', auth('admin')).expect(403, {
-        statusCode: 403,
-        message: 'Настраивать звонки может только завуч',
-        error: 'Forbidden',
-      });
-    }
-    expect(await getSchedules()).toEqual([]);
+    expect(await getSchedules()).toEqual(schedules);
+    expect(await getBlocks(id)).toEqual(blocks);
 
     const adminId = users.admin.id;
     await db.insert(users_roles).values({ user_id: adminId, role: 'deputy' });
@@ -310,7 +315,9 @@ describe('Звонки (e2e)', () => {
       .get('/bell-times')
       .query({ academicYearId, classId })
       .set('Authorization', auth('admin'))
-      .expect(200, []);
+      .expect(200, [
+        { ...schedules[0], blocks: [{ ...day.blocks[0], lessonNumber: 1 }] },
+      ]);
   });
 
   it('читает архив, копирует его шаблон без записи и запрещает менять закрытый год', async () => {

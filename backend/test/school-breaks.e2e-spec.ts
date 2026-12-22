@@ -179,29 +179,26 @@ describe('Каникулы и праздники (e2e)', () => {
     for (const role of ['student', 'parent', 'teacher', 'admin'] as const) {
       await getSchoolBreaks(currentYearId, role).expect(200, [existing]);
     }
-    await getSchoolBreaks(draftYearId, 'teacher').expect(403, {
-      statusCode: 403,
-      message: 'Нет доступа к календарю этого учебного года',
-      error: 'Forbidden',
-    });
-    await getSchoolBreaks(closedYearId, 'admin').expect(403, {
-      statusCode: 403,
-      message: 'Нет доступа к календарю этого учебного года',
-      error: 'Forbidden',
-    });
-    await createSchoolBreak(body, 'teacher').expect(403, {
-      statusCode: 403,
-      message: 'Forbidden resource',
-      error: 'Forbidden',
-    });
+    for (const [yearId, role] of [
+      [draftYearId, 'teacher'],
+      [draftYearId, 'admin'],
+      [closedYearId, 'admin'],
+    ] as const) {
+      await getSchoolBreaks(yearId, role).expect(403, {
+        statusCode: 403,
+        message: 'Нет доступа к календарю этого учебного года',
+        error: 'Forbidden',
+      });
+    }
     for (const req of [
-      createSchoolBreak({ ...body, academicYearId: 2_147_483_647 }, 'admin'),
+      createSchoolBreak(body, 'teacher'),
+      createSchoolBreak(body, 'admin'),
       updateSchoolBreak(existing.id, { type: 'vacation' }, 'admin'),
       deleteSchoolBreak(existing.id, 'admin'),
     ]) {
       await req.expect(403, {
         statusCode: 403,
-        message: 'Изменять календарь могут только завуч и директор',
+        message: 'Forbidden resource',
         error: 'Forbidden',
       });
     }

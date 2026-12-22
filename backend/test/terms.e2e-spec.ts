@@ -35,8 +35,8 @@ function validTerms(startYear: number): TermPayload[] {
     term(3, `${startYear + 1}-03-01`, `${startYear + 1}-05-31`),
   ];
 }
-const limitedRoles: Role[] = ['teacher', 'student', 'parent'];
-const staffRoles: Role[] = ['director', 'deputy', 'admin'];
+const limitedRoles: Role[] = ['teacher', 'student', 'parent', 'admin'];
+const staffRoles: Role[] = ['director', 'deputy'];
 
 describe('Триместры (e2e)', () => {
   let app: INestApplication<App>;
@@ -245,7 +245,7 @@ describe('Триместры (e2e)', () => {
       put({ ...body, extra: true }, 'deputy'),
       put({ ...body, academicYearId: String(draft) }, 'deputy'),
       put(saveBody(draft, termList.slice(0, 2)), 'deputy'),
-      put(saveBody(draft, badDate), 'admin'),
+      put(saveBody(draft, badDate), 'director'),
     ];
     for (const pending of requests) {
       await pending.expect(400);
@@ -262,7 +262,7 @@ describe('Триместры (e2e)', () => {
       message: 'Учебный год не найден',
       error: 'Not Found',
     });
-    await put(body, 'admin').expect(404, {
+    await put(body, 'director').expect(404, {
       statusCode: 404,
       message: 'Учебный год не найден',
       error: 'Not Found',
@@ -300,8 +300,8 @@ describe('Триместры (e2e)', () => {
     const expectedA = withIds(currentRows, years.current, payloadA);
     const expectedB = withIds(currentRows, years.current, payloadB);
     const responses = await runWithLock(db, lockTable(academic_years), [
-      put(bodies[0], 'deputy'),
-      put(bodies[1], 'admin'),
+      put(bodies[0], 'deputy').expect('Content-Type', /json/),
+      put(bodies[1], 'director').expect('Content-Type', /json/),
     ]);
     expect(responses.map(({ status }) => status)).toEqual([200, 200]);
     expect(responses[0].body).toEqual(expectedA);

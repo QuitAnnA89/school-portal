@@ -24,10 +24,10 @@ describe('Учебные годы (e2e)', () => {
   let db: Database;
   let users: TestUsers;
 
-  const getAcademicYears = () =>
+  const getAcademicYears = (role: Role) =>
     request(app.getHttpServer())
       .get('/academic-years')
-      .set('Authorization', `Bearer ${users.teacher.accessToken}`);
+      .set('Authorization', `Bearer ${users[role].accessToken}`);
 
   const startNextYear = (currentYearId: number | string, role: Role) =>
     request(app.getHttpServer())
@@ -104,11 +104,40 @@ describe('Учебные годы (e2e)', () => {
   });
 
   it('возвращает 404 до инициализации', async () => {
-    await getAcademicYears().expect(404, {
+    await getAcademicYears('deputy').expect(404, {
       statusCode: 404,
       message: 'Текущий учебный год или черновик не создан',
       error: 'Not Found',
     });
+    await getAcademicYears('parent').expect(404, {
+      statusCode: 404,
+      message: 'Текущий учебный год не создан',
+      error: 'Not Found',
+    });
+  });
+
+  it('показывает только текущий год ролям без прав завуча или директора', async () => {
+    const [current] = await seedPair();
+    const adminId = users.admin.id;
+    const expected = {
+      current: { id: current.id, startYear: 2026, maxClassNumber: 7 },
+    };
+    for (const role of ['admin', 'teacher', 'parent', 'student'] as const) {
+      await getAcademicYears(role).expect(200, expected);
+    }
+
+    await db.insert(users_roles).values({ user_id: adminId, role: 'teacher' });
+    onTestFinished(async () => {
+      await db
+        .delete(users_roles)
+        .where(
+          and(
+            eq(users_roles.user_id, adminId),
+            eq(users_roles.role, 'teacher'),
+          ),
+        );
+    });
+    await getAcademicYears('admin').expect(200, expected);
   });
 
   it.each([
@@ -119,7 +148,7 @@ describe('Учебные годы (e2e)', () => {
     async (_label, wrongYear) => {
       if (wrongYear) {
         await seedPair(2028);
-        await getAcademicYears().expect(409, {
+        await getAcademicYears('director').expect(409, {
           statusCode: 409,
           message: 'Нет корректного черновика следующего учебного года',
           error: 'Conflict',
@@ -128,13 +157,17 @@ describe('Учебные годы (e2e)', () => {
         await db
           .insert(academic_years)
           .values({ start_year: 2026, status: 'current' });
-        await getAcademicYears().expect(404, {
+        await getAcademicYears('director').expect(404, {
           statusCode: 404,
           message: 'Текущий учебный год или черновик не создан',
           error: 'Not Found',
         });
       }
       const before = await getRows();
+      const [current] = before;
+      await getAcademicYears('admin').expect(200, {
+        current: { id: current.id, startYear: 2026, maxClassNumber: 7 },
+      });
       await startNextYear(before[0].id, 'director').expect(409, {
         statusCode: 409,
         message: 'Нет корректного черновика следующего учебного года',
@@ -157,19 +190,21 @@ describe('Учебные годы (e2e)', () => {
     expect(await getRows()).toEqual(before);
   });
 
-  it('сохраняет выпускной класс черновика при смене года администратором', async () => {
+  it('сохраняет выпускной класс черновика при запуске года директором', async () => {
     const [current, draft] = await seedPair();
+    const activeYear = { id: current.id, startYear: 2026, maxClassNumber: 7 };
     const updatedDraft = { id: draft.id, startYear: 2027, maxClassNumber: 8 };
     await patchMaxClassNumber(draft.id, { maxClassNumber: 8 }, 'deputy').expect(
       200,
       updatedDraft,
     );
-    await getAcademicYears().expect(200, {
-      current: { id: current.id, startYear: 2026, maxClassNumber: 7 },
+    await getAcademicYears('admin').expect(200, { current: activeYear });
+    await getAcademicYears('deputy').expect(200, {
+      current: activeYear,
       draft: updatedDraft,
     });
 
-    const response = await startNextYear(current.id, 'admin').expect(200);
+    const response = await startNextYear(current.id, 'director').expect(200);
     const rows = await getRows();
     expect(rows).toEqual([
       { ...current, status: 'closed' },
@@ -186,25 +221,28 @@ describe('Учебные годы (e2e)', () => {
       draft: { id: rows[2].id, startYear: 2028, maxClassNumber: 8 },
     };
     expect(response.body).toEqual(expected);
-    await getAcademicYears().expect(200, expected);
+    await getAcademicYears('director').expect(200, expected);
+    await getAcademicYears('admin').expect(200, { current: updatedDraft });
   });
 
-  it('отказывает ролям без доступа и отдельно администратору без роли завуча или директора', async () => {
+  it('отклоняет изменения администратора до проверки DTO', async () => {
     const before = await seedPair();
     const draftId = before[1].id;
     const body = { maxClassNumber: 8 };
-    for (const role of ['teacher', 'student', 'parent'] as const) {
-      await patchMaxClassNumber(draftId, body, role).expect(403, {
+    for (const pending of [
+      ...(['teacher', 'student', 'parent', 'admin'] as const).map((role) =>
+        patchMaxClassNumber(draftId, body, role),
+      ),
+      patchMaxClassNumber(draftId, {}, 'admin'),
+      startNextYear(before[0].id, 'admin'),
+      startNextYear('не число', 'admin'),
+    ]) {
+      await pending.expect(403, {
         statusCode: 403,
         message: 'Forbidden resource',
         error: 'Forbidden',
       });
     }
-    await patchMaxClassNumber(draftId, body, 'admin').expect(403, {
-      statusCode: 403,
-      message: 'Менять выпускной класс могут только завуч и директор',
-      error: 'Forbidden',
-    });
     expect(await getRows()).toEqual(before);
   });
 
@@ -244,6 +282,10 @@ describe('Учебные годы (e2e)', () => {
         current,
         { ...draft, maxClassNumber: 11 },
       ]);
+      await getAcademicYears(role).expect(200, {
+        current: { id: current.id, startYear: 2026, maxClassNumber: 7 },
+        draft: { id: draft.id, startYear: 2027, maxClassNumber: 11 },
+      });
     }
   });
 

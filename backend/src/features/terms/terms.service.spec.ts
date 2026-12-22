@@ -10,7 +10,6 @@ import { TermsService } from './terms.service.js';
 
 function createTermsRepositoryMock() {
   return {
-    findByAcademicYearId: vi.fn<TermsRepository['findByAcademicYearId']>(),
     save: vi.fn<TermsRepository['save']>(),
   };
 }
@@ -73,21 +72,6 @@ describe('TermsService', () => {
 
   const saveTerms = (terms: TermInput[], academicYearId = 1) =>
     service.save({ academicYearId, terms });
-
-  describe('getByAcademicYear', () => {
-    it.each(['draft', 'closed'] as const)(
-      'разрешает читать год со статусом %s учителю с ролью администратора',
-      async (status) => {
-        academicYearsService.getById.mockResolvedValue(makeYear({ status }));
-        repository.findByAcademicYearId.mockResolvedValue([]);
-
-        await expect(
-          service.getByAcademicYear(1, ['teacher', 'admin']),
-        ).resolves.toEqual([]);
-        expect(repository.findByAcademicYearId).toHaveBeenCalledWith(1);
-      },
-    );
-  });
 
   describe('save', () => {
     it.each([

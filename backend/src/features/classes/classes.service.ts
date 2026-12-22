@@ -1,4 +1,5 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
 import { UsersService } from '@/features/users/index.js';
 import type {
   AcademicYearStatus,
@@ -34,10 +35,7 @@ export class ClassesService {
       throw new NotFoundException('Учебный год не найден');
     }
 
-    const canViewAnyYear = userRoles.some(
-      (role) => role === 'admin' || role === 'director' || role === 'deputy',
-    );
-    if (!canViewAnyYear && year.status !== 'current') {
+    if (!canViewAcademicYear(year.status, userRoles)) {
       throw new ForbiddenException('Нет доступа к классам этого учебного года');
     }
 

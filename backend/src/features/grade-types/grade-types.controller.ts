@@ -9,7 +9,7 @@ export class GradeTypesController {
   constructor(private readonly gradeTypesService: GradeTypesService) {}
 
   @Get()
-  @Roles('director', 'deputy', 'teacher')
+  @Roles('director', 'deputy', 'teacher', 'admin')
   async getAll(
     @Query() { subjectId, additionalOnly }: GetGradeTypesQueryDto,
   ): Promise<GradeTypeResponse[]> {

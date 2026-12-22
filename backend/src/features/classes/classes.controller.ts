@@ -23,7 +23,7 @@ export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
 
   @Get()
-  @Roles('director', 'deputy', 'teacher')
+  @Roles('director', 'deputy', 'teacher', 'admin')
   async getByAcademicYear(
     @Query() { academicYearId }: GetClassesQueryDto,
     @CurrentUser() user: JwtPayload,

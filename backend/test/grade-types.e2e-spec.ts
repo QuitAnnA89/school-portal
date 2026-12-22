@@ -180,7 +180,7 @@ describe('Типы работ (e2e)', () => {
     }).expect(200, [paired, unlinked]);
 
     const renamed = { id: subject.id, name: 'Тест: французский' };
-    await updateSubject(subject.id, { name: renamed.name }, 'admin').expect(
+    await updateSubject(subject.id, { name: renamed.name }, 'director').expect(
       200,
       renamed,
     );
@@ -369,7 +369,7 @@ describe('Типы работ (e2e)', () => {
     ]) {
       await pending.expect(403, {
         statusCode: 403,
-        message: 'Менять типы работ предмета могут только завуч и директор',
+        message: 'Forbidden resource',
         error: 'Forbidden',
       });
     }

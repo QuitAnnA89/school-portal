@@ -8,7 +8,6 @@ import { ClassSubjectsService } from './class-subjects.service.js';
 
 function createClassSubjectsRepositoryMock() {
   return {
-    findByClassId: vi.fn<ClassSubjectsRepository['findByClassId']>(),
     findActiveById: vi.fn<ClassSubjectsRepository['findActiveById']>(),
     create: vi.fn<ClassSubjectsRepository['create']>(),
     update: vi.fn<ClassSubjectsRepository['update']>(),
@@ -59,20 +58,6 @@ describe('ClassSubjectsService', () => {
       ],
     }).compile();
     service = module.get(ClassSubjectsService);
-  });
-
-  describe('getByClassId', () => {
-    it('разрешает читать черновик учителю с дополнительной ролью администратора', async () => {
-      classesService.getYearForClass.mockResolvedValue({
-        id: yearId,
-        status: 'draft',
-      });
-      repository.findByClassId.mockResolvedValue([]);
-
-      const result = await service.getByClassId(classId, ['teacher', 'admin']);
-      expect(result).toEqual([]);
-      expect(repository.findByClassId).toHaveBeenCalledWith(classId);
-    });
   });
 
   describe('create', () => {

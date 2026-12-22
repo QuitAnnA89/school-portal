@@ -7,7 +7,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { createTestApp, deleteUsersByIds, login } from './utils/index.js';
@@ -21,11 +21,13 @@ describe('Проверка доступа (e2e)', () => {
   let userId: string;
   let accessToken: string;
   let draftYearId: number;
+  let closedYearId: number;
+  let currentYearId: number;
 
   const auth = (token = accessToken) => `Bearer ${token}`;
-  const getClasses = (token?: string) =>
+  const getClasses = (yearId: number, token?: string) =>
     request(app.getHttpServer())
-      .get(`/classes?academicYearId=${draftYearId}`)
+      .get(`/classes?academicYearId=${yearId}`)
       .set('Authorization', auth(token));
 
   const removeDeputy = () =>
@@ -48,26 +50,44 @@ describe('Проверка доступа (e2e)', () => {
         middle_name: 'Сергеевна',
         last_name: 'Смирнова',
       },
-      ['deputy', 'teacher'],
+      ['admin', 'deputy', 'teacher'],
     );
     userId = user.id;
     accessToken = (await login(app, email, password)).accessToken;
 
-    const [year] = await db
+    const [closed, current, draft] = await db
       .insert(academic_years)
-      .values({ start_year: 2051, status: 'draft' })
+      .values([
+        { start_year: 2049, status: 'closed' },
+        { start_year: 2050, status: 'current' },
+        { start_year: 2051, status: 'draft' },
+      ])
       .returning({ id: academic_years.id });
-    draftYearId = year.id;
+    closedYearId = closed.id;
+    currentYearId = current.id;
+    draftYearId = draft.id;
+  });
+
+  beforeEach(async () => {
+    await db
+      .insert(users_roles)
+      .values({ user_id: userId, role: 'deputy' })
+      .onConflictDoNothing();
   });
 
   afterAll(async () => {
     await db.delete(subjects).where(eq(subjects.name, 'Астрономия'));
-    await db.delete(academic_years).where(eq(academic_years.id, draftYearId));
+    await db
+      .delete(academic_years)
+      .where(
+        inArray(academic_years.id, [closedYearId, currentYearId, draftYearId]),
+      );
     await deleteUsersByIds(db, [userId]);
     await app.close();
   });
 
-  it('снятие deputy в БД лишает старый JWT прав завуча, сохраняя учителя', async () => {
+  it('снятие deputy лишает старый JWT прав завуча при сохранении admin и teacher', async () => {
+    await getClasses(draftYearId).expect(200, []);
     await removeDeputy();
 
     const denied = await request(app.getHttpServer())
@@ -87,25 +107,42 @@ describe('Проверка доступа (e2e)', () => {
       .set('Authorization', auth())
       .expect(200, []);
 
-    const draftDenied = await getClasses().expect(403, {
-      statusCode: 403,
-      message: 'Нет доступа к классам этого учебного года',
-      error: 'Forbidden',
-    });
-    expect(draftDenied.get('Set-Cookie')).toBeUndefined();
+    await getClasses(currentYearId).expect(200, []);
+    for (const yearId of [draftYearId, closedYearId]) {
+      const denied = await getClasses(yearId).expect(403, {
+        statusCode: 403,
+        message: 'Нет доступа к классам этого учебного года',
+        error: 'Forbidden',
+      });
+      expect(denied.get('Set-Cookie')).toBeUndefined();
+    }
 
     await request(app.getHttpServer())
-      .get('/users/me')
+      .get('/teacher-working-days/me')
       .set('Authorization', auth())
       .expect(200, {
-        id: userId,
-        email,
-        login: null,
+        teacherId: userId,
         name: 'Ольга',
         middleName: 'Сергеевна',
         lastName: 'Смирнова',
-        roles: ['teacher'],
+        weekdays: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
       });
+
+    const profile = await request(app.getHttpServer())
+      .get('/users/me')
+      .set('Authorization', auth())
+      .expect(200);
+    const body: unknown = profile.body;
+    expect(body).toHaveProperty('roles.length', 2);
+    expect(body).toEqual({
+      id: userId,
+      email,
+      login: null,
+      name: 'Ольга',
+      middleName: 'Сергеевна',
+      lastName: 'Смирнова',
+      roles: expect.arrayContaining(['admin', 'teacher']),
+    });
   });
 
   it('выдача роли тем же JWT открывает ранее запрещённое действие', async () => {
@@ -113,7 +150,7 @@ describe('Проверка доступа (e2e)', () => {
 
     const teacherToken = (await login(app, email, password)).accessToken;
 
-    const denied = await getClasses(teacherToken).expect(403, {
+    const denied = await getClasses(draftYearId, teacherToken).expect(403, {
       statusCode: 403,
       message: 'Нет доступа к классам этого учебного года',
       error: 'Forbidden',
@@ -122,6 +159,6 @@ describe('Проверка доступа (e2e)', () => {
 
     await db.insert(users_roles).values([{ user_id: userId, role: 'deputy' }]);
 
-    await getClasses(teacherToken).expect(200, []);
+    await getClasses(draftYearId, teacherToken).expect(200, []);
   });
 });

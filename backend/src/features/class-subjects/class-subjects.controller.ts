@@ -24,7 +24,7 @@ export class ClassSubjectsController {
   constructor(private readonly classSubjectsService: ClassSubjectsService) {}
 
   @Get()
-  @Roles('director', 'deputy', 'teacher')
+  @Roles('director', 'deputy', 'teacher', 'admin')
   async getByClassId(
     @Param() { classId }: ClassIdParamsDto,
     @CurrentUser() user: JwtPayload,

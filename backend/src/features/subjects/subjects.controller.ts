@@ -23,7 +23,7 @@ export class SubjectsController {
   constructor(private readonly subjectsService: SubjectsService) {}
 
   @Get()
-  @Roles('director', 'deputy', 'teacher')
+  @Roles('director', 'deputy', 'teacher', 'admin')
   async getAll(): Promise<SubjectResponse[]> {
     return this.subjectsService.getAll();
   }

@@ -1,3 +1,4 @@
+import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
 import { ClassesService } from '@/features/classes/index.js';
 import { SubjectsService } from '@/features/subjects/index.js';
 import { UsersService } from '@/features/users/index.js';
@@ -31,10 +32,7 @@ export class ClassSubjectsService {
   ): Promise<ClassSubjectResponse[]> {
     const year = await this.classesService.getYearForClass(classId);
 
-    const canViewAnyYear = userRoles.some(
-      (role) => role === 'admin' || role === 'director' || role === 'deputy',
-    );
-    if (!canViewAnyYear && year.status !== 'current') {
+    if (!canViewAcademicYear(year.status, userRoles)) {
       throw new ForbiddenException(
         'Нет доступа к предметам классов этого учебного года',
       );

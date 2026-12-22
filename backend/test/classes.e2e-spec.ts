@@ -129,16 +129,18 @@ describe('Классы (e2e)', () => {
     }
   });
 
-  it('запрещает ученику читать список, а учителю изменять классы', async () => {
+  it('запрещает ученику читать список, а учителю и администратору изменять классы', async () => {
     const existing = await seedClass(currentYearId);
     for (const pending of [
       getClasses(currentYearId, 'student'),
-      createClass({ classNumber: 1, academicYearId: currentYearId }, 'teacher'),
-      updateHomeroomTeacher(
-        existing.id,
-        { homeroomTeacherId: teacher.id },
-        'teacher',
-      ),
+      ...(['teacher', 'admin'] as const).flatMap((role) => [
+        createClass({ classNumber: 1, academicYearId: currentYearId }, role),
+        updateHomeroomTeacher(
+          existing.id,
+          { homeroomTeacherId: teacher.id },
+          role,
+        ),
+      ]),
     ]) {
       await pending.expect(403, {
         statusCode: 403,
@@ -149,7 +151,7 @@ describe('Классы (e2e)', () => {
     expect(await getClassRows(currentYearId)).toEqual([existing]);
   });
 
-  it('сортирует классы по номерам и ограничивает чтение учителя текущим годом', async () => {
+  it('сортирует классы по номерам и ограничивает чтение учителя и администратора текущим годом', async () => {
     const [class11, class1] = await db
       .insert(classes)
       .values([
@@ -162,7 +164,7 @@ describe('Классы (e2e)', () => {
       ])
       .returning({ id: classes.id });
 
-    await getClasses(currentYearId, 'teacher').expect(200, [
+    const expected = [
       {
         id: class1.id,
         classNumber: 1,
@@ -175,24 +177,25 @@ describe('Классы (e2e)', () => {
         academicYearId: currentYearId,
         homeroomTeacher: null,
       },
-    ]);
+    ];
 
-    for (const yearId of [draftYearId, closedYearId]) {
-      await getClasses(yearId, 'teacher').expect(403, {
-        statusCode: 403,
-        message: 'Нет доступа к классам этого учебного года',
-        error: 'Forbidden',
-      });
+    for (const role of ['teacher', 'admin'] as const) {
+      await getClasses(currentYearId, role).expect(200, expected);
+      for (const yearId of [draftYearId, closedYearId]) {
+        await getClasses(yearId, role).expect(403, {
+          statusCode: 403,
+          message: 'Нет доступа к классам этого учебного года',
+          error: 'Forbidden',
+        });
+      }
     }
-    for (const role of ['director', 'admin'] as const) {
-      await getClasses(closedYearId, role).expect(200, []);
-    }
+    await getClasses(closedYearId, 'director').expect(200, []);
   });
 
   it('разрешает одному учителю руководить классами в разных годах', async () => {
     for (const [academicYearId, role] of [
       [currentYearId, 'deputy'],
-      [draftYearId, 'admin'],
+      [draftYearId, 'director'],
     ] as const) {
       const body = {
         classNumber: 5,
@@ -226,7 +229,7 @@ describe('Классы (e2e)', () => {
     });
     await createClass(
       { classNumber: 11, academicYearId: currentYearId },
-      'admin',
+      'deputy',
     ).expect(409, {
       statusCode: 409,
       message: 'Номер класса превышает выпускной класс этого учебного года',
@@ -263,7 +266,7 @@ describe('Классы (e2e)', () => {
     };
     for (const [homeroomTeacher, role] of [
       [teacher, 'deputy'],
-      [secondTeacher, 'admin'],
+      [secondTeacher, 'director'],
       [null, 'deputy'],
     ] as const) {
       const homeroomTeacherId = homeroomTeacher?.id ?? null;
@@ -299,7 +302,7 @@ describe('Классы (e2e)', () => {
         .returning(classFields);
 
       const classBody = { classNumber: 7, academicYearId: draftYearId };
-      const create = createClass(classBody, 'admin').expect(
+      const create = createClass(classBody, 'director').expect(
         'Content-Type',
         /json/,
       );
@@ -464,7 +467,7 @@ describe('Классы (e2e)', () => {
     expect(await getClassRows(currentYearId)).toEqual([existing]);
   });
 
-  it('возвращает 400, если руководителем назначают ученика или неизвестного пользователя', async () => {
+  it('отклоняет назначение неизвестного пользователя или кандидата без роли учителя', async () => {
     const existing = await seedClass(currentYearId);
     const body = { classNumber: 6, academicYearId: currentYearId };
 
@@ -477,16 +480,18 @@ describe('Классы (e2e)', () => {
       error: 'Bad Request',
     });
 
-    const assignment = { homeroomTeacherId: users.student.id };
-    for (const pending of [
-      createClass({ ...body, ...assignment }, 'deputy'),
-      updateHomeroomTeacher(existing.id, assignment, 'deputy'),
-    ]) {
-      await pending.expect(400, {
-        statusCode: 400,
-        message: 'Классным руководителем может быть только учитель',
-        error: 'Bad Request',
-      });
+    for (const role of ['student', 'admin'] as const) {
+      const assignment = { homeroomTeacherId: users[role].id };
+      for (const pending of [
+        createClass({ ...body, ...assignment }, 'deputy'),
+        updateHomeroomTeacher(existing.id, assignment, 'deputy'),
+      ]) {
+        await pending.expect(400, {
+          statusCode: 400,
+          message: 'Классным руководителем может быть только учитель',
+          error: 'Bad Request',
+        });
+      }
     }
     expect(await getClassRows(currentYearId)).toEqual([existing]);
   });

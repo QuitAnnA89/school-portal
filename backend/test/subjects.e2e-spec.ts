@@ -103,7 +103,7 @@ describe('Предметы (e2e)', () => {
     await app.close();
   });
 
-  it('требует входа, запрещает чтение ученику и изменение учителю', async () => {
+  it('требует входа, запрещает чтение ученику и изменение учителю и администратору', async () => {
     const [subject] = await seedSubjects('Математика');
     const body = { name: 'Физика' };
     for (const pending of [
@@ -120,9 +120,11 @@ describe('Предметы (e2e)', () => {
     }
     for (const pending of [
       getSubjects('student'),
-      createSubject(body, 'teacher'),
-      updateSubject(subject.id, body, 'teacher'),
-      deleteSubject(subject.id, 'teacher'),
+      ...(['teacher', 'admin'] as const).flatMap((role) => [
+        createSubject(body, role),
+        updateSubject(subject.id, body, role),
+        deleteSubject(subject.id, role),
+      ]),
     ]) {
       await pending.expect(403, {
         statusCode: 403,
@@ -150,7 +152,7 @@ describe('Предметы (e2e)', () => {
     }
   });
 
-  it('завуч создаёт предмет, директор переименовывает, администратор удаляет', async () => {
+  it('завуч создаёт и удаляет предмет, директор переименовывает', async () => {
     const name = '\t\u00A0 МаТеМаТиКа \n';
     const created = await createSubject({ name }, 'deputy').expect(201);
     const rows = await getSubjectRows();
@@ -165,7 +167,7 @@ describe('Предметы (e2e)', () => {
     await updateSubject(row.id, body, 'director').expect(200, renamed);
     expect(await getSubjectRows()).toEqual([renamed, keep]);
 
-    await deleteSubject(row.id, 'admin').expect(204, '');
+    await deleteSubject(row.id, 'deputy').expect(204, '');
     expect(await getSubjectRows()).toEqual([keep]);
   });
 
@@ -270,7 +272,7 @@ describe('Предметы (e2e)', () => {
       .update(class_subjects)
       .set({ deleted_at: new Date() })
       .where(eq(class_subjects.subject_id, subject.id));
-    await deleteSubject(subject.id, 'admin').expect(409, {
+    await deleteSubject(subject.id, 'director').expect(409, {
       statusCode: 409,
       message: 'Запись используется, её нельзя удалить',
       error: 'Conflict',
@@ -284,7 +286,7 @@ describe('Предметы (e2e)', () => {
       grade_type_id: testGradeTypeId,
       subject_id: subject.id,
     });
-    await deleteSubject(subject.id, 'admin').expect(409, {
+    await deleteSubject(subject.id, 'director').expect(409, {
       statusCode: 409,
       message: 'Запись используется, её нельзя удалить',
       error: 'Conflict',

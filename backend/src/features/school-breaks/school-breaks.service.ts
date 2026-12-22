@@ -1,4 +1,5 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
 import type { Role } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -38,7 +39,7 @@ export class SchoolBreaksService {
     if (year === undefined) {
       throw new NotFoundException('Учебный год не найден');
     }
-    if (year.status !== 'current' && !canManageCalendar(roles)) {
+    if (!canViewAcademicYear(year.status, roles)) {
       throw new ForbiddenException(
         'Нет доступа к календарю этого учебного года',
       );

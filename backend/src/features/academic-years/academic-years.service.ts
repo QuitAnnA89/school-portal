@@ -9,7 +9,9 @@ import { AcademicYearsRepository } from './academic-years.repository.js';
 import type {
   AcademicYearResponse,
   AcademicYearsResponse,
+  CurrentAcademicYearResponse,
 } from './interfaces/index.js';
+import { canViewAcademicYear } from './utils/index.js';
 
 @Injectable()
 export class AcademicYearsService {
@@ -23,7 +25,17 @@ export class AcademicYearsService {
     return this.academicYearsRepository.findById(id);
   }
 
-  async getCurrentAndDraftYears(): Promise<AcademicYearsResponse> {
+  async getAccessibleYears(
+    roles: Role[],
+  ): Promise<AcademicYearsResponse | CurrentAcademicYearResponse> {
+    if (!canViewAcademicYear('draft', roles)) {
+      const current = await this.academicYearsRepository.findCurrentYear();
+      if (current === undefined) {
+        throw new NotFoundException('Текущий учебный год не создан');
+      }
+      return { current: this.toResponse(current) };
+    }
+
     const years = await this.academicYearsRepository.findCurrentAndDraftYears();
     const current = years.find((year) => year.status === 'current');
     const draft = years.find((year) => year.status === 'draft');

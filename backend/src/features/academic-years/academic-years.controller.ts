@@ -18,6 +18,7 @@ import {
 import type {
   AcademicYearResponse,
   AcademicYearsResponse,
+  CurrentAcademicYearResponse,
 } from './interfaces/index.js';
 
 @Controller('academic-years')
@@ -25,8 +26,10 @@ export class AcademicYearsController {
   constructor(private readonly academicYearsService: AcademicYearsService) {}
 
   @Get()
-  async getCurrentAndDraftYears(): Promise<AcademicYearsResponse> {
-    return this.academicYearsService.getCurrentAndDraftYears();
+  async getAccessibleYears(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<AcademicYearsResponse | CurrentAcademicYearResponse> {
+    return this.academicYearsService.getAccessibleYears(user.roles);
   }
 
   @Post('start-next')
