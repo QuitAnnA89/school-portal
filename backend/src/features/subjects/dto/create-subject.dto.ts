@@ -1,13 +1,7 @@
-import { OptionalIdArray } from '@/common/decorators/index.js';
-import { Transform } from 'class-transformer';
-import { IsString, Length } from 'class-validator';
+import { OptionalIdArray, ShortName } from '@/common/decorators/index.js';
 
 export class CreateSubjectDto {
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
-  @IsString()
-  @Length(1, 100)
+  @ShortName()
   name: string;
 
   @OptionalIdArray()

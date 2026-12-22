@@ -187,6 +187,23 @@ describe('Предметы (e2e)', () => {
     expect(await getSubjectRows()).toEqual([subject]);
   });
 
+  it('отклоняет нулевой символ в названии при создании и переименовании', async () => {
+    const [subject] = await seedSubjects('Исходный');
+    const body = { name: ' Но\u0000вый ' };
+
+    for (const pending of [
+      createSubject(body, 'deputy'),
+      updateSubject(subject.id, body, 'deputy'),
+    ]) {
+      await pending.expect(400, {
+        statusCode: 400,
+        message: ['Название содержит недопустимый символ'],
+        error: 'Bad Request',
+      });
+      expect(await getSubjectRows()).toEqual([subject]);
+    }
+  });
+
   it('запрещает повтор названия, но разрешает сменить регистр у того же предмета', async () => {
     const [math, physics] = await seedSubjects('Математика', 'Физика');
 

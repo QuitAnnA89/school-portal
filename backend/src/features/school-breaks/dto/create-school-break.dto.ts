@@ -1,17 +1,9 @@
+import { ShortName } from '@/common/decorators/index.js';
 import {
   schoolBreakTypeEnum,
   type SchoolBreakType,
 } from '@/infrastructure/db/schema/index.js';
-import { Transform } from 'class-transformer';
-import {
-  IsIn,
-  IsInt,
-  IsString,
-  Length,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsString, Matches, Max, Min } from 'class-validator';
 import { CALENDAR_DATE_PATTERN } from '../utils/index.js';
 
 export class CreateSchoolBreakDto {
@@ -23,11 +15,7 @@ export class CreateSchoolBreakDto {
   @IsIn(schoolBreakTypeEnum.enumValues)
   type: SchoolBreakType;
 
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
-  @IsString()
-  @Length(1, 100)
+  @ShortName()
   name: string;
 
   @IsString()

@@ -279,6 +279,26 @@ describe('Каникулы и праздники (e2e)', () => {
     expect(await getSchoolBreakRows(currentYearId)).toEqual([period]);
   });
 
+  it('отклоняет нулевой символ в названии при создании и изменении периода', async () => {
+    onTestFinished(removeCurrentBreaks);
+    const [period] = await seedSchoolBreaks(
+      holiday(currentYearId, '2083-11-04'),
+    );
+    const name = ' День\u0000 школы ';
+
+    for (const pending of [
+      createSchoolBreak({ ...holiday(currentYearId, '2083-11-05'), name }),
+      updateSchoolBreak(period.id, { name }),
+    ]) {
+      await pending.expect(400, {
+        statusCode: 400,
+        message: ['Название содержит недопустимый символ'],
+        error: 'Bad Request',
+      });
+      expect(await getSchoolBreakRows(currentYearId)).toEqual([period]);
+    }
+  });
+
   it('принимает границы года и 29 февраля, сортирует периоды и фильтрует год', async () => {
     onTestFinished(removeCurrentBreaks);
     const periods = [

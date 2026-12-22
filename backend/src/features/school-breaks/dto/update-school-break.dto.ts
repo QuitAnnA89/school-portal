@@ -1,9 +1,9 @@
+import { ShortName } from '@/common/decorators/index.js';
 import {
   schoolBreakTypeEnum,
   type SchoolBreakType,
 } from '@/infrastructure/db/schema/index.js';
-import { Transform } from 'class-transformer';
-import { IsIn, IsString, Length, Matches, ValidateIf } from 'class-validator';
+import { IsIn, IsString, Matches, ValidateIf } from 'class-validator';
 import { CALENDAR_DATE_PATTERN } from '../utils/index.js';
 
 export class UpdateSchoolBreakDto {
@@ -16,11 +16,7 @@ export class UpdateSchoolBreakDto {
   @ValidateIf(
     (_object: UpdateSchoolBreakDto, value: unknown) => value !== undefined,
   )
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
-  @IsString()
-  @Length(1, 100)
+  @ShortName()
   name?: string;
 
   @ValidateIf(
