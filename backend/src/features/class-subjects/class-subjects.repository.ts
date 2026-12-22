@@ -13,22 +13,6 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
-const rowFields = {
-  id: class_subjects.id,
-  class_id: class_subjects.class_id,
-  lessons_per_week: class_subjects.lessons_per_week,
-  subject: {
-    id: subjects.id,
-    name: subjects.name,
-  },
-  teacher: {
-    id: users.id,
-    last_name: users.last_name,
-    name: users.name,
-    middle_name: users.middle_name,
-  },
-};
-
 @Injectable()
 export class ClassSubjectsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
@@ -162,7 +146,21 @@ export class ClassSubjectsRepository {
   private findClassSubjectRows(tx?: Transaction) {
     const db = tx ?? this.db;
     return db
-      .select(rowFields)
+      .select({
+        id: class_subjects.id,
+        class_id: class_subjects.class_id,
+        lessons_per_week: class_subjects.lessons_per_week,
+        subject: {
+          id: subjects.id,
+          name: subjects.name,
+        },
+        teacher: {
+          id: users.id,
+          last_name: users.last_name,
+          name: users.name,
+          middle_name: users.middle_name,
+        },
+      })
       .from(class_subjects)
       .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
       .leftJoin(users, eq(class_subjects.teacher_id, users.id));

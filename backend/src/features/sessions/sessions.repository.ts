@@ -12,7 +12,6 @@ import type {
   RefreshTokenOwner,
   RotateResult,
 } from './interfaces/index.js';
-import { lifetimeFields } from './session-lifetime-fields.js';
 import { classifyRefreshToken, isSessionActive } from './session-policy.js';
 
 @Injectable()
@@ -44,7 +43,7 @@ export class SessionsRepository {
 
   async findSessionLifetime(sessionId: string, userId: string) {
     const rows = await this.db
-      .select(lifetimeFields)
+      .select(this.getLifetimeFields())
       .from(sessions)
       .where(and(eq(sessions.id, sessionId), eq(sessions.user_id, userId)));
     return rows.at(0);
@@ -114,7 +113,7 @@ export class SessionsRepository {
   ): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       const ownedSessions = await tx
-        .select({ id: sessions.id, ...lifetimeFields })
+        .select({ id: sessions.id, ...this.getLifetimeFields() })
         .from(sessions)
         .where(and(eq(sessions.user_id, userId), isNull(sessions.revoked_at)))
         .orderBy(sessions.id)
@@ -177,13 +176,20 @@ export class SessionsRepository {
     });
   }
 
+  private getLifetimeFields() {
+    return {
+      revoked_at: sessions.revoked_at,
+      expires_at: sessions.expires_at,
+    };
+  }
+
   private async lockSessionByToken(tx: Transaction, tokenHash: string) {
     const rows = await tx
       .select({
         id: sessions.id,
         user_id: sessions.user_id,
         remember_me: sessions.remember_me,
-        ...lifetimeFields,
+        ...this.getLifetimeFields(),
       })
       .from(refresh_tokens)
       .innerJoin(sessions, eq(refresh_tokens.session_id, sessions.id))

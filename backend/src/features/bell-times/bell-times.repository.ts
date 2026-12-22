@@ -31,13 +31,6 @@ import {
 import type { BellDayWrite } from './interfaces/index.js';
 import { assignScheduleIds, toBellScheduleRow } from './utils/index.js';
 
-const bellBlockFields = {
-  position: bell_blocks.position,
-  type: bell_blocks.type,
-  start_time: bell_blocks.start_time,
-  end_time: bell_blocks.end_time,
-};
-
 @Injectable()
 export class BellTimesRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
@@ -85,7 +78,7 @@ export class BellTimesRepository {
       .as('effective_schedules');
 
     const blocks = this.db
-      .select(bellBlockFields)
+      .select(this.getBellBlockFields())
       .from(bell_blocks)
       .where(eq(bell_blocks.schedule_id, effective.id))
       .orderBy(asc(bell_blocks.position))
@@ -214,6 +207,15 @@ export class BellTimesRepository {
     });
   }
 
+  private getBellBlockFields() {
+    return {
+      position: bell_blocks.position,
+      type: bell_blocks.type,
+      start_time: bell_blocks.start_time,
+      end_time: bell_blocks.end_time,
+    };
+  }
+
   private classScope(academicYearId: number, classIds?: string[]) {
     return and(
       eq(classes.academic_year_id, academicYearId),
@@ -224,7 +226,7 @@ export class BellTimesRepository {
   private findScheduleRows(condition: SQL | undefined, tx?: Transaction) {
     const db = tx ?? this.db;
     return db
-      .select({ ...bellScheduleFields, ...bellBlockFields })
+      .select({ ...bellScheduleFields, ...this.getBellBlockFields() })
       .from(bell_schedules)
       .innerJoin(classes, eq(classes.id, bell_schedules.class_id))
       .innerJoin(bell_blocks, eq(bell_blocks.schedule_id, bell_schedules.id))

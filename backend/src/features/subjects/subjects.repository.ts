@@ -13,22 +13,20 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
-const subjectFields = { id: subjects.id, name: subjects.name };
-
 @Injectable()
 export class SubjectsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async findAll() {
     return this.db
-      .select(subjectFields)
+      .select(this.getSubjectFields())
       .from(subjects)
       .orderBy(asc(subjectNameOrder));
   }
 
   async findById(id: number) {
     const rows = await this.db
-      .select(subjectFields)
+      .select(this.getSubjectFields())
       .from(subjects)
       .where(eq(subjects.id, id));
 
@@ -57,13 +55,13 @@ export class SubjectsRepository {
         .update(subjects)
         .set({ name })
         .where(eq(subjects.id, id))
-        .returning(subjectFields);
+        .returning(this.getSubjectFields());
       return rows.at(0);
     }
 
     return this.db.transaction(async (tx) => {
       const [subject] = await tx
-        .select(subjectFields)
+        .select(this.getSubjectFields())
         .from(subjects)
         .where(eq(subjects.id, id))
         .for('update');
@@ -101,6 +99,10 @@ export class SubjectsRepository {
     return rows.at(0);
   }
 
+  private getSubjectFields() {
+    return { id: subjects.id, name: subjects.name };
+  }
+
   private async insertSubject(
     data: Pick<NewSubject, 'name'>,
     tx?: Transaction,
@@ -109,7 +111,7 @@ export class SubjectsRepository {
     const [created] = await db
       .insert(subjects)
       .values(data)
-      .returning(subjectFields);
+      .returning(this.getSubjectFields());
     return created;
   }
 

@@ -8,21 +8,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
 import { termDateUpdate } from './term-write.js';
 
-const termFields = {
-  id: terms.id,
-  academic_year_id: terms.academic_year_id,
-  number: terms.number,
-  start_date: terms.start_date,
-  end_date: terms.end_date,
-};
-
 @Injectable()
 export class TermsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async findByAcademicYearId(academicYearId: number) {
     return this.db
-      .select(termFields)
+      .select(this.getTermFields())
       .from(terms)
       .where(eq(terms.academic_year_id, academicYearId))
       .orderBy(asc(terms.number));
@@ -57,9 +49,19 @@ export class TermsRepository {
           })),
         )
         .onConflictDoUpdate(termDateUpdate)
-        .returning(termFields);
+        .returning(this.getTermFields());
 
       return saved.sort((a, b) => a.number - b.number);
     });
+  }
+
+  private getTermFields() {
+    return {
+      id: terms.id,
+      academic_year_id: terms.academic_year_id,
+      number: terms.number,
+      start_date: terms.start_date,
+      end_date: terms.end_date,
+    };
   }
 }
