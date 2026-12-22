@@ -8,8 +8,8 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray, sql } from 'drizzle-orm';
-import request, { type Response } from 'supertest';
+import { eq, inArray } from 'drizzle-orm';
+import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
 import {
@@ -17,6 +17,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
+  runWithLock,
   type TestUsers,
 } from './utils/index.js';
 
@@ -41,7 +42,7 @@ describe('Классы (e2e)', () => {
       .set('Authorization', auth(role));
   const createClass = (body: object, role: Role) =>
     http().post('/classes').set('Authorization', auth(role)).send(body);
-  const updateTeacher = (classId: string, body: object, role: Role) =>
+  const updateHomeroomTeacher = (classId: string, body: object, role: Role) =>
     http()
       .patch(`/classes/${classId}/homeroom-teacher`)
       .set('Authorization', auth(role))
@@ -132,7 +133,11 @@ describe('Классы (e2e)', () => {
     for (const pending of [
       getClasses(currentYearId, 'student'),
       createClass({ classNumber: 1, academicYearId: currentYearId }, 'teacher'),
-      updateTeacher(existing.id, { homeroomTeacherId: teacher.id }, 'teacher'),
+      updateHomeroomTeacher(
+        existing.id,
+        { homeroomTeacherId: teacher.id },
+        'teacher',
+      ),
     ]) {
       await pending.expect(403, {
         statusCode: 403,
@@ -241,10 +246,13 @@ describe('Классы (e2e)', () => {
       [null, 'deputy'],
     ] as const) {
       const homeroomTeacherId = homeroomTeacher?.id ?? null;
-      await updateTeacher(row.id, { homeroomTeacherId }, role).expect(200, {
-        ...schoolClass,
-        homeroomTeacher,
-      });
+      await updateHomeroomTeacher(row.id, { homeroomTeacherId }, role).expect(
+        200,
+        {
+          ...schoolClass,
+          homeroomTeacher,
+        },
+      );
       expect(await getClassRows(currentYearId)).toEqual([
         { ...row, homeroomTeacherId },
       ]);
@@ -272,7 +280,7 @@ describe('Классы (e2e)', () => {
           .where(eq(users_roles.user_id, candidate.id));
       }
 
-      await updateTeacher(
+      await updateHomeroomTeacher(
         row.id,
         { homeroomTeacherId: candidate.id },
         'deputy',
@@ -304,7 +312,7 @@ describe('Классы (e2e)', () => {
       });
     }
     expect(await getClassRows(missingYearId)).toEqual([]);
-    await updateTeacher(
+    await updateHomeroomTeacher(
       missingUuid,
       { homeroomTeacherId: null },
       'deputy',
@@ -331,12 +339,12 @@ describe('Классы (e2e)', () => {
         'deputy',
       ).expect(400);
     }
-    await updateTeacher(
+    await updateHomeroomTeacher(
       'not-a-uuid',
       { homeroomTeacherId: null },
       'deputy',
     ).expect(400);
-    await updateTeacher(existing.id, {}, 'deputy').expect(400);
+    await updateHomeroomTeacher(existing.id, {}, 'deputy').expect(400);
     expect(await getClassRows(currentYearId)).toEqual([existing]);
   });
 
@@ -356,7 +364,7 @@ describe('Классы (e2e)', () => {
     const assignment = { homeroomTeacherId: users.student.id };
     for (const pending of [
       createClass({ ...body, ...assignment }, 'deputy'),
-      updateTeacher(existing.id, assignment, 'deputy'),
+      updateHomeroomTeacher(existing.id, assignment, 'deputy'),
     ]) {
       await pending.expect(400, {
         statusCode: 400,
@@ -395,7 +403,7 @@ describe('Классы (e2e)', () => {
         { classNumber: 7, academicYearId: currentYearId, ...assignment },
         'deputy',
       ),
-      updateTeacher(class6.id, assignment, 'deputy'),
+      updateHomeroomTeacher(class6.id, assignment, 'deputy'),
     ]) {
       await pending.expect(409, {
         statusCode: 409,
@@ -423,7 +431,7 @@ describe('Классы (e2e)', () => {
       error: 'Conflict',
     });
 
-    await updateTeacher(
+    await updateHomeroomTeacher(
       closedClass.id,
       { homeroomTeacherId: teacher.id },
       'deputy',
@@ -448,58 +456,38 @@ describe('Классы (e2e)', () => {
           .where(eq(academic_years.id, currentYearId));
       });
 
-      let response: Promise<Response> | undefined;
-      try {
-        await db.transaction(async (tx) => {
-          await tx
+      const creating = operation === 'создание класса';
+      const classRequest = creating
+        ? createClass(
+            { classNumber: 6, academicYearId: currentYearId },
+            'deputy',
+          )
+        : updateHomeroomTeacher(
+            existingClass.id,
+            { homeroomTeacherId: teacher.id },
+            'deputy',
+          );
+
+      await runWithLock(
+        db,
+        (tx) =>
+          tx
             .update(academic_years)
             .set({ status: 'closed' })
-            .where(eq(academic_years.id, currentYearId));
-
-          const classRequest =
-            operation === 'создание класса'
-              ? createClass(
-                  { classNumber: 6, academicYearId: currentYearId },
-                  'deputy',
-                )
-              : updateTeacher(
-                  existingClass.id,
-                  { homeroomTeacherId: teacher.id },
-                  'deputy',
-                );
-          response = classRequest
-            .timeout({ deadline: 4000 })
-            .then((res) => res);
-
-          // Запрос должен дождаться коммита, прежде чем читать статус года.
-          await vi.waitFor(
-            async () => {
-              const { rows } = await tx.execute(sql`
-              SELECT DISTINCT pid FROM pg_locks
-              WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
-            `);
-              expect(rows).toHaveLength(1);
-            },
-            { timeout: 2000 },
-          );
-        });
-      } finally {
-        // Запрос завершится после коммита или отката, до очистки данных теста.
-        await response;
-      }
-
-      const result = await response;
-      expect(result?.status).toBe(409);
-      expect(result?.body).toEqual({
-        statusCode: 409,
-        message:
-          operation === 'создание класса'
-            ? 'Нельзя создавать классы в закрытом учебном году'
-            : 'Нельзя изменять классы в закрытом учебном году',
-        error: 'Conflict',
-      });
+            .where(eq(academic_years.id, currentYearId)),
+        [
+          classRequest.expect(409, {
+            statusCode: 409,
+            message: creating
+              ? 'Нельзя создавать классы в закрытом учебном году'
+              : 'Нельзя изменять классы в закрытом учебном году',
+            error: 'Conflict',
+          }),
+        ],
+      );
       expect(await getClassRows(currentYearId)).toEqual([existingClass]);
     },
+    10_000,
   );
 
   it.each([0, 12])(

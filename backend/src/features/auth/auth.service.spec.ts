@@ -1,9 +1,9 @@
 import * as security from '@/common/security/index.js';
 import { SessionsService } from '@/features/sessions/index.js';
+import { UsersService } from '@/features/users/index.js';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
-import { UsersService } from '@/features/users/index.js';
 import { AuthService } from './auth.service.js';
 
 function createSessionsServiceMock() {
@@ -42,7 +42,6 @@ describe('AuthService', () => {
         },
       ],
     }).compile();
-
     service = module.get(AuthService);
     await service.onModuleInit();
   });

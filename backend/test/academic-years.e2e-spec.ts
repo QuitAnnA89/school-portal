@@ -8,6 +8,8 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
+  runWithLock,
   type TestUsers,
 } from './utils/index.js';
 
@@ -168,7 +170,7 @@ describe('Учебные годы (e2e)', () => {
 
   it('два запроса с одним ID сдвигают год только один раз', async () => {
     const [current, draft] = await seedPair();
-    const responses = await Promise.all([
+    const responses = await runWithLock(db, lockTable(academic_years), [
       startNextYear(current.id, 'deputy'),
       startNextYear(current.id, 'director'),
     ]);
@@ -191,5 +193,5 @@ describe('Учебные годы (e2e)', () => {
       message: 'Указанный учебный год больше не текущий',
       error: 'Conflict',
     });
-  });
+  }, 10_000);
 });

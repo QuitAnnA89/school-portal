@@ -9,7 +9,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import { BadRequestException, type INestApplication } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -17,6 +17,7 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -164,10 +165,16 @@ describe('Каникулы и праздники (e2e)', () => {
     const [existing] = await seedSchoolBreaks(
       holiday(currentYearId, '2083-11-03'),
     );
-    await http()
-      .get(`/school-breaks?academicYearId=${currentYearId}`)
-      .expect(401);
-    await http().post('/school-breaks').send(body).expect(401);
+    for (const pending of [
+      http().get(`/school-breaks?academicYearId=${currentYearId}`),
+      http().post('/school-breaks').send(body),
+    ]) {
+      await pending.expect(401, {
+        statusCode: 401,
+        message: 'Требуется авторизация',
+        error: 'Unauthorized',
+      });
+    }
 
     for (const role of ['student', 'parent', 'teacher', 'admin'] as const) {
       await getSchoolBreaks(currentYearId, role).expect(200, [existing]);
@@ -182,7 +189,11 @@ describe('Каникулы и праздники (e2e)', () => {
       message: 'Нет доступа к календарю этого учебного года',
       error: 'Forbidden',
     });
-    await createSchoolBreak(body, 'teacher').expect(403);
+    await createSchoolBreak(body, 'teacher').expect(403, {
+      statusCode: 403,
+      message: 'Forbidden resource',
+      error: 'Forbidden',
+    });
     for (const req of [
       createSchoolBreak({ ...body, academicYearId: 2_147_483_647 }, 'admin'),
       updateSchoolBreak(existing.id, { type: 'vacation' }, 'admin'),
@@ -469,7 +480,7 @@ describe('Каникулы и праздники (e2e)', () => {
     // Блокировка пропускает ранние SELECT и задерживает оба FOR UPDATE.
     const responses = await runWithLock(
       db,
-      sql`LOCK TABLE ${academic_years} IN EXCLUSIVE MODE`,
+      lockTable(academic_years),
       periods.map((body) => createSchoolBreak(body)),
     );
     const [created, conflict] = responses.toSorted(

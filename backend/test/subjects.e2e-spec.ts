@@ -16,6 +16,8 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
+  runWithLock,
   type TestUsers,
 } from './utils/index.js';
 
@@ -207,7 +209,7 @@ describe('Предметы (e2e)', () => {
   });
 
   it('два одновременных запроса с разным регистром создают один предмет', async () => {
-    const responses = await Promise.all([
+    const responses = await runWithLock(db, lockTable(subjects), [
       createSubject({ name: 'География' }, 'director'),
       createSubject({ name: 'география' }, 'deputy'),
     ]);
@@ -229,7 +231,7 @@ describe('Предметы (e2e)', () => {
     expect(['География', 'география']).toContain(row.name);
     const winner = responses.find(({ status }) => status === 201);
     expect(winner?.body).toEqual(row);
-  });
+  }, 10_000);
 
   it('отклоняет неверный ID при изменении и удалении', async () => {
     await updateSubject('abc', { name: 'Новое' }, 'deputy').expect(400);

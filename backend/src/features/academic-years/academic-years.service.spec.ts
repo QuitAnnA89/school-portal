@@ -25,30 +25,27 @@ function makeYear(overrides: Partial<YearRow> = {}): YearRow {
 }
 
 describe('AcademicYearsService', () => {
-  let academicYearsRepository: ReturnType<
-    typeof createAcademicYearsRepositoryMock
-  >;
+  let repository: ReturnType<typeof createAcademicYearsRepositoryMock>;
   let service: AcademicYearsService;
 
   beforeEach(async () => {
-    academicYearsRepository = createAcademicYearsRepositoryMock();
+    repository = createAcademicYearsRepositoryMock();
 
     const module = await Test.createTestingModule({
       providers: [
         AcademicYearsService,
         {
           provide: AcademicYearsRepository,
-          useValue: academicYearsRepository,
+          useValue: repository,
         },
       ],
     }).compile();
-
     service = module.get(AcademicYearsService);
   });
 
   describe('getCurrentAndDraftYears', () => {
     it('выбирает текущий год и черновик по статусу независимо от порядка строк', async () => {
-      academicYearsRepository.findCurrentAndDraftYears.mockResolvedValue([
+      repository.findCurrentAndDraftYears.mockResolvedValue([
         makeYear({ id: 2, start_year: 2027, status: 'draft' }),
         makeYear({ id: 1, start_year: 2026, status: 'current' }),
       ]);
@@ -71,7 +68,7 @@ describe('AcademicYearsService', () => {
         [makeYear({ id: 1, start_year: 2026, status: 'current' })],
       ],
     ])('выбрасывает NotFoundException, если %s', async (_label, rows) => {
-      academicYearsRepository.findCurrentAndDraftYears.mockResolvedValue(rows);
+      repository.findCurrentAndDraftYears.mockResolvedValue(rows);
 
       await expect(service.getCurrentAndDraftYears()).rejects.toThrow(
         new NotFoundException('Текущий учебный год или черновик не создан'),
@@ -79,7 +76,7 @@ describe('AcademicYearsService', () => {
     });
 
     it('отклоняет черновик не следующего учебного года', async () => {
-      academicYearsRepository.findCurrentAndDraftYears.mockResolvedValue([
+      repository.findCurrentAndDraftYears.mockResolvedValue([
         makeYear({ id: 1, start_year: 2026, status: 'current' }),
         makeYear({ id: 2, start_year: 2028, status: 'draft' }),
       ]);
@@ -99,7 +96,7 @@ describe('AcademicYearsService', () => {
     ] as const)(
       'преобразует результат репозитория %s в ошибку',
       async (result, message) => {
-        academicYearsRepository.startNextYear.mockResolvedValue(result);
+        repository.startNextYear.mockResolvedValue(result);
 
         await expect(service.startNextYear(1)).rejects.toThrow(
           new ConflictException(message),

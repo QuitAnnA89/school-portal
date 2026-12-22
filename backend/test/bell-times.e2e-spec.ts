@@ -11,7 +11,7 @@ import {
   type Weekday,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -19,6 +19,8 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
+  rejectTableWrites,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -192,11 +194,10 @@ describe('Звонки (e2e)', () => {
       { type: 'lesson', startTime: '10:00', endTime: '10:40' },
     ];
     const create = () => put([{ ...day, blocks }]);
-    const responses = await runWithLock(
-      db,
-      sql`LOCK TABLE ${academic_years} IN EXCLUSIVE MODE`,
-      [create(), create()],
-    );
+    const responses = await runWithLock(db, lockTable(academic_years), [
+      create(),
+      create(),
+    ]);
     const schedules = await getSchedules();
     expect(schedules).toEqual([
       { id: expect.any(Number), ...day, oneOff: false },
@@ -645,7 +646,7 @@ describe('Звонки (e2e)', () => {
       200,
       expected,
     );
-    await remove(override.id).expect(204);
+    await remove(override.id).expect(204, '');
     await get({ classId: previewClassId, date: day.effectiveFrom }).expect(
       200,
       [
@@ -717,13 +718,13 @@ describe('Звонки (e2e)', () => {
     const originalBlocks = await getBlocks(before[0].id);
 
     // Провоцируем ошибку INSERT блоков после записи заголовков сеток.
-    await db.execute(sql`ALTER TABLE ${bell_blocks}
-      ADD CONSTRAINT bell_blocks_test_reject_noon CHECK (start_time <> TIME '12:34')`);
-    onTestFinished(async () => {
-      await db.execute(
-        sql`ALTER TABLE ${bell_blocks} DROP CONSTRAINT bell_blocks_test_reject_noon`,
-      );
-    });
+    await rejectTableWrites(
+      db,
+      bell_blocks,
+      'bell_blocks_test_reject_noon',
+      eq(bell_blocks.start_time, '12:34'),
+    );
+
     await put([
       { ...day, blocks: [lesson('09:30', '10:10')] },
       {

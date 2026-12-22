@@ -1,11 +1,11 @@
 import { hashPassword } from '@/common/security/index.js';
+import { UsersRepository } from '@/features/users/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   academic_years,
   subjects,
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
-import { UsersRepository } from '@/features/users/index.js';
 import type { INestApplication } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
@@ -22,11 +22,11 @@ describe('Проверка доступа (e2e)', () => {
   let accessToken: string;
   let draftYearId: number;
 
-  const auth = (token = accessToken) => ({ Authorization: `Bearer ${token}` });
+  const auth = (token = accessToken) => `Bearer ${token}`;
   const getClasses = (token?: string) =>
     request(app.getHttpServer())
       .get(`/classes?academicYearId=${draftYearId}`)
-      .set(auth(token));
+      .set('Authorization', auth(token));
 
   const removeDeputy = () =>
     db
@@ -72,7 +72,7 @@ describe('Проверка доступа (e2e)', () => {
 
     const denied = await request(app.getHttpServer())
       .post('/subjects')
-      .set(auth())
+      .set('Authorization', auth())
       .send({ name: 'Астрономия' })
       .expect(403, {
         statusCode: 403,
@@ -84,7 +84,7 @@ describe('Проверка доступа (e2e)', () => {
 
     await request(app.getHttpServer())
       .get('/subjects')
-      .set(auth())
+      .set('Authorization', auth())
       .expect(200, []);
 
     const draftDenied = await getClasses().expect(403, {
@@ -96,7 +96,7 @@ describe('Проверка доступа (e2e)', () => {
 
     await request(app.getHttpServer())
       .get('/users/me')
-      .set(auth())
+      .set('Authorization', auth())
       .expect(200, {
         id: userId,
         email,

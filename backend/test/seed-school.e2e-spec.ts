@@ -12,6 +12,7 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  rejectTableWrites,
   type TestUsers,
 } from './utils/index.js';
 
@@ -153,6 +154,21 @@ describe('Первоначальное заполнение школы (e2e)', (
     await repository.seed();
     expect(await getState()).toEqual(before);
     await getGradeTypes(math.id).expect(200, common);
+  });
+
+  it('откатывает вставку предметов и типов работ при сбое вставки привязок', async () => {
+    await db.insert(subjects).values({ name: 'Математика' });
+    const before = await getState();
+    await rejectTableWrites(
+      db,
+      grade_type_subjects,
+      'test_school_seed_rollback',
+    );
+
+    await expect(new SchoolSeedRepository(db).seed()).rejects.toMatchObject({
+      cause: { code: '23514', constraint: 'test_school_seed_rollback' },
+    });
+    expect(await getState()).toEqual(before);
   });
 
   it('отказывается дополнять неполный справочник и сохраняет исходные строки', async () => {

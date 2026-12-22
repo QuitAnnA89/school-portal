@@ -7,7 +7,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, notInArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -15,6 +15,8 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
+  rejectTableWrites,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -219,22 +221,18 @@ describe('Типы работ (e2e)', () => {
   it('при двух одновременных заменах оставляет один целый набор работ', async () => {
     const [subject] = await seedSubjects('Тест: два назначения');
     const [, first, second] = types;
-    const responses = await runWithLock(
-      db,
-      sql`LOCK TABLE subjects IN EXCLUSIVE MODE`,
-      [
-        updateSubject(
-          subject.id,
-          { additionalGradeTypeIds: [first.id] },
-          'director',
-        ),
-        updateSubject(
-          subject.id,
-          { additionalGradeTypeIds: [second.id] },
-          'deputy',
-        ),
-      ],
-    );
+    const responses = await runWithLock(db, lockTable(subjects), [
+      updateSubject(
+        subject.id,
+        { additionalGradeTypeIds: [first.id] },
+        'director',
+      ),
+      updateSubject(
+        subject.id,
+        { additionalGradeTypeIds: [second.id] },
+        'deputy',
+      ),
+    ]);
     for (const response of responses) {
       expect(response.status).toBe(200);
       expect(response.body).toEqual(subject);
@@ -329,17 +327,11 @@ describe('Типы работ (e2e)', () => {
       .values({ subject_id: subject.id, grade_type_id: previous.id });
     const before = await getOwnSubjects();
     const linksBefore = await getLinks();
-    const constraint = sql.identifier('test_grade_types_subject_rollback');
-
-    await db.execute(sql`
-      ALTER TABLE grade_type_subjects
-      ADD CONSTRAINT ${constraint} CHECK (false) NOT VALID
-    `);
-    onTestFinished(async () => {
-      await db.execute(sql`
-        ALTER TABLE grade_type_subjects DROP CONSTRAINT ${constraint}
-      `);
-    });
+    await rejectTableWrites(
+      db,
+      grade_type_subjects,
+      'test_grade_types_subject_rollback',
+    );
 
     const body = {
       name: 'Тест: новое название при откате',

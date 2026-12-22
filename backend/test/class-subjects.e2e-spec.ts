@@ -11,7 +11,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -19,6 +19,7 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -46,11 +47,11 @@ describe('Предметы классов (e2e)', () => {
   const http = () => request(app.getHttpServer());
   const path = (classId: string) => `/classes/${classId}/subjects`;
   const auth = (role: Role = 'deputy') => `Bearer ${users[role].accessToken}`;
-  const getSubjects = (classId: string, role?: Role) =>
+  const getClassSubjects = (classId: string, role?: Role) =>
     http().get(path(classId)).set('Authorization', auth(role));
-  const create = (classId: string, body: object, role?: Role) =>
+  const createClassSubject = (classId: string, body: object, role?: Role) =>
     http().post(path(classId)).set('Authorization', auth(role)).send(body);
-  const update = (
+  const updateClassSubject = (
     classId: string,
     id: number | string,
     body: object,
@@ -60,12 +61,16 @@ describe('Предметы классов (e2e)', () => {
       .patch(`${path(classId)}/${id}`)
       .set('Authorization', auth(role))
       .send(body);
-  const remove = (classId: string, id: number | string, role?: Role) =>
+  const deleteClassSubject = (
+    classId: string,
+    id: number | string,
+    role?: Role,
+  ) =>
     http()
       .delete(`${path(classId)}/${id}`)
       .set('Authorization', auth(role));
 
-  const getRows = (classId: string) =>
+  const getClassSubjectRows = (classId: string) =>
     db
       .select({
         id: class_subjects.id,
@@ -167,10 +172,10 @@ describe('Предметы классов (e2e)', () => {
       });
     }
     for (const pending of [
-      getSubjects(classId, 'student'),
-      create(classId, body, 'teacher'),
-      update(classId, missingId, { lessonsPerWeek: 4 }, 'teacher'),
-      remove(classId, missingId, 'teacher'),
+      getClassSubjects(classId, 'student'),
+      createClassSubject(classId, body, 'teacher'),
+      updateClassSubject(classId, missingId, { lessonsPerWeek: 4 }, 'teacher'),
+      deleteClassSubject(classId, missingId, 'teacher'),
     ]) {
       await pending.expect(403, {
         statusCode: 403,
@@ -182,8 +187,8 @@ describe('Предметы классов (e2e)', () => {
 
   it('добавляет предмет в черновик и сортирует список без учёта регистра', async () => {
     const body = { subjectId: algebra.id, lessonsPerWeek: 20 };
-    const created = await create(draft, body, 'admin').expect(201);
-    const [biologyRow, algebraRow] = await getRows(draft);
+    const created = await createClassSubject(draft, body, 'admin').expect(201);
+    const [biologyRow, algebraRow] = await getClassSubjectRows(draft);
     const base = { classId: draft, teacher: null };
     const added = {
       ...base,
@@ -192,7 +197,7 @@ describe('Предметы классов (e2e)', () => {
       lessonsPerWeek: 20,
     };
     expect(created.body).toEqual(added);
-    await getSubjects(draft, 'admin').expect(200, [
+    await getClassSubjects(draft, 'admin').expect(200, [
       added,
       { ...base, id: biologyRow.id, subject: biology, lessonsPerWeek: 2 },
     ]);
@@ -200,7 +205,7 @@ describe('Предметы классов (e2e)', () => {
 
   it('запрещает учителю читать черновик и архив', async () => {
     for (const id of [draft, closed]) {
-      await getSubjects(id, 'teacher').expect(403, {
+      await getClassSubjects(id, 'teacher').expect(403, {
         statusCode: 403,
         message: 'Нет доступа к предметам классов этого учебного года',
         error: 'Forbidden',
@@ -209,11 +214,11 @@ describe('Предметы классов (e2e)', () => {
   });
 
   it('не меняет предметы в закрытом году даже по запросу администратора', async () => {
-    const before = await getRows(closed);
+    const before = await getClassSubjectRows(closed);
     for (const pending of [
-      create(closed, { subjectId: biology.id, lessonsPerWeek: 2 }),
-      update(closed, closedSubjectId, { lessonsPerWeek: 4 }),
-      remove(closed, closedSubjectId, 'admin'),
+      createClassSubject(closed, { subjectId: biology.id, lessonsPerWeek: 2 }),
+      updateClassSubject(closed, closedSubjectId, { lessonsPerWeek: 4 }),
+      deleteClassSubject(closed, closedSubjectId, 'admin'),
     ]) {
       await pending.expect(409, {
         statusCode: 409,
@@ -221,13 +226,13 @@ describe('Предметы классов (e2e)', () => {
         error: 'Conflict',
       });
     }
-    expect(await getRows(closed)).toEqual(before);
+    expect(await getClassSubjectRows(closed)).toEqual(before);
   });
 
   it('создаёт, меняет, скрывает и восстанавливает предмет класса с прежним id', async () => {
     const body = { subjectId: algebra.id, lessonsPerWeek: 1 };
-    const created = await create(classId, body).expect(201);
-    const [row] = await getRows(classId);
+    const created = await createClassSubject(classId, body).expect(201);
+    const [row] = await getClassSubjectRows(classId);
     const base = { id: row.id, classId, subject: algebra };
     expect(created.body).toEqual({ ...base, lessonsPerWeek: 1, teacher: null });
 
@@ -242,25 +247,36 @@ describe('Предметы классов (e2e)', () => {
         middleName: 'Ивановна',
       },
     };
-    await update(classId, row.id, assignment, 'director').expect(200, assigned);
+    await updateClassSubject(classId, row.id, assignment, 'director').expect(
+      200,
+      assigned,
+    );
     const changed = { ...assigned, lessonsPerWeek: 6 };
-    await update(classId, row.id, { lessonsPerWeek: 6 }).expect(200, changed);
-    await update(classId, row.id, { teacherId: null }, 'admin').expect(200, {
+    await updateClassSubject(classId, row.id, { lessonsPerWeek: 6 }).expect(
+      200,
+      changed,
+    );
+    await updateClassSubject(
+      classId,
+      row.id,
+      { teacherId: null },
+      'admin',
+    ).expect(200, {
       ...changed,
       teacher: null,
     });
 
-    await remove(classId, row.id, 'admin').expect(204, '');
-    await getSubjects(classId, 'teacher').expect(200, []);
-    expect(await getRows(classId)).toEqual([
+    await deleteClassSubject(classId, row.id, 'admin').expect(204, '');
+    await getClassSubjects(classId, 'teacher').expect(200, []);
+    expect(await getClassSubjectRows(classId)).toEqual([
       { ...row, lessonsPerWeek: 6, deletedAt: expect.any(Date) },
     ]);
 
     for (const pending of [
-      update(classId, row.id, { teacherId: missingUuid }),
-      remove(classId, row.id),
-      update(classId, closedSubjectId, { lessonsPerWeek: 4 }),
-      remove(classId, closedSubjectId),
+      updateClassSubject(classId, row.id, { teacherId: missingUuid }),
+      deleteClassSubject(classId, row.id),
+      updateClassSubject(classId, closedSubjectId, { lessonsPerWeek: 4 }),
+      deleteClassSubject(classId, closedSubjectId),
     ]) {
       await pending.expect(404, {
         statusCode: 404,
@@ -270,50 +286,69 @@ describe('Предметы классов (e2e)', () => {
     }
 
     const restore = { subjectId: algebra.id, ...assignment };
-    await create(classId, restore).expect(201, assigned);
-    await getSubjects(classId, 'teacher').expect(200, [assigned]);
+    await createClassSubject(classId, restore).expect(201, assigned);
+    await getClassSubjects(classId, 'teacher').expect(200, [assigned]);
   });
 
   it('возвращает 400 при неверных полях, ссылках и ID', async () => {
     const base = { subjectId: biology.id, lessonsPerWeek: 2 };
-    await create(classId, { ...base, subjectId: missingId }).expect(400, {
-      statusCode: 400,
-      message: 'Предмет не найден',
-      error: 'Bad Request',
-    });
-    await create(classId, { ...base, teacherId: missingUuid }).expect(400, {
+    await createClassSubject(classId, { ...base, subjectId: missingId }).expect(
+      400,
+      {
+        statusCode: 400,
+        message: 'Предмет не найден',
+        error: 'Bad Request',
+      },
+    );
+    await createClassSubject(classId, {
+      ...base,
+      teacherId: missingUuid,
+    }).expect(400, {
       statusCode: 400,
       message: 'Учитель не найден',
       error: 'Bad Request',
     });
     const nonTeacher = { ...base, teacherId: users.admin.id };
-    await create(classId, nonTeacher).expect(400, {
+    await createClassSubject(classId, nonTeacher).expect(400, {
       statusCode: 400,
       message: 'Вести предмет может только учитель',
       error: 'Bad Request',
     });
     for (const lessonsPerWeek of [0, 21, null]) {
-      await create(classId, { ...base, lessonsPerWeek }).expect(400);
-      await update(classId, missingId, { lessonsPerWeek }).expect(400);
+      await createClassSubject(classId, { ...base, lessonsPerWeek }).expect(
+        400,
+      );
+      await updateClassSubject(classId, missingId, { lessonsPerWeek }).expect(
+        400,
+      );
     }
-    await update(classId, missingId, {}).expect(400, {
+    await updateClassSubject(classId, missingId, {}).expect(400, {
       statusCode: 400,
       message: 'Нужно передать lessonsPerWeek или teacherId',
       error: 'Bad Request',
     });
-    await update(classId, missingId, { teacherId: 'not-a-uuid' }).expect(400);
-    await getSubjects('abc').expect(400);
+    await updateClassSubject(classId, missingId, {
+      teacherId: 'not-a-uuid',
+    }).expect(400);
+    await getClassSubjects('abc').expect(400);
     for (const badId of ['abc', '0', '2147483648']) {
-      await update(classId, badId, { lessonsPerWeek: 2 }).expect(400);
+      await updateClassSubject(classId, badId, { lessonsPerWeek: 2 }).expect(
+        400,
+      );
     }
-    await remove(classId, '1.5').expect(400);
-    await create(classId, { ...base, subjectId: 'abc' }).expect(400);
+    await deleteClassSubject(classId, '1.5').expect(400);
+    await createClassSubject(classId, { ...base, subjectId: 'abc' }).expect(
+      400,
+    );
   });
 
   it('возвращает 404 для отсутствующего класса', async () => {
     for (const pending of [
-      getSubjects(missingUuid),
-      create(missingUuid, { subjectId: biology.id, lessonsPerWeek: 2 }),
+      getClassSubjects(missingUuid),
+      createClassSubject(missingUuid, {
+        subjectId: biology.id,
+        lessonsPerWeek: 2,
+      }),
     ]) {
       await pending.expect(404, {
         statusCode: 404,
@@ -325,7 +360,7 @@ describe('Предметы классов (e2e)', () => {
 
   it('отклоняет все три записи, если год закрывается после первой проверки', async () => {
     const [, currentYearId] = yearIds;
-    const before = await getRows(raceClose);
+    const before = await getClassSubjectRows(raceClose);
     onTestFinished(async () => {
       await db
         .update(academic_years)
@@ -335,11 +370,18 @@ describe('Предметы классов (e2e)', () => {
 
     const responses = await runWithLock(
       db,
-      sql`UPDATE academic_years SET status = 'closed' WHERE id = ${currentYearId}`,
+      (tx) =>
+        tx
+          .update(academic_years)
+          .set({ status: 'closed' })
+          .where(eq(academic_years.id, currentYearId)),
       [
-        create(raceClose, { subjectId: algebra.id, lessonsPerWeek: 3 }),
-        update(raceClose, before[0].id, { lessonsPerWeek: 4 }),
-        remove(raceClose, before[0].id),
+        createClassSubject(raceClose, {
+          subjectId: algebra.id,
+          lessonsPerWeek: 3,
+        }),
+        updateClassSubject(raceClose, before[0].id, { lessonsPerWeek: 4 }),
+        deleteClassSubject(raceClose, before[0].id),
       ],
     );
     for (const response of responses) {
@@ -350,7 +392,7 @@ describe('Предметы классов (e2e)', () => {
         error: 'Conflict',
       });
     }
-    expect(await getRows(raceClose)).toEqual(before);
+    expect(await getClassSubjectRows(raceClose)).toEqual(before);
   }, 10_000);
 
   it.each(['создания', 'восстановления'])(
@@ -365,15 +407,15 @@ describe('Предметы классов (e2e)', () => {
       ];
       const responses = await runWithLock(
         db,
-        sql`LOCK TABLE class_subjects IN EXCLUSIVE MODE`,
-        payloads.map((body) => create(raceClassId, body)),
+        lockTable(class_subjects),
+        payloads.map((body) => createClassSubject(raceClassId, body)),
       );
       expect(
         responses.map(({ status }) => status).sort((a, b) => a - b),
       ).toEqual([201, 409]);
       const winnerIndex = responses.findIndex(({ status }) => status === 201);
       const expected = payloads[winnerIndex];
-      const rows = await getRows(raceClassId);
+      const rows = await getClassSubjectRows(raceClassId);
       expect(rows).toHaveLength(1);
       const [row] = rows;
       expect(row).toMatchObject({

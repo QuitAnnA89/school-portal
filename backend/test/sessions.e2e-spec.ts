@@ -12,7 +12,7 @@ import {
 } from '@/infrastructure/db/schema/index.js';
 import { type INestApplication, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import request, { type Response } from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -21,6 +21,9 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
+  runInLockQueue,
+  runWithLock,
   login,
   type TestUsers,
 } from './utils/index.js';
@@ -71,11 +74,11 @@ describe('Сессии (e2e)', () => {
   const refresh = (cookie: string) => post('refresh').set('Cookie', cookie);
   const logout = (cookie: string) => post('logout').set('Cookie', cookie);
   const logoutAll = (token: string) =>
-    post('logout-all').set('Authorization', 'Bearer ' + token);
+    post('logout-all').set('Authorization', `Bearer ${token}`);
   const getMe = (token: string) =>
     request(app.getHttpServer())
       .get('/users/me')
-      .set('Authorization', 'Bearer ' + token);
+      .set('Authorization', `Bearer ${token}`);
 
   const teacherProfile = () => ({
     id: accounts.teacher.id,
@@ -204,7 +207,7 @@ describe('Сессии (e2e)', () => {
 
   it('при двух refresh выдаёт только один новый токен', async () => {
     const { refreshCookie, sid } = await signIn();
-    const responses = await Promise.all([
+    const responses = await runWithLock(db, lockTable(sessions), [
       refresh(refreshCookie),
       refresh(refreshCookie),
     ]);
@@ -223,7 +226,7 @@ describe('Сессии (e2e)', () => {
       { hash: hashOf(next), revoked: null },
     ]);
     await refresh(next).expect(200);
-  });
+  }, 10_000);
 
   it('повтор через 4999 мс сохраняет окно, через 5000 мс закрывает один вход', async () => {
     const start = freezeDate();
@@ -385,7 +388,7 @@ describe('Сессии (e2e)', () => {
     const history = await tokenRows(active.sid);
     const finished = await signIn();
     const rotated = await refresh(finished.refreshCookie).expect(200);
-    await logout(cookieOf(rotated)).expect(204);
+    await logout(cookieOf(rotated)).expect(204, '');
     const expired = await signIn();
     const idle = await signIn();
     const ago = (days: number) => new Date(Date.now() - days * day);
@@ -442,36 +445,25 @@ describe('Сессии (e2e)', () => {
     'закрывает вход в гонке, когда первым идёт %s',
     async (first) => {
       const { sid, refreshCookie } = await signIn();
-      const order = first === 'refresh' ? [refresh, logout] : [logout, refresh];
-      // Освобождаем строку только после постановки обоих запросов в очередь.
-      const pending = await db.transaction(async (tx) => {
-        await tx
-          .select({ id: sessions.id })
-          .from(sessions)
-          .where(eq(sessions.id, sid))
-          .for('update');
-        const queue: Promise<Response>[] = [];
-        for (const send of order) {
-          queue.push(send(refreshCookie).then((res) => res));
-          await vi.waitFor(
-            async () => {
-              const { rows } = await tx.execute(sql`
-                SELECT DISTINCT pid FROM pg_locks
-                WHERE relation = 'sessions'::regclass
-                  AND cardinality(pg_blocking_pids(pid)) > 0
-              `);
-              expect(rows).toHaveLength(queue.length);
-            },
-            { interval: 10, timeout: 3000 },
-          );
-        }
-        return queue;
-      });
-      const [renewal, exit] = await Promise.all(
-        first === 'refresh' ? pending : pending.reverse(),
+      const refreshFirst = first === 'refresh';
+      const renewalRequest = refresh(refreshCookie).expect(
+        'Content-Type',
+        /json/,
       );
-      expect(exit.status).toBe(204);
-      expect(exit.text).toBe('');
+      const exitRequest = logout(refreshCookie).expect(204, '');
+      const responses = await runInLockQueue(
+        db,
+        (tx) =>
+          tx
+            .select({ id: sessions.id })
+            .from(sessions)
+            .where(eq(sessions.id, sid))
+            .for('update'),
+        refreshFirst
+          ? [renewalRequest, exitRequest]
+          : [exitRequest, renewalRequest],
+      );
+      const [renewal, exit] = refreshFirst ? responses : responses.toReversed();
       expect(exit.get('Set-Cookie')?.[0]?.split('; ')).toEqual(
         expect.arrayContaining([
           'refresh_token=',
@@ -480,7 +472,7 @@ describe('Сессии (e2e)', () => {
         ]),
       );
       const failures = [await refresh(refreshCookie)];
-      if (first === 'refresh') {
+      if (refreshFirst) {
         expect(renewal.status).toBe(200);
         expect(renewal.body).toEqual({ accessToken: expect.any(String) });
         failures.push(await refresh(cookieOf(renewal)));
@@ -499,15 +491,16 @@ describe('Сессии (e2e)', () => {
       }
       expect((await session(sid)).revoked).toEqual(expect.any(Date));
       const rows = await tokenRows(sid);
-      expect(rows).toHaveLength(first === 'refresh' ? 2 : 1);
+      expect(rows).toHaveLength(refreshFirst ? 2 : 1);
       expect(rows.every((row) => row.revoked !== null)).toBe(true);
     },
+    10_000,
   );
 
   it('отклоняет logout-all без JWT, с отозванным или отсутствующим sid', async () => {
     const owner = await signIn();
     const active = await signIn();
-    await logout(owner.refreshCookie).expect(204);
+    await logout(owner.refreshCookie).expect(204, '');
     const payload = { sub: owner.sub, roles: ['teacher'] };
     for (const req of [
       post('logout-all'),

@@ -19,9 +19,7 @@ function createClassesRepositoryMock() {
 }
 
 function createAcademicYearsServiceMock() {
-  return {
-    getById: vi.fn<AcademicYearsService['getById']>(),
-  };
+  return { getById: vi.fn<AcademicYearsService['getById']>() };
 }
 
 function createUsersServiceMock() {
@@ -34,25 +32,24 @@ function createUsersServiceMock() {
 type YearResult = Awaited<ReturnType<AcademicYearsService['getById']>>;
 
 describe('ClassesService', () => {
-  let classesRepository: ReturnType<typeof createClassesRepositoryMock>;
+  let repository: ReturnType<typeof createClassesRepositoryMock>;
   let academicYearsService: ReturnType<typeof createAcademicYearsServiceMock>;
   let usersService: ReturnType<typeof createUsersServiceMock>;
   let service: ClassesService;
 
   beforeEach(async () => {
-    classesRepository = createClassesRepositoryMock();
+    repository = createClassesRepositoryMock();
     academicYearsService = createAcademicYearsServiceMock();
     usersService = createUsersServiceMock();
 
     const module = await Test.createTestingModule({
       providers: [
         ClassesService,
-        { provide: ClassesRepository, useValue: classesRepository },
+        { provide: ClassesRepository, useValue: repository },
         { provide: AcademicYearsService, useValue: academicYearsService },
         { provide: UsersService, useValue: usersService },
       ],
     }).compile();
-
     service = module.get(ClassesService);
   });
 
@@ -65,33 +62,33 @@ describe('ClassesService', () => {
           status,
           start_year: 2027,
         });
-        classesRepository.findByAcademicYearId.mockResolvedValue([]);
+        repository.findByAcademicYearId.mockResolvedValue([]);
 
         await expect(
           service.getByAcademicYear(2, ['teacher', 'admin']),
         ).resolves.toEqual([]);
-        expect(classesRepository.findByAcademicYearId).toHaveBeenCalledWith(2);
+        expect(repository.findByAcademicYearId).toHaveBeenCalledWith(2);
       },
     );
   });
 
   describe('create', () => {
-    it.each<[string, YearResult, Error]>([
+    it.each([
       [
         'учебный год не найден',
         undefined,
-        new NotFoundException('Учебный год не найден'),
+        NotFoundException,
+        'Учебный год не найден',
       ],
       [
         'учебный год закрыт',
-        { id: 1, status: 'closed', start_year: 2026 },
-        new ConflictException(
-          'Нельзя создавать классы в закрытом учебном году',
-        ),
+        { id: 1, status: 'closed', start_year: 2026 } satisfies YearResult,
+        ConflictException,
+        'Нельзя создавать классы в закрытом учебном году',
       ],
-    ])(
+    ] as const)(
       'проверяет год раньше поиска учителя: %s',
-      async (_label, year, error) => {
+      async (_label, year, Exception, message) => {
         academicYearsService.getById.mockResolvedValue(year);
 
         await expect(
@@ -100,9 +97,9 @@ describe('ClassesService', () => {
             academicYearId: 1,
             homeroomTeacherId: 'teacher-1',
           }),
-        ).rejects.toThrow(error);
+        ).rejects.toThrow(new Exception(message));
         expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
-        expect(classesRepository.create).not.toHaveBeenCalled();
+        expect(repository.create).not.toHaveBeenCalled();
       },
     );
 
@@ -131,34 +128,36 @@ describe('ClassesService', () => {
           'Классным руководителем может быть только учитель',
         ),
       );
-      expect(classesRepository.create).not.toHaveBeenCalled();
+      expect(repository.create).not.toHaveBeenCalled();
     });
 
-    it.each<['year-not-found' | 'year-closed', Error]>([
-      ['year-not-found', new NotFoundException('Учебный год не найден')],
+    it.each([
+      ['year-not-found', NotFoundException, 'Учебный год не найден'],
       [
         'year-closed',
-        new ConflictException(
-          'Нельзя создавать классы в закрытом учебном году',
-        ),
+        ConflictException,
+        'Нельзя создавать классы в закрытом учебном году',
       ],
-    ])('обрабатывает результат репозитория %s', async (result, error) => {
-      academicYearsService.getById.mockResolvedValue({
-        id: 1,
-        status: 'current',
-        start_year: 2026,
-      });
-      classesRepository.create.mockResolvedValue(result);
+    ] as const)(
+      'обрабатывает результат репозитория %s',
+      async (result, Exception, message) => {
+        academicYearsService.getById.mockResolvedValue({
+          id: 1,
+          status: 'current',
+          start_year: 2026,
+        });
+        repository.create.mockResolvedValue(result);
 
-      await expect(
-        service.create({ classNumber: 5, academicYearId: 1 }),
-      ).rejects.toThrow(error);
-    });
+        await expect(
+          service.create({ classNumber: 5, academicYearId: 1 }),
+        ).rejects.toThrow(new Exception(message));
+      },
+    );
   });
 
   describe('updateHomeroomTeacher', () => {
     it('проверяет закрытый год раньше поиска учителя', async () => {
-      classesRepository.findWithYearById.mockResolvedValue({
+      repository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
         year_status: 'closed',
       });
@@ -169,15 +168,15 @@ describe('ClassesService', () => {
         new ConflictException('Нельзя изменять классы в закрытом учебном году'),
       );
       expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
-      expect(classesRepository.updateHomeroomTeacher).not.toHaveBeenCalled();
+      expect(repository.updateHomeroomTeacher).not.toHaveBeenCalled();
     });
 
     it('снимает классного руководителя при null без поиска пользователя', async () => {
-      classesRepository.findWithYearById.mockResolvedValue({
+      repository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
         year_status: 'current',
       });
-      classesRepository.updateHomeroomTeacher.mockResolvedValue({
+      repository.updateHomeroomTeacher.mockResolvedValue({
         id: 'class-1',
         class_number: 5,
         academic_year_id: 1,
@@ -187,7 +186,7 @@ describe('ClassesService', () => {
 
       expect(academicYearsService.getById).not.toHaveBeenCalled();
       expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
-      expect(classesRepository.updateHomeroomTeacher).toHaveBeenCalledWith(
+      expect(repository.updateHomeroomTeacher).toHaveBeenCalledWith(
         'class-1',
         1,
         null,
@@ -200,23 +199,27 @@ describe('ClassesService', () => {
       });
     });
 
-    it.each<['year-not-found' | 'year-closed' | undefined, Error]>([
-      ['year-not-found', new NotFoundException('Учебный год не найден')],
+    it.each([
+      ['year-not-found', NotFoundException, 'Учебный год не найден'],
       [
         'year-closed',
-        new ConflictException('Нельзя изменять классы в закрытом учебном году'),
+        ConflictException,
+        'Нельзя изменять классы в закрытом учебном году',
       ],
-      [undefined, new NotFoundException('Класс не найден')],
-    ])('обрабатывает результат репозитория %s', async (result, error) => {
-      classesRepository.findWithYearById.mockResolvedValue({
-        academic_year_id: 1,
-        year_status: 'current',
-      });
-      classesRepository.updateHomeroomTeacher.mockResolvedValue(result);
+      [undefined, NotFoundException, 'Класс не найден'],
+    ] as const)(
+      'обрабатывает результат репозитория %s',
+      async (result, Exception, message) => {
+        repository.findWithYearById.mockResolvedValue({
+          academic_year_id: 1,
+          year_status: 'current',
+        });
+        repository.updateHomeroomTeacher.mockResolvedValue(result);
 
-      await expect(
-        service.updateHomeroomTeacher('class-1', null),
-      ).rejects.toThrow(error);
-    });
+        await expect(
+          service.updateHomeroomTeacher('class-1', null),
+        ).rejects.toThrow(new Exception(message));
+      },
+    );
   });
 });

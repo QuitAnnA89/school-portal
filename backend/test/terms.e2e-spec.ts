@@ -14,6 +14,8 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockTable,
+  runWithLock,
   type TestUsers,
 } from './utils/index.js';
 
@@ -111,16 +113,16 @@ describe('Триместры (e2e)', () => {
     academicYearId: yearId,
     terms: termList,
   });
-  const server = () => request(app.getHttpServer());
-  const authorized = (role: Role) => `Bearer ${users[role].accessToken}`;
+  const http = () => request(app.getHttpServer());
+  const auth = (role: Role) => `Bearer ${users[role].accessToken}`;
   const get = (yearId: number | string, role: Role) =>
-    server()
+    http()
       .get(`/terms?academicYearId=${yearId}`)
-      .set('Authorization', authorized(role));
+      .set('Authorization', auth(role));
   const getQuery = (query: string) =>
-    server().get(`/terms${query}`).set('Authorization', authorized('deputy'));
+    http().get(`/terms${query}`).set('Authorization', auth('deputy'));
   const put = (body: object, role: Role) =>
-    server().put('/terms').set('Authorization', authorized(role)).send(body);
+    http().put('/terms').set('Authorization', auth(role)).send(body);
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -147,8 +149,16 @@ describe('Триместры (e2e)', () => {
 
   it('требует входа', async () => {
     const body = saveBody(years.current, validTerms(2075));
-    await server().get(`/terms?academicYearId=${years.current}`).expect(401);
-    await server().put('/terms').send(body).expect(401);
+    for (const pending of [
+      http().get(`/terms?academicYearId=${years.current}`),
+      http().put('/terms').send(body),
+    ]) {
+      await pending.expect(401, {
+        statusCode: 401,
+        message: 'Требуется авторизация',
+        error: 'Unauthorized',
+      });
+    }
   });
 
   it('показывает триместры текущего года по номерам всем ролям', async () => {
@@ -289,7 +299,7 @@ describe('Триместры (e2e)', () => {
     ];
     const expectedA = withIds(currentRows, years.current, payloadA);
     const expectedB = withIds(currentRows, years.current, payloadB);
-    const responses = await Promise.all([
+    const responses = await runWithLock(db, lockTable(academic_years), [
       put(bodies[0], 'deputy'),
       put(bodies[1], 'admin'),
     ]);
@@ -299,5 +309,5 @@ describe('Триместры (e2e)', () => {
     const finalRows = await getTermRows(years.current);
     expect([expectedA, expectedB]).toContainEqual(finalRows);
     await get(years.current, 'teacher').expect(200, finalRows);
-  });
+  }, 10_000);
 });

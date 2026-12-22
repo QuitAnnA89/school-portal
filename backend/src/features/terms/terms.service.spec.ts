@@ -16,15 +16,17 @@ function createTermsRepositoryMock() {
 }
 
 function createAcademicYearsServiceMock() {
-  return {
-    getById: vi.fn<AcademicYearsService['getById']>(),
-  };
+  return { getById: vi.fn<AcademicYearsService['getById']>() };
 }
 
 type YearRow = NonNullable<
   Awaited<ReturnType<AcademicYearsService['getById']>>
 >;
 type TermInput = { number: number; startDate: string; endDate: string };
+
+function makeYear(overrides: Partial<YearRow> = {}): YearRow {
+  return { id: 1, status: 'current', start_year: 2026, ...overrides };
+}
 
 const term = (
   number: number,
@@ -51,26 +53,23 @@ function changeTerm(
 }
 
 describe('TermsService', () => {
-  let termsRepository: ReturnType<typeof createTermsRepositoryMock>;
+  let repository: ReturnType<typeof createTermsRepositoryMock>;
   let academicYearsService: ReturnType<typeof createAcademicYearsServiceMock>;
   let service: TermsService;
 
   beforeEach(async () => {
-    termsRepository = createTermsRepositoryMock();
+    repository = createTermsRepositoryMock();
     academicYearsService = createAcademicYearsServiceMock();
+
     const module = await Test.createTestingModule({
       providers: [
         TermsService,
-        { provide: TermsRepository, useValue: termsRepository },
+        { provide: TermsRepository, useValue: repository },
         { provide: AcademicYearsService, useValue: academicYearsService },
       ],
     }).compile();
     service = module.get(TermsService);
   });
-
-  function makeYear(overrides: Partial<YearRow> = {}): YearRow {
-    return { id: 1, status: 'current', start_year: 2026, ...overrides };
-  }
 
   const saveTerms = (terms: TermInput[], academicYearId = 1) =>
     service.save({ academicYearId, terms });
@@ -80,37 +79,40 @@ describe('TermsService', () => {
       'разрешает читать год со статусом %s учителю с ролью администратора',
       async (status) => {
         academicYearsService.getById.mockResolvedValue(makeYear({ status }));
-        termsRepository.findByAcademicYearId.mockResolvedValue([]);
+        repository.findByAcademicYearId.mockResolvedValue([]);
 
         await expect(
           service.getByAcademicYear(1, ['teacher', 'admin']),
         ).resolves.toEqual([]);
-        expect(termsRepository.findByAcademicYearId).toHaveBeenCalledWith(1);
+        expect(repository.findByAcademicYearId).toHaveBeenCalledWith(1);
       },
     );
   });
 
   describe('save', () => {
-    it.each<[string, YearRow | undefined, Error]>([
+    it.each([
       [
         'учебный год не найден',
         undefined,
-        new NotFoundException('Учебный год не найден'),
+        NotFoundException,
+        'Учебный год не найден',
       ],
       [
         'учебный год закрыт',
         makeYear({ status: 'closed' }),
-        new ConflictException(
-          'Нельзя изменять триместры в закрытом учебном году',
-        ),
+        ConflictException,
+        'Нельзя изменять триместры в закрытом учебном году',
       ],
-    ])('проверяет год раньше триместров: %s', async (_label, year, error) => {
-      academicYearsService.getById.mockResolvedValue(year);
-      const terms = changeTerm(validTerms(), 0, { endDate: '2026-09-01' });
+    ] as const)(
+      'проверяет год раньше триместров: %s',
+      async (_label, year, Exception, message) => {
+        academicYearsService.getById.mockResolvedValue(year);
+        const terms = changeTerm(validTerms(), 0, { endDate: '2026-09-01' });
 
-      await expect(saveTerms(terms)).rejects.toThrow(error);
-      expect(termsRepository.save).not.toHaveBeenCalled();
-    });
+        await expect(saveTerms(terms)).rejects.toThrow(new Exception(message));
+        expect(repository.save).not.toHaveBeenCalled();
+      },
+    );
 
     it.each<[string, number, Partial<TermInput>, string]>([
       [
@@ -188,7 +190,7 @@ describe('TermsService', () => {
         await expect(saveTerms(terms)).rejects.toThrow(
           new BadRequestException(message),
         );
-        expect(termsRepository.save).not.toHaveBeenCalled();
+        expect(repository.save).not.toHaveBeenCalled();
       },
     );
 
@@ -201,7 +203,7 @@ describe('TermsService', () => {
         term(2, '2027-10-15', '2028-02-29'),
         term(3, '2028-03-01', '2028-08-31'),
       ];
-      termsRepository.save.mockResolvedValue([
+      repository.save.mockResolvedValue([
         {
           id: 11,
           academic_year_id: 7,
@@ -227,7 +229,7 @@ describe('TermsService', () => {
 
       const result = await saveTerms([terms[2], terms[0], terms[1]], 7);
 
-      expect(termsRepository.save).toHaveBeenCalledWith(7, [
+      expect(repository.save).toHaveBeenCalledWith(7, [
         { number: 1, start_date: '2027-09-01', end_date: '2027-09-30' },
         { number: 2, start_date: '2027-10-15', end_date: '2028-02-29' },
         { number: 3, start_date: '2028-03-01', end_date: '2028-08-31' },
@@ -239,21 +241,22 @@ describe('TermsService', () => {
       ]);
     });
 
-    it.each<['year-not-found' | 'year-closed', Error]>([
-      ['year-not-found', new NotFoundException('Учебный год не найден')],
+    it.each([
+      ['year-not-found', NotFoundException, 'Учебный год не найден'],
       [
         'year-closed',
-        new ConflictException(
-          'Нельзя изменять триместры в закрытом учебном году',
-        ),
+        ConflictException,
+        'Нельзя изменять триместры в закрытом учебном году',
       ],
-    ])(
+    ] as const)(
       'выбрасывает ошибку при результате репозитория %s',
-      async (result, error) => {
+      async (result, Exception, message) => {
         academicYearsService.getById.mockResolvedValue(makeYear());
-        termsRepository.save.mockResolvedValue(result);
+        repository.save.mockResolvedValue(result);
 
-        await expect(saveTerms(validTerms())).rejects.toThrow(error);
+        await expect(saveTerms(validTerms())).rejects.toThrow(
+          new Exception(message),
+        );
       },
     );
   });

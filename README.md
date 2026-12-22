@@ -347,11 +347,19 @@
 ```bash
 npm test            # unit-тесты
 npm run test:e2e    # интеграционные: HTTP + настоящий Postgres (нужен запущенный Docker)
+npm run test:e2e -- --sequence.shuffle  # повтор в случайном порядке
 npm run lint        # линтер
 npx tsc --noEmit    # проверка типов
+npx prettier --check "src/**/*.ts" "test/**/*.ts"
 ```
 
 Интеграционные тесты сами поднимают отдельный Postgres через Testcontainers — база из `docker compose` им не нужна и не затрагивается.
+
+### Как устроены проверки
+
+- **Unit** проверяют решения сервиса или guard. Внешний `describe` называет класс, вложенный — метод. Каждый сценарий получает свежие типизированные моки нужных зависимостей. Пример — [приоритет ошибки закрытого года](backend/src/features/school-breaks/school-breaks.service.spec.ts).
+- **Интеграционные** запускают Nest через `createTestApp`, вызывают HTTP-маршруты через Supertest и сверяют ответ с состоянием PostgreSQL. Данные для тестов готовим и читаем через Drizzle. Общую подготовку выполняем в `beforeAll`, при завершении удаляем созданные записи и закрываем приложение. Пример — [смена учебного года](backend/test/academic-years.e2e-spec.ts).
+- **Откат и одновременная запись** проверяем на том же PostgreSQL. Специальный SQL вынесен в тестовые утилиты. [rejectTableWrites](backend/test/utils/reject-table-writes.ts) временно запрещает запись в выбранную таблицу, чтобы вызвать ошибку в середине операции. [runWithLock и runInLockQueue](backend/test/utils/run-with-lock.ts) удерживают блокировку, пока все запросы не встанут в очередь. В самих тестах проверяем ответы и итоговые строки.
 
 ## Документация
 

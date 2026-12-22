@@ -1,152 +1,90 @@
-import { type Type } from '@nestjs/common';
+import type { Role } from '@/infrastructure/db/schema/index.js';
+import type { Type } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
 import { Roles } from '../decorators/index.js';
-import { type JwtPayload } from '../interfaces/index.js';
+import type { JwtPayload } from '../interfaces/index.js';
 import { RolesGuard } from './roles.guard.js';
 
-class FakeController {
+class TestController {
   withoutRoles(this: void) {}
 
   @Roles('director')
-  withRoles(this: void) {}
+  withMethodRoles(this: void) {}
 }
 
 @Roles('teacher')
-class FakeClassAndMethodRolesController {
-  @Roles('deputy')
-  withMethodAndClassRoles(this: void) {}
-}
-
-@Roles('teacher')
-class FakeClassRolesController {
+class TestControllerWithRoles {
   withClassRoles(this: void) {}
+
+  @Roles('deputy')
+  withMethodRoles(this: void) {}
 }
 
 function createContext(
-  controllerClass: Type,
+  controller: Type,
   handler: () => void,
-  user: JwtPayload | undefined,
+  roles?: Role[],
 ): ExecutionContextHost {
-  return new ExecutionContextHost([{ user }], controllerClass, handler);
+  const user: JwtPayload | undefined =
+    roles === undefined
+      ? undefined
+      : { sub: 'user-id', sid: 'session-id', roles };
+  return new ExecutionContextHost([{ user }], controller, handler);
 }
 
 describe('RolesGuard', () => {
   const guard = new RolesGuard(new Reflector());
 
-  it('пропускает, если @Roles нет', () => {
-    const context = createContext(
-      FakeController,
-      FakeController.prototype.withoutRoles,
-      undefined,
-    );
+  describe('canActivate', () => {
+    it('пропускает запрос без пользователя на маршрут без @Roles', () => {
+      const context = createContext(
+        TestController,
+        TestController.prototype.withoutRoles,
+      );
 
-    expect(guard.canActivate(context)).toBe(true);
-  });
+      expect(guard.canActivate(context)).toBe(true);
+    });
 
-  it('не пропускает, если @Roles есть, а user в запросе нет', () => {
-    const context = createContext(
-      FakeController,
-      FakeController.prototype.withRoles,
-      undefined,
-    );
+    it.each<[string, Role[] | undefined, boolean]>([
+      ['отклоняет запрос без пользователя', undefined, false],
+      ['пропускает при совпадении одной роли', ['teacher', 'director'], true],
+      ['отклоняет при отсутствии подходящей роли', ['student'], false],
+      ['пропускает администратора без совпадения ролей', ['admin'], true],
+    ])('%s при @Roles на методе', (_name, roles, allowed) => {
+      const context = createContext(
+        TestController,
+        TestController.prototype.withMethodRoles,
+        roles,
+      );
 
-    expect(guard.canActivate(context)).toBe(false);
-  });
+      expect(guard.canActivate(context)).toBe(allowed);
+    });
 
-  it('пропускает, если подходит хотя бы одна роль', () => {
-    const user: JwtPayload = {
-      sub: 'user-1',
-      roles: ['teacher', 'director'],
-      sid: 'session-1',
-    };
-    const context = createContext(
-      FakeController,
-      FakeController.prototype.withRoles,
-      user,
-    );
+    it.each<[string, Role[], boolean]>([
+      ['отклоняет при совпадении только с ролью класса', ['teacher'], false],
+      ['пропускает при совпадении с ролью метода', ['deputy', 'teacher'], true],
+    ])('%s при @Roles на классе и методе', (_name, roles, allowed) => {
+      const context = createContext(
+        TestControllerWithRoles,
+        TestControllerWithRoles.prototype.withMethodRoles,
+        roles,
+      );
 
-    expect(guard.canActivate(context)).toBe(true);
-  });
+      expect(guard.canActivate(context)).toBe(allowed);
+    });
 
-  it('не пропускает, если ни одна роль не подходит', () => {
-    const user: JwtPayload = {
-      sub: 'user-2',
-      roles: ['student'],
-      sid: 'session-2',
-    };
-    const context = createContext(
-      FakeController,
-      FakeController.prototype.withRoles,
-      user,
-    );
+    it.each<[string, Role[], boolean]>([
+      ['пропускает при совпадении с ролью класса', ['teacher'], true],
+      ['отклоняет при отсутствии роли класса', ['student'], false],
+    ])('%s при @Roles только на классе', (_name, roles, allowed) => {
+      const context = createContext(
+        TestControllerWithRoles,
+        TestControllerWithRoles.prototype.withClassRoles,
+        roles,
+      );
 
-    expect(guard.canActivate(context)).toBe(false);
-  });
-
-  it('если @Roles есть и на классе, и на методе — действует только тот, что на методе', () => {
-    const user1: JwtPayload = {
-      sub: 'user-3',
-      roles: ['teacher'],
-      sid: 'session-3',
-    };
-    const user2: JwtPayload = {
-      sub: 'user-4',
-      roles: ['deputy', 'teacher'],
-      sid: 'session-4',
-    };
-
-    const contextUser1 = createContext(
-      FakeClassAndMethodRolesController,
-      FakeClassAndMethodRolesController.prototype.withMethodAndClassRoles,
-      user1,
-    );
-    const contextUser2 = createContext(
-      FakeClassAndMethodRolesController,
-      FakeClassAndMethodRolesController.prototype.withMethodAndClassRoles,
-      user2,
-    );
-    expect(guard.canActivate(contextUser1)).toBe(false);
-    expect(guard.canActivate(contextUser2)).toBe(true);
-  });
-
-  it('если на методе @Roles нет — применяет роли с класса', () => {
-    const user1: JwtPayload = {
-      sub: 'user-5',
-      roles: ['teacher'],
-      sid: 'session-5',
-    };
-    const user2: JwtPayload = {
-      sub: 'user-6',
-      roles: ['student'],
-      sid: 'session-6',
-    };
-    const context1 = createContext(
-      FakeClassRolesController,
-      FakeClassRolesController.prototype.withClassRoles,
-      user1,
-    );
-    const context2 = createContext(
-      FakeClassRolesController,
-      FakeClassRolesController.prototype.withClassRoles,
-      user2,
-    );
-    expect(guard.canActivate(context1)).toBe(true);
-    expect(guard.canActivate(context2)).toBe(false);
-  });
-
-  it('роль admin проходит везде, даже если его роли нет в @Roles', () => {
-    const user: JwtPayload = {
-      sub: 'user-8',
-      roles: ['admin'],
-      sid: 'session-8',
-    };
-
-    const context = createContext(
-      FakeController,
-      FakeController.prototype.withRoles,
-      user,
-    );
-    expect(guard.canActivate(context)).toBe(true);
+      expect(guard.canActivate(context)).toBe(allowed);
+    });
   });
 });
