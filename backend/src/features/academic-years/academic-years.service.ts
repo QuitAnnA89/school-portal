@@ -51,6 +51,14 @@ export class AcademicYearsService {
     return { current: this.toResponse(current), draft: this.toResponse(draft) };
   }
 
+  async getArchive(roles: Role[]): Promise<AcademicYearResponse[]> {
+    if (!canViewAcademicYear('closed', roles)) {
+      throw new ForbiddenException('Нет доступа к архиву учебных лет');
+    }
+    const years = await this.academicYearsRepository.findClosedYears();
+    return years.map((year) => this.toResponse(year));
+  }
+
   async startNextYear(currentYearId: number): Promise<AcademicYearsResponse> {
     const years =
       await this.academicYearsRepository.startNextYear(currentYearId);

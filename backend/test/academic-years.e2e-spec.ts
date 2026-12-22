@@ -18,7 +18,7 @@ import {
   type TestUsers,
 } from './utils/index.js';
 
-const testYears = [2025, 2026, 2027, 2028];
+const testYears = [2023, 2024, 2025, 2026, 2027, 2028];
 
 describe('Учебные годы (e2e)', () => {
   let app: INestApplication<App>;
@@ -90,6 +90,7 @@ describe('Учебные годы (e2e)', () => {
     const before = await seedPair();
     for (const pending of [
       request(app.getHttpServer()).get('/academic-years'),
+      request(app.getHttpServer()).get('/academic-years/archive'),
       request(app.getHttpServer())
         .post('/academic-years/start-next')
         .send({ currentYearId: before[0].id }),
@@ -100,6 +101,52 @@ describe('Учебные годы (e2e)', () => {
         message: 'Требуется авторизация',
         error: 'Unauthorized',
       });
+    }
+    expect(await getRows()).toEqual(before);
+  });
+
+  it('показывает только закрытые годы от нового к старому завучу и директору', async () => {
+    await seedPair();
+    const archive = (role: Role) =>
+      request(app.getHttpServer())
+        .get('/academic-years/archive')
+        .set('Authorization', `Bearer ${users[role].accessToken}`);
+    await archive('deputy').expect(200, []);
+    const [oldest, newest, middle] = await db
+      .insert(academic_years)
+      .values([
+        { start_year: 2023, max_class_number: 8, status: 'closed' },
+        { start_year: 2025, max_class_number: 9, status: 'closed' },
+        { start_year: 2024, max_class_number: 6, status: 'closed' },
+      ])
+      .returning({ id: academic_years.id });
+    const before = await getRows();
+    const expected = [
+      { id: newest.id, startYear: 2025, maxClassNumber: 9 },
+      { id: middle.id, startYear: 2024, maxClassNumber: 6 },
+      { id: oldest.id, startYear: 2023, maxClassNumber: 8 },
+    ];
+    await archive('admin').expect(403, {
+      statusCode: 403,
+      message: 'Forbidden resource',
+      error: 'Forbidden',
+    });
+    await db.insert(users_roles).values({
+      user_id: users.admin.id,
+      role: 'deputy',
+    });
+    onTestFinished(async () => {
+      await db
+        .delete(users_roles)
+        .where(
+          and(
+            eq(users_roles.user_id, users.admin.id),
+            eq(users_roles.role, 'deputy'),
+          ),
+        );
+    });
+    for (const role of ['director', 'admin'] as const) {
+      await archive(role).expect(200, expected);
     }
     expect(await getRows()).toEqual(before);
   });

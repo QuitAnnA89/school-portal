@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AcademicYearCopyModule } from './features/academic-year-copy/index.js';
 import { AcademicYearsModule } from './features/academic-years/index.js';
 import { AuthModule } from './features/auth/index.js';
 import { BellTimesModule } from './features/bell-times/index.js';
@@ -20,6 +21,7 @@ import { DbModule } from './infrastructure/db/index.js';
     UsersModule,
     AuthModule,
     AcademicYearsModule,
+    AcademicYearCopyModule,
     ClassesModule,
     ClassSubjectsModule,
     SubjectsModule,

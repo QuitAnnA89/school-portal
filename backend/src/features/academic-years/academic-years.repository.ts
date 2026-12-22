@@ -5,7 +5,7 @@ import {
 } from '@/infrastructure/db/index.js';
 import { academic_years, classes } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 
 @Injectable()
 export class AcademicYearsRepository {
@@ -33,6 +33,14 @@ export class AcademicYearsRepository {
       .from(academic_years)
       .where(eq(academic_years.status, 'current'));
     return rows.at(0);
+  }
+
+  async findClosedYears() {
+    return this.db
+      .select(this.getYearFields())
+      .from(academic_years)
+      .where(eq(academic_years.status, 'closed'))
+      .orderBy(desc(academic_years.start_year));
   }
 
   async createCurrentAndDraftYears(startYear: number) {

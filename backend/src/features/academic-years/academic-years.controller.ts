@@ -32,6 +32,14 @@ export class AcademicYearsController {
     return this.academicYearsService.getAccessibleYears(user.roles);
   }
 
+  @Get('archive')
+  @Roles('director', 'deputy')
+  async getArchive(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<AcademicYearResponse[]> {
+    return this.academicYearsService.getArchive(user.roles);
+  }
+
   @Post('start-next')
   @HttpCode(200)
   @Roles('director', 'deputy')

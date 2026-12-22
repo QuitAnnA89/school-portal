@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { BellTimesRepository } from './bell-times.repository.js';
 import type {
-  BellBlockDto,
   CopyBellTimesDto,
   GetBellTimesQueryDto,
   SaveBellTimesDto,
@@ -21,7 +20,11 @@ import type {
   BellScheduleResponse,
   BellTimesPreviewResponse,
 } from './interfaces/index.js';
-import { bellScheduleKey, shortenBellBlocks } from './utils/index.js';
+import {
+  bellScheduleKey,
+  shortenBellBlocks,
+  validateBellBlocks,
+} from './utils/index.js';
 
 type ScheduleRows = Awaited<ReturnType<BellTimesRepository['findSchedules']>>;
 
@@ -89,7 +92,7 @@ export class BellTimesService {
         throw new BadRequestException('Версия расписания звонков повторяется');
       }
       keys.add(key);
-      this.validateBlocks(blocks);
+      validateBellBlocks(blocks);
       return {
         ...version,
         blocks: blocks.map(({ type, startTime, endTime }) => ({
@@ -260,47 +263,6 @@ export class BellTimesService {
       );
     }
     return parsed;
-  }
-
-  private validateBlocks(blocks: BellBlockDto[]) {
-    let lessons = 0;
-    let extras = 0;
-    let lunches = 0;
-    let previousEnd: string | undefined;
-    for (const { type, startTime, endTime } of blocks) {
-      if (startTime >= endTime) {
-        throw new BadRequestException(
-          'Начало блока должно быть раньше окончания',
-        );
-      }
-      if (previousEnd !== undefined && startTime < previousEnd) {
-        throw new BadRequestException(
-          'Блоки расписания не должны пересекаться',
-        );
-      }
-      if (previousEnd !== undefined && startTime > previousEnd) {
-        throw new BadRequestException(
-          'Укажите перемену между блоками расписания',
-        );
-      }
-      previousEnd = endTime;
-      if (type === 'lesson') lessons++;
-      if (type === 'extra') extras++;
-      if (type === 'lunch') lunches++;
-    }
-    if (lessons + extras === 0) {
-      throw new BadRequestException(
-        'Добавьте хотя бы один урок или дополнительное занятие',
-      );
-    }
-    if (lessons > 10) {
-      throw new BadRequestException(
-        'В расписании не может быть больше 10 уроков',
-      );
-    }
-    if (lunches > 1) {
-      throw new BadRequestException('В расписании может быть только один обед');
-    }
   }
 
   private toResponse(rows: ScheduleRows): BellScheduleResponse[] {
