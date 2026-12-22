@@ -139,16 +139,21 @@ describe('Предметы (e2e)', () => {
     await getSubjects('teacher').expect(200, []);
   });
 
-  it('возвращает предметы по алфавиту без учёта регистра', async () => {
-    const [chemistry, math, biology, algebra] = await seedSubjects(
-      'Химия',
-      'математика',
-      'Биология',
+  it('возвращает предметы по русскому алфавиту без учёта регистра', async () => {
+    const [genre, hedgehog, plainHedgehog, algebra] = await seedSubjects(
+      'Жанр',
+      'ёж',
+      'Еж',
       'алгебра',
     );
 
     for (const role of ['teacher', 'deputy', 'director', 'admin'] as const) {
-      await getSubjects(role).expect(200, [algebra, biology, math, chemistry]);
+      await getSubjects(role).expect(200, [
+        algebra,
+        plainHedgehog,
+        hedgehog,
+        genre,
+      ]);
     }
   });
 
@@ -205,11 +210,11 @@ describe('Предметы (e2e)', () => {
   });
 
   it('запрещает повтор названия, но разрешает сменить регистр у того же предмета', async () => {
-    const [math, physics] = await seedSubjects('Математика', 'Физика');
+    const [hedgehog, plainHedgehog] = await seedSubjects('Ёж', 'Еж');
 
     for (const pending of [
-      createSubject({ name: ' МАТЕМАТИКА ' }, 'deputy'),
-      updateSubject(physics.id, { name: ' математика ' }, 'deputy'),
+      createSubject({ name: ' ёж ' }, 'deputy'),
+      updateSubject(plainHedgehog.id, { name: ' ёж ' }, 'deputy'),
     ]) {
       await pending.expect(409, {
         statusCode: 409,
@@ -217,21 +222,26 @@ describe('Предметы (e2e)', () => {
         error: 'Conflict',
       });
     }
-    expect(await getSubjectRows()).toEqual([math, physics]);
+    expect(await getSubjectRows()).toEqual([hedgehog, plainHedgehog]);
 
-    const upper = { id: math.id, name: 'МАТЕМАТИКА' };
-    await updateSubject(math.id, { name: upper.name }, 'deputy').expect(
+    const lowercase = { id: hedgehog.id, name: 'ёж' };
+    await updateSubject(hedgehog.id, { name: lowercase.name }, 'deputy').expect(
       200,
-      upper,
+      lowercase,
     );
-    expect(await getSubjectRows()).toEqual([upper, physics]);
+    expect(await getSubjectRows()).toEqual([lowercase, plainHedgehog]);
   });
 
   it('два одновременных запроса с разным регистром создают один предмет', async () => {
-    const responses = await runWithLock(db, lockTable(subjects), [
-      createSubject({ name: 'География' }, 'director'),
-      createSubject({ name: 'география' }, 'deputy'),
-    ]);
+    const attempts = [
+      { name: 'География', role: 'director' },
+      { name: 'география', role: 'deputy' },
+    ] as const;
+    const responses = await runWithLock(
+      db,
+      lockTable(subjects),
+      attempts.map(({ name, role }) => createSubject({ name }, role)),
+    );
     const statuses = responses
       .map(({ status }) => status)
       .sort((a, b) => a - b);
@@ -247,9 +257,9 @@ describe('Предметы (e2e)', () => {
     const rows = await getSubjectRows();
     expect(rows).toHaveLength(1);
     const [row] = rows;
-    expect(['География', 'география']).toContain(row.name);
-    const winner = responses.find(({ status }) => status === 201);
-    expect(winner?.body).toEqual(row);
+    const winnerIndex = responses.findIndex(({ status }) => status === 201);
+    expect(row.name).toBe(attempts[winnerIndex].name);
+    expect(responses[winnerIndex].body).toEqual(row);
   }, 10_000);
 
   it('отклоняет неверный ID при изменении и удалении', async () => {

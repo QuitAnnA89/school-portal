@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQLWrapper } from 'drizzle-orm';
 import {
   check,
   integer,
@@ -7,6 +7,10 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+
+export function lowerSubjectName(name: SQLWrapper) {
+  return sql`lower(${name} COLLATE pg_catalog.pg_unicode_fast)`;
+}
 
 export const subjects = pgTable(
   'subjects',
@@ -20,7 +24,7 @@ export const subjects = pgTable(
       .$onUpdate(() => new Date()),
   },
   (t) => [
-    uniqueIndex('subjects_name_unique').on(sql`lower(${t.name})`),
+    uniqueIndex('subjects_name_unique').on(lowerSubjectName(t.name)),
     check(
       'subjects_name_length',
       sql`char_length(${t.name}) BETWEEN 1 AND 100`,
@@ -32,5 +36,8 @@ export const subjects = pgTable(
     ),
   ],
 );
+
+export const subjectNameOrder = sql`${lowerSubjectName(subjects.name)} COLLATE pg_catalog."ru-x-icu"`;
+
 export type Subject = typeof subjects.$inferSelect;
 export type NewSubject = typeof subjects.$inferInsert;

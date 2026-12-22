@@ -6,11 +6,12 @@ import {
 import {
   grade_type_subjects,
   grade_types,
+  subjectNameOrder,
   subjects,
   type NewSubject,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 
 const subjectFields = { id: subjects.id, name: subjects.name };
 
@@ -22,7 +23,7 @@ export class SubjectsRepository {
     return this.db
       .select(subjectFields)
       .from(subjects)
-      .orderBy(asc(sql`lower(${subjects.name})`));
+      .orderBy(asc(subjectNameOrder));
   }
 
   async findById(id: number) {

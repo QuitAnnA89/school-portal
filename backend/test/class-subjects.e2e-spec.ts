@@ -11,7 +11,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -191,31 +191,39 @@ describe('Предметы классов (e2e)', () => {
     expect(await getClassSubjectRows(draft)).toEqual(before);
   });
 
-  it('добавляет предмет в черновик и сортирует список без учёта регистра', async () => {
+  it('добавляет предмет в черновик и сортирует список по русскому алфавиту', async () => {
+    const [genre, hedgehog] = await db
+      .insert(subjects)
+      .values([{ name: 'Жанр' }, { name: 'ёж' }])
+      .returning({ id: subjects.id, name: subjects.name });
+    const subjectIds = [genre.id, hedgehog.id];
     onTestFinished(async () => {
       await db
         .delete(class_subjects)
-        .where(
-          and(
-            eq(class_subjects.class_id, draft),
-            eq(class_subjects.subject_id, algebra.id),
-          ),
-        );
+        .where(inArray(class_subjects.subject_id, subjectIds));
+      await db.delete(subjects).where(inArray(subjects.id, subjectIds));
     });
-    const body = { subjectId: algebra.id, lessonsPerWeek: 20 };
+    await db.insert(class_subjects).values({
+      class_id: draft,
+      subject_id: genre.id,
+      lessons_per_week: 2,
+    });
+    const body = { subjectId: hedgehog.id, lessonsPerWeek: 20 };
     const created = await createClassSubject(draft, body, 'deputy').expect(201);
-    const [biologyRow, algebraRow] = await getClassSubjectRows(draft);
+    const [biologyRow, genreRow, hedgehogRow] =
+      await getClassSubjectRows(draft);
     const base = { classId: draft, teacher: null };
     const added = {
       ...base,
-      id: algebraRow.id,
-      subject: algebra,
+      id: hedgehogRow.id,
+      subject: hedgehog,
       lessonsPerWeek: 20,
     };
     expect(created.body).toEqual(added);
     await getClassSubjects(draft, 'director').expect(200, [
-      added,
       { ...base, id: biologyRow.id, subject: biology, lessonsPerWeek: 2 },
+      added,
+      { ...base, id: genreRow.id, subject: genre, lessonsPerWeek: 2 },
     ]);
   });
 

@@ -15,10 +15,8 @@ declare module 'vitest' {
 let container: StartedPostgreSqlContainer | undefined;
 
 export async function setup(project: TestProject): Promise<void> {
-  // Без lower() заглавные буквы должны сортироваться раньше строчных.
-  // Меняем только порядок сортировки, сохраняя поддержку кириллицы в lower().
   container = await new PostgreSqlContainer('postgres:18')
-    .withEnvironment({ POSTGRES_INITDB_ARGS: '--lc-collate=C' })
+    .withEnvironment({ POSTGRES_INITDB_ARGS: '--locale=C --encoding=UTF8' })
     .start();
   const url = container.getConnectionUri();
 

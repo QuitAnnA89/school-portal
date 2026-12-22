@@ -50,6 +50,13 @@
       "when": 1797938796354,
       "tag": "0006_academic_years_max_class_number",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797953010839,
+      "tag": "0007_subject_name_collations",
+      "breakpoints": true
     }
   ]
 }

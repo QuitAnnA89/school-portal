@@ -15,6 +15,7 @@
 // 2026-12-22: bell_schedules и bell_blocks — версии времени занятий по классам (Drizzle и 0003).
 // 2026-12-22: teacher_working_days — единый недельный график для каждого учителя (Drizzle и 0005).
 // 2026-12-22: academic_years.max_class_number — выпускной класс каждого учебного года (Drizzle и 0006).
+// 2026-12-22: subjects — сравнение названий без учёта регистра при любой локали базы (Drizzle и 0007).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -122,7 +123,7 @@ Table subjects {
   updated_at timestamptz [not null, default: `now()`]
 
   indexes {
-    `lower(name)` [unique, name: 'subjects_name_unique', note: 'уникальный индекс выражения lower(name)']
+    `lower(name COLLATE pg_catalog.pg_unicode_fast)` [unique, name: 'subjects_name_unique', note: 'Регистр не учитывается. Е и Ё различаются.']
   }
 }
 

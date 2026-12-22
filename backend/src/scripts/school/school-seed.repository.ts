@@ -2,10 +2,11 @@ import { DB, type Database } from '@/infrastructure/db/index.js';
 import {
   grade_type_subjects,
   grade_types,
+  lowerSubjectName,
   subjects,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { inArray, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { gradeTypes, initialAssignments, subjectNames } from './school-data.js';
 
 @Injectable()
@@ -50,16 +51,19 @@ export class SchoolSeedRepository {
         .insert(subjects)
         .values(subjectNames.map((name) => ({ name })))
         .onConflictDoNothing();
+      const seedName = sql<string>`seed_subjects.name`;
+      const seedNames = sql.join(
+        subjectNames.map((name) => sql`(${name}::text)`),
+        sql`, `,
+      );
       const rows = await tx
-        .select({ id: subjects.id, name: subjects.name })
+        .select({ id: subjects.id, name: seedName })
         .from(subjects)
-        .where(
-          inArray(
-            sql`lower(${subjects.name})`,
-            subjectNames.map((name) => name.toLowerCase()),
-          ),
+        .innerJoin(
+          sql`(VALUES ${seedNames}) AS seed_subjects(name)`,
+          eq(lowerSubjectName(subjects.name), lowerSubjectName(seedName)),
         )
-        .for('share');
+        .for('share', { of: subjects });
       if (rows.length !== subjectNames.length) {
         throw new Error(
           'Не удалось сопоставить все предметы школы. Загрузка отменена.',
@@ -71,9 +75,7 @@ export class SchoolSeedRepository {
         name: grade_types.name,
       });
       const pairs = initialAssignments.flatMap((assignment) => {
-        const subject = rows.find(
-          (row) => row.name.toLowerCase() === assignment.subject.toLowerCase(),
-        );
+        const subject = rows.find((row) => row.name === assignment.subject);
         if (!subject) {
           throw new Error(`Не найден предмет «${assignment.subject}».`);
         }

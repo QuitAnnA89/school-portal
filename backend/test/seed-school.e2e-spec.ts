@@ -162,6 +162,23 @@ describe('Первоначальное заполнение школы (e2e)', (
     await getGradeTypes(math.id).expect(200, common);
   }, 10_000);
 
+  it('сохраняет предмет «русский язык» и привязывает к нему три типа работ', async () => {
+    const [existing] = await db
+      .insert(subjects)
+      .values({ name: 'русский язык' })
+      .returning();
+
+    await expect(new SchoolSeedRepository(db).seed()).resolves.toBe('seeded');
+
+    const { subjectRows, links } = await getState();
+    expect(subjectRows).toHaveLength(16);
+    expect(subjectRows).toContainEqual(existing);
+    expect(links).toHaveLength(5);
+    expect(
+      links.filter(({ subject_id }) => subject_id === existing.id),
+    ).toHaveLength(3);
+  });
+
   it('откатывает вставку предметов и типов работ при сбое вставки привязок', async () => {
     await db.insert(subjects).values({ name: 'Математика' });
     const before = await getState();

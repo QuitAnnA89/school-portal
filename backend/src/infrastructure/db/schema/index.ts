@@ -36,7 +36,7 @@ export { school_breaks } from './school-breaks.js';
 export type { NewSchoolBreak, SchoolBreak } from './school-breaks.js';
 export { sessions } from './sessions.js';
 export type { NewSession, Session } from './sessions.js';
-export { subjects } from './subjects.js';
+export { lowerSubjectName, subjectNameOrder, subjects } from './subjects.js';
 export type { NewSubject, Subject } from './subjects.js';
 export { teacher_working_days } from './teacher-working-days.js';
 export type {

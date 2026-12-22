@@ -6,6 +6,7 @@ import {
 import {
   academic_years,
   class_subjects,
+  subjectNameOrder,
   subjects,
   users,
 } from '@/infrastructure/db/schema/index.js';
@@ -40,7 +41,7 @@ export class ClassSubjectsRepository {
           isNull(class_subjects.deleted_at),
         ),
       )
-      .orderBy(asc(sql`lower(${subjects.name})`), asc(class_subjects.id));
+      .orderBy(asc(subjectNameOrder), asc(class_subjects.id));
   }
 
   async findActiveById(classId: string, id: number) {
