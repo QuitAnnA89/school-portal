@@ -1,5 +1,14 @@
+import {
+  bellScheduleFields,
+  bellScheduleUpdate,
+} from '@/features/bell-times/index.js';
 import type { BellDayWrite } from '@/features/bell-times/interfaces/index.js';
-import { bellScheduleKey } from '@/features/bell-times/utils/index.js';
+import {
+  assignScheduleIds,
+  toBellScheduleRow,
+} from '@/features/bell-times/utils/index.js';
+import { termDateUpdate } from '@/features/terms/index.js';
+import { toTermRow } from '@/features/terms/utils/index.js';
 import {
   DB,
   type Database,
@@ -16,7 +25,6 @@ import {
   terms,
   users,
   users_roles,
-  type NewBellBlock,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
@@ -443,18 +451,10 @@ export class AcademicYearCopyRepository {
         .values(
           changes.map(({ number, after }) => ({
             academic_year_id: targetId,
-            number,
-            start_date: after.startDate,
-            end_date: after.endDate,
+            ...toTermRow({ number, ...after }),
           })),
         )
-        .onConflictDoUpdate({
-          target: [terms.academic_year_id, terms.number],
-          set: {
-            start_date: sql`excluded.start_date`,
-            end_date: sql`excluded.end_date`,
-          },
-        });
+        .onConflictDoUpdate(termDateUpdate);
     }
   }
 
@@ -518,11 +518,7 @@ export class AcademicYearCopyRepository {
                 weekday,
                 effective_from: after.effectiveFrom,
                 one_off: false,
-                blocks: after.blocks.map(({ type, startTime, endTime }) => ({
-                  type,
-                  start_time: startTime,
-                  end_time: endTime,
-                })),
+                blocks: after.blocks,
               },
             ],
     );
@@ -532,50 +528,14 @@ export class AcademicYearCopyRepository {
 
     const schedules = await tx
       .insert(bell_schedules)
-      .values(
-        days.map(({ class_id, weekday, effective_from, one_off }) => ({
-          class_id,
-          weekday,
-          effective_from,
-          one_off,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [
-          bell_schedules.class_id,
-          bell_schedules.weekday,
-          bell_schedules.effective_from,
-          bell_schedules.one_off,
-        ],
-        set: { updated_at: sql`statement_timestamp()` },
-      })
-      .returning({
-        id: bell_schedules.id,
-        class_id: bell_schedules.class_id,
-        weekday: bell_schedules.weekday,
-        effective_from: bell_schedules.effective_from,
-        one_off: bell_schedules.one_off,
-      });
-    const idsByKey = new Map(
-      schedules.map((schedule) => [bellScheduleKey(schedule), schedule.id]),
-    );
-    const blocks: NewBellBlock[] = days.flatMap(({ blocks, ...day }) => {
-      const scheduleId = idsByKey.get(bellScheduleKey(day));
-      if (scheduleId === undefined) {
-        throw new Error('Не удалось сопоставить скопированную сетку звонков');
-      }
-      return blocks.map((block, index) => ({
-        ...block,
-        schedule_id: scheduleId,
-        position: index + 1,
-      }));
-    });
-    await tx.delete(bell_blocks).where(
-      inArray(
-        bell_blocks.schedule_id,
-        schedules.map(({ id }) => id),
-      ),
-    );
+      .values(days.map(toBellScheduleRow))
+      .onConflictDoUpdate(bellScheduleUpdate)
+      .returning(bellScheduleFields);
+    const scheduleIds = schedules.map(({ id }) => id);
+    const blocks = assignScheduleIds(days, schedules);
+    await tx
+      .delete(bell_blocks)
+      .where(inArray(bell_blocks.schedule_id, scheduleIds));
     if (blocks.length > 0) {
       await tx.insert(bell_blocks).values(blocks);
     }

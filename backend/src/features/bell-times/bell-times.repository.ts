@@ -8,7 +8,6 @@ import {
   bell_blocks,
   bell_schedules,
   classes,
-  type NewBellBlock,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import {
@@ -22,8 +21,12 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import {
+  bellScheduleFields,
+  bellScheduleUpdate,
+} from './bell-schedule-write.js';
 import type { BellDayWrite } from './interfaces/index.js';
-import { bellScheduleKey } from './utils/index.js';
+import { assignScheduleIds, toBellScheduleRow } from './utils/index.js';
 
 @Injectable()
 export class BellTimesRepository {
@@ -100,9 +103,13 @@ export class BellTimesRepository {
         return 'class-not-found' as const;
       }
 
-      const schedules = await this.upsertSchedules(tx, days);
+      const schedules = await tx
+        .insert(bell_schedules)
+        .values(days.map(toBellScheduleRow))
+        .onConflictDoUpdate(bellScheduleUpdate)
+        .returning(bellScheduleFields);
       const scheduleIds = schedules.map(({ id }) => id);
-      const blocks = this.assignScheduleIds(days, schedules);
+      const blocks = assignScheduleIds(days, schedules);
 
       await tx
         .delete(bell_blocks)
@@ -163,11 +170,7 @@ export class BellTimesRepository {
     const db = tx ?? this.db;
     return db
       .select({
-        id: bell_schedules.id,
-        class_id: bell_schedules.class_id,
-        weekday: bell_schedules.weekday,
-        effective_from: bell_schedules.effective_from,
-        one_off: bell_schedules.one_off,
+        ...bellScheduleFields,
         position: bell_blocks.position,
         type: bell_blocks.type,
         start_time: bell_blocks.start_time,
@@ -184,58 +187,5 @@ export class BellTimesRepository {
         asc(bell_schedules.one_off),
         asc(bell_blocks.position),
       );
-  }
-
-  private upsertSchedules(tx: Transaction, days: BellDayWrite[]) {
-    return tx
-      .insert(bell_schedules)
-      .values(
-        days.map(({ class_id, weekday, effective_from, one_off }) => ({
-          class_id,
-          weekday,
-          effective_from,
-          one_off,
-        })),
-      )
-      .onConflictDoUpdate({
-        target: [
-          bell_schedules.class_id,
-          bell_schedules.weekday,
-          bell_schedules.effective_from,
-          bell_schedules.one_off,
-        ],
-        set: { updated_at: sql`statement_timestamp()` },
-      })
-      .returning({
-        id: bell_schedules.id,
-        class_id: bell_schedules.class_id,
-        weekday: bell_schedules.weekday,
-        effective_from: bell_schedules.effective_from,
-        one_off: bell_schedules.one_off,
-      });
-  }
-
-  private assignScheduleIds(
-    days: BellDayWrite[],
-    schedules: (Omit<BellDayWrite, 'blocks'> & { id: number })[],
-  ): NewBellBlock[] {
-    const idsByKey = new Map(
-      schedules.map((schedule) => [bellScheduleKey(schedule), schedule.id]),
-    );
-
-    return days.flatMap(({ blocks, ...day }) => {
-      const scheduleId = idsByKey.get(bellScheduleKey(day));
-      if (scheduleId === undefined) {
-        throw new Error(
-          'Не удалось сопоставить сохранённое расписание звонков с запросом',
-        );
-      }
-
-      return blocks.map((block, index) => ({
-        ...block,
-        schedule_id: scheduleId,
-        position: index + 1,
-      }));
-    });
   }
 }

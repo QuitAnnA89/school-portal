@@ -1,3 +1,4 @@
+import { getAcademicYearBounds } from '@/features/academic-years/utils/index.js';
 import { parseCalendarDate } from '@/features/school-breaks/utils/index.js';
 import type { Role } from '@/infrastructure/db/schema/index.js';
 import {
@@ -137,10 +138,10 @@ export class AcademicYearCopyService {
         'Источником может быть текущий или закрытый учебный год',
       );
     }
+    const { minDate, maxDate } = getAcademicYearBounds(source.startYear);
     if (
       dto.bellTimesDate &&
-      (dto.bellTimesDate < `${source.startYear}-09-01` ||
-        dto.bellTimesDate > `${source.startYear + 1}-08-31`)
+      (dto.bellTimesDate < minDate || dto.bellTimesDate > maxDate)
     ) {
       throw new BadRequestException(
         'Дата шаблона звонков должна входить в исходный учебный год',

@@ -33,11 +33,7 @@ export class ClassSubjectsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async findByClassId(classId: string) {
-    return this.db
-      .select(rowFields)
-      .from(class_subjects)
-      .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
-      .leftJoin(users, eq(class_subjects.teacher_id, users.id))
+    return this.findClassSubjectRows()
       .where(
         and(
           eq(class_subjects.class_id, classId),
@@ -51,13 +47,7 @@ export class ClassSubjectsRepository {
     const rows = await this.db
       .select({ id: class_subjects.id })
       .from(class_subjects)
-      .where(
-        and(
-          eq(class_subjects.id, id),
-          eq(class_subjects.class_id, classId),
-          isNull(class_subjects.deleted_at),
-        ),
-      );
+      .where(this.activeClassSubject(classId, id));
 
     return rows.at(0);
   }
@@ -114,13 +104,7 @@ export class ClassSubjectsRepository {
       const updated = await tx
         .update(class_subjects)
         .set(data)
-        .where(
-          and(
-            eq(class_subjects.id, id),
-            eq(class_subjects.class_id, classId),
-            isNull(class_subjects.deleted_at),
-          ),
-        )
+        .where(this.activeClassSubject(classId, id))
         .returning({ id: class_subjects.id });
 
       if (updated.length === 0) {
@@ -141,13 +125,7 @@ export class ClassSubjectsRepository {
       const rows = await tx
         .update(class_subjects)
         .set({ deleted_at: sql`now()` })
-        .where(
-          and(
-            eq(class_subjects.id, id),
-            eq(class_subjects.class_id, classId),
-            isNull(class_subjects.deleted_at),
-          ),
-        )
+        .where(this.activeClassSubject(classId, id))
         .returning({ id: class_subjects.id });
 
       return rows.at(0);
@@ -172,13 +150,27 @@ export class ClassSubjectsRepository {
     }
   }
 
-  private async findClassSubjectById(tx: Transaction, id: number) {
-    const [row] = await tx
+  private activeClassSubject(classId: string, id: number) {
+    return and(
+      eq(class_subjects.id, id),
+      eq(class_subjects.class_id, classId),
+      isNull(class_subjects.deleted_at),
+    );
+  }
+
+  private findClassSubjectRows(tx?: Transaction) {
+    const db = tx ?? this.db;
+    return db
       .select(rowFields)
       .from(class_subjects)
       .innerJoin(subjects, eq(class_subjects.subject_id, subjects.id))
-      .leftJoin(users, eq(class_subjects.teacher_id, users.id))
-      .where(eq(class_subjects.id, id));
+      .leftJoin(users, eq(class_subjects.teacher_id, users.id));
+  }
+
+  private async findClassSubjectById(tx: Transaction, id: number) {
+    const [row] = await this.findClassSubjectRows(tx).where(
+      eq(class_subjects.id, id),
+    );
 
     return row;
   }

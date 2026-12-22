@@ -31,10 +31,6 @@ export class ClassesService {
     userRoles: Role[],
   ): Promise<ClassResponse[]> {
     const year = await this.academicYearsService.getById(academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
-
     if (!canViewAcademicYear(year.status, userRoles)) {
       throw new ForbiddenException('Нет доступа к классам этого учебного года');
     }
@@ -76,9 +72,6 @@ export class ClassesService {
 
   async create(dto: CreateClassDto): Promise<ClassResponse> {
     const year = await this.academicYearsService.getById(dto.academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
     if (year.status === 'closed') {
       throw new ConflictException(
         'Нельзя создавать классы в закрытом учебном году',

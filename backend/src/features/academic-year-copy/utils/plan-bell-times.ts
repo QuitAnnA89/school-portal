@@ -1,3 +1,4 @@
+import { getAcademicYearBounds } from '@/features/academic-years/utils/index.js';
 import { validateBellBlocks } from '@/features/bell-times/utils/index.js';
 import type { PreviewAcademicYearCopyDto } from '../dto/index.js';
 import type { CopyPlan, CopySnapshot } from '../interfaces/index.js';
@@ -8,6 +9,8 @@ export function planBellTimes(
   dto: PreviewAcademicYearCopyDto,
   targetYear: number,
 ): void {
+  const { minDate: targetStartDate } = getAcademicYearBounds(targetYear);
+
   // В источнике по одной недельной версии на будний день, в черновике может быть несколько.
   const days = new Map<string, CopyPlan['bellTimes'][number]>();
   for (const {
@@ -30,7 +33,7 @@ export function planBellTimes(
         continue;
       }
       validateBellBlocks(blocks);
-      day.after = { effectiveFrom: `${targetYear}-09-01`, blocks };
+      day.after = { effectiveFrom: targetStartDate, blocks };
     } else {
       day.before.push({ id, effectiveFrom, blocks });
     }

@@ -21,8 +21,12 @@ export class AcademicYearsService {
 
   async getById(
     id: number,
-  ): Promise<Pick<AcademicYear, 'id' | 'status' | 'start_year'> | undefined> {
-    return this.academicYearsRepository.findById(id);
+  ): Promise<Pick<AcademicYear, 'id' | 'status' | 'start_year'>> {
+    const year = await this.academicYearsRepository.findById(id);
+    if (year === undefined) {
+      throw new NotFoundException('Учебный год не найден');
+    }
+    return year;
   }
 
   async getAccessibleYears(

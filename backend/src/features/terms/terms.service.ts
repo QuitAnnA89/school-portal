@@ -1,5 +1,8 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
-import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
+import {
+  canViewAcademicYear,
+  getAcademicYearBounds,
+} from '@/features/academic-years/utils/index.js';
 import type { Role, Term } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -12,6 +15,7 @@ import { isISO8601 } from 'class-validator';
 import type { SaveTermsDto } from './dto/index.js';
 import type { TermResponse } from './interfaces/index.js';
 import { TermsRepository } from './terms.repository.js';
+import { toTermRow } from './utils/index.js';
 
 type TermRow = Pick<
   Term,
@@ -30,10 +34,6 @@ export class TermsService {
     userRoles: Role[],
   ): Promise<TermResponse[]> {
     const year = await this.academicYearsService.getById(academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
-
     if (!canViewAcademicYear(year.status, userRoles)) {
       throw new ForbiddenException(
         'Нет доступа к триместрам этого учебного года',
@@ -46,13 +46,11 @@ export class TermsService {
   }
 
   async save(dto: SaveTermsDto): Promise<TermResponse[]> {
-    const closedMessage = 'Нельзя изменять триместры в закрытом учебном году';
     const year = await this.academicYearsService.getById(dto.academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
     if (year.status === 'closed') {
-      throw new ConflictException(closedMessage);
+      throw new ConflictException(
+        'Нельзя изменять триместры в закрытом учебном году',
+      );
     }
 
     const sortedTerms = [...dto.terms].sort((a, b) => a.number - b.number);
@@ -65,8 +63,7 @@ export class TermsService {
       );
     }
 
-    const minDate = `${year.start_year}-09-01`;
-    const maxDate = `${year.start_year + 1}-08-31`;
+    const { minDate, maxDate } = getAcademicYearBounds(year.start_year);
 
     for (const term of sortedTerms) {
       if (
@@ -104,18 +101,17 @@ export class TermsService {
       }
     }
 
-    const rows = sortedTerms.map((term) => ({
-      number: term.number,
-      start_date: term.startDate,
-      end_date: term.endDate,
-    }));
-
-    const saved = await this.termsRepository.save(dto.academicYearId, rows);
+    const saved = await this.termsRepository.save(
+      dto.academicYearId,
+      sortedTerms.map(toTermRow),
+    );
     if (saved === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
     if (saved === 'year-closed') {
-      throw new ConflictException(closedMessage);
+      throw new ConflictException(
+        'Нельзя изменять триместры в закрытом учебном году',
+      );
     }
 
     return saved.map((row) => this.toResponse(row));

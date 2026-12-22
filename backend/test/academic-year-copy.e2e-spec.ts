@@ -106,6 +106,13 @@ describe('Копирование учебного года (e2e)', () => {
       .where(eq(classes.academic_year_id, yearId))
       .orderBy(classes.class_number);
 
+  const getTargetTerms = () =>
+    db
+      .select()
+      .from(terms)
+      .where(eq(terms.academic_year_id, targetYearId))
+      .orderBy(terms.number);
+
   const getAssignments = (classId: string) =>
     db
       .select()
@@ -162,6 +169,27 @@ describe('Копирование учебного года (e2e)', () => {
     targetYearId = target.id;
     currentYearId = current.id;
     unselectedClassId = await addClass(targetYearId, 6);
+
+    await db.insert(terms).values([
+      {
+        academic_year_id: sourceYearId,
+        number: 1,
+        start_date: '2039-09-01',
+        end_date: '2039-11-30',
+      },
+      {
+        academic_year_id: sourceYearId,
+        number: 2,
+        start_date: '2039-12-01',
+        end_date: '2040-02-29',
+      },
+      {
+        academic_year_id: sourceYearId,
+        number: 3,
+        start_date: '2040-03-01',
+        end_date: '2040-05-31',
+      },
+    ]);
 
     const [subject, ...others] = await db
       .insert(subjects)
@@ -564,26 +592,6 @@ describe('Копирование учебного года (e2e)', () => {
   });
 
   it('требует исправить 29 февраля перед записью календаря и переносит три триместра вместе', async () => {
-    await db.insert(terms).values([
-      {
-        academic_year_id: sourceYearId,
-        number: 1,
-        start_date: '2039-09-01',
-        end_date: '2039-11-30',
-      },
-      {
-        academic_year_id: sourceYearId,
-        number: 2,
-        start_date: '2039-12-01',
-        end_date: '2040-02-29',
-      },
-      {
-        academic_year_id: sourceYearId,
-        number: 3,
-        start_date: '2040-03-01',
-        end_date: '2040-05-31',
-      },
-    ]);
     const [holiday] = await db
       .insert(school_breaks)
       .values([
@@ -610,12 +618,6 @@ describe('Копирование учебного года (e2e)', () => {
         },
       ])
       .returning({ id: school_breaks.id });
-    const targetTerms = () =>
-      db
-        .select()
-        .from(terms)
-        .where(eq(terms.academic_year_id, targetYearId))
-        .orderBy(terms.number);
     const targetBreaks = () =>
       db
         .select()
@@ -639,7 +641,7 @@ describe('Копирование учебного года (e2e)', () => {
       message: 'Устраните конфликты перед копированием',
       error: 'Conflict',
     });
-    expect(await targetTerms()).toEqual([]);
+    expect(await getTargetTerms()).toEqual([]);
     expect(await targetBreaks()).toEqual(before);
 
     const corrected = {
@@ -653,7 +655,7 @@ describe('Копирование учебного года (e2e)', () => {
     };
     const previewToken = await previewTokenFor(corrected);
     await post({ ...corrected, previewToken }).expect(200);
-    const copiedTerms = await targetTerms();
+    const copiedTerms = await getTargetTerms();
     const copiedBreaks = await targetBreaks();
     expect(copiedTerms).toMatchObject([
       { number: 1, start_date: '2044-09-01', end_date: '2044-11-30' },
@@ -680,10 +682,10 @@ describe('Копирование учебного года (e2e)', () => {
       .update(terms)
       .set({ end_date: '2044-11-29' })
       .where(eq(terms.id, copiedTerms[0].id));
-    const manualTerms = await targetTerms();
+    const manualTerms = await getTargetTerms();
     const mergeToken = await previewTokenFor(corrected);
     await post({ ...corrected, previewToken: mergeToken }).expect(200);
-    expect(await targetTerms()).toEqual(manualTerms);
+    expect(await getTargetTerms()).toEqual(manualTerms);
     expect(await targetBreaks()).toEqual(copiedBreaks);
 
     const replace = { ...corrected, mode: 'replace' };
@@ -701,7 +703,7 @@ describe('Копирование учебного года (e2e)', () => {
       ...replace,
       previewToken: readPreviewToken(replaceBody),
     }).expect(200);
-    expect(await targetTerms()).toMatchObject(
+    expect(await getTargetTerms()).toMatchObject(
       copiedTerms.map(({ id, end_date }) => ({ id, end_date })),
     );
     expect(await targetBreaks()).toEqual(copiedBreaks.slice(1));
@@ -772,7 +774,7 @@ describe('Копирование учебного года (e2e)', () => {
     ).toMatchObject([{ class_number: 2, homeroom_teacher_id: null }]);
   });
 
-  it('откатывает класс, предмет и сетку после ошибки записи блоков звонков', async () => {
+  it('откатывает класс, предмет, триместры и сетку после ошибки записи блоков звонков', async () => {
     const source = await addClass(sourceYearId, 1);
     await db
       .insert(class_subjects)
@@ -784,16 +786,35 @@ describe('Копирование учебного года (e2e)', () => {
       classes: true,
       subjects: true,
       bellTimes: true,
+      terms: true,
+      mode: 'replace',
+      termDates: [
+        { number: 2, startDate: '2044-12-01', endDate: '2045-02-27' },
+      ],
     };
     await post({ ...input, classes: false }, { preview: true }).expect(409, {
       statusCode: 409,
       message: 'Создайте недостающие классы или включите их копирование',
       error: 'Conflict',
     });
-    const previewToken = await previewTokenFor(input);
+    const preview = await post(input, { preview: true }).expect(200);
+    const body: unknown = preview.body;
+    expect(body).toMatchObject({
+      changes: {
+        conflicts: [],
+        terms: expect.arrayContaining([
+          expect.objectContaining({
+            number: 2,
+            after: { startDate: '2044-12-01', endDate: '2045-02-27' },
+          }),
+        ]),
+      },
+    });
+    const previewToken = readPreviewToken(body);
     const tables = () =>
       Promise.all([
         getClasses(targetYearId),
+        getTargetTerms(),
         db.select().from(class_subjects).orderBy(class_subjects.id),
         db.select().from(bell_schedules).orderBy(bell_schedules.id),
         db

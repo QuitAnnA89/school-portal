@@ -18,9 +18,7 @@ function createAcademicYearsServiceMock() {
   return { getById: vi.fn<AcademicYearsService['getById']>() };
 }
 
-type YearRow = NonNullable<
-  Awaited<ReturnType<AcademicYearsService['getById']>>
->;
+type YearRow = Awaited<ReturnType<AcademicYearsService['getById']>>;
 type TermInput = { number: number; startDate: string; endDate: string };
 
 function makeYear(overrides: Partial<YearRow> = {}): YearRow {
@@ -90,7 +88,13 @@ describe('TermsService', () => {
     ] as const)(
       'проверяет год раньше триместров: %s',
       async (_label, year, Exception, message) => {
-        academicYearsService.getById.mockResolvedValue(year);
+        if (year === undefined) {
+          academicYearsService.getById.mockRejectedValue(
+            new Exception(message),
+          );
+        } else {
+          academicYearsService.getById.mockResolvedValue(year);
+        }
         const terms = changeTerm(validTerms(), 0, { endDate: '2026-09-01' });
 
         await expect(saveTerms(terms)).rejects.toThrow(new Exception(message));

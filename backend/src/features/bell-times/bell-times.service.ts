@@ -1,4 +1,5 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
+import { getAcademicYearBounds } from '@/features/academic-years/utils/index.js';
 import { SchoolBreaksService } from '@/features/school-breaks/index.js';
 import { parseCalendarDate } from '@/features/school-breaks/utils/index.js';
 import { weekdaysEnum, type Role } from '@/infrastructure/db/schema/index.js';
@@ -45,9 +46,6 @@ export class BellTimesService {
     }
 
     const year = await this.academicYearsService.getById(academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
     if (date !== undefined) {
       this.validateDate(date, year.start_year);
       if (!(await this.schoolBreaksService.isSchoolDay(academicYearId, date))) {
@@ -93,14 +91,7 @@ export class BellTimesService {
       }
       keys.add(key);
       validateBellBlocks(blocks);
-      return {
-        ...version,
-        blocks: blocks.map(({ type, startTime, endTime }) => ({
-          type,
-          start_time: startTime,
-          end_time: endTime,
-        })),
-      };
+      return { ...version, blocks };
     });
 
     const saved = await this.bellTimesRepository.saveSchedules(
@@ -241,9 +232,6 @@ export class BellTimesService {
 
   private async getWritableYear(academicYearId: number) {
     const year = await this.academicYearsService.getById(academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
     if (year.status === 'closed') {
       throw new ConflictException(
         'Нельзя изменять звонки закрытого учебного года',
@@ -257,7 +245,8 @@ export class BellTimesService {
     if (parsed === undefined) {
       throw new BadRequestException('Указана несуществующая календарная дата');
     }
-    if (date < `${startYear}-09-01` || date > `${startYear + 1}-08-31`) {
+    const { minDate, maxDate } = getAcademicYearBounds(startYear);
+    if (date < minDate || date > maxDate) {
       throw new BadRequestException(
         'Дата должна входить в границы учебного года',
       );

@@ -1,5 +1,8 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
-import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
+import {
+  canViewAcademicYear,
+  getAcademicYearBounds,
+} from '@/features/academic-years/utils/index.js';
 import type { Role } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -36,9 +39,6 @@ export class SchoolBreaksService {
     roles: Role[],
   ): Promise<SchoolBreakResponse[]> {
     const year = await this.academicYearsService.getById(academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
     if (!canViewAcademicYear(year.status, roles)) {
       throw new ForbiddenException(
         'Нет доступа к календарю этого учебного года',
@@ -63,9 +63,6 @@ export class SchoolBreaksService {
     }
 
     const year = await this.academicYearsService.getById(academicYearId);
-    if (year === undefined) {
-      throw new NotFoundException('Учебный год не найден');
-    }
     if (year.status === 'closed') {
       throw new ConflictException(
         'Нельзя изменять календарь закрытого учебного года',
@@ -228,8 +225,7 @@ export class SchoolBreaksService {
       throw new BadRequestException('Указана несуществующая календарная дата');
     }
 
-    const minDate = `${startYear}-09-01`;
-    const maxDate = `${startYear + 1}-08-31`;
+    const { minDate, maxDate } = getAcademicYearBounds(startYear);
     if (
       startDate < minDate ||
       startDate > maxDate ||

@@ -1,3 +1,4 @@
+import { getAcademicYearBounds } from '@/features/academic-years/utils/index.js';
 import { parseCalendarDate } from '@/features/school-breaks/utils/index.js';
 import { BadRequestException } from '@nestjs/common';
 import type { PreviewAcademicYearCopyDto } from '../dto/index.js';
@@ -12,7 +13,8 @@ export function planCalendar(
   sourceYear: number,
   targetYear: number,
 ): void {
-  // Меняем только год. Конструирование через Date автоматически превратило бы 29 февраля в 1 марта.
+  const { minDate, maxDate } = getAcademicYearBounds(targetYear);
+
   function shift(date: string) {
     return (
       String(Number(date.slice(0, 4)) + targetYear - sourceYear) + date.slice(4)
@@ -25,8 +27,8 @@ export function planCalendar(
     if (
       !parseCalendarDate(startDate) ||
       !parseCalendarDate(endDate) ||
-      startDate < `${targetYear}-09-01` ||
-      endDate > `${targetYear + 1}-08-31` ||
+      startDate < minDate ||
+      endDate > maxDate ||
       startDate > endDate
     ) {
       plan.conflicts.push(`${label}. Проверьте даты ${startDate} — ${endDate}`);

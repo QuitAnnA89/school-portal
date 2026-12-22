@@ -65,7 +65,13 @@ describe('ClassesService', () => {
     ] as const)(
       'проверяет год раньше поиска учителя: %s',
       async (_label, year, Exception, message) => {
-        academicYearsService.getById.mockResolvedValue(year);
+        if (year === undefined) {
+          academicYearsService.getById.mockRejectedValue(
+            new Exception(message),
+          );
+        } else {
+          academicYearsService.getById.mockResolvedValue(year);
+        }
 
         await expect(
           service.create({
