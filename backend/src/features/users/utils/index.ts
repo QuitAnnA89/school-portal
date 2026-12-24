@@ -1,0 +1,6 @@
+export {
+  NormalizeIdentifier,
+  STUDENT_LOGIN_PATTERN,
+} from './login-identifier.js';
+export { PersonName } from './person-name.decorator.js';
+export { getStudentLoginBase } from './student-login.js';

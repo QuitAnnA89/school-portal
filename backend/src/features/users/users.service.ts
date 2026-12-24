@@ -1,11 +1,47 @@
+import { hashPassword } from '@/common/security/index.js';
 import type { Role, User } from '@/infrastructure/db/schema/index.js';
 import { Injectable } from '@nestjs/common';
-import type { ResponseUser } from './interfaces/index.js';
+import type {
+  CreateAdultDto,
+  CreateStudentDto,
+  CreateUserDto,
+  SuggestStudentLoginDto,
+} from './dto/index.js';
+import type { ResponseUser, StudentLoginResponse } from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
+import { getStudentLoginBase } from './utils/index.js';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
+
+  async getSuggestedStudentLogin({
+    name,
+    lastName,
+  }: SuggestStudentLoginDto): Promise<StudentLoginResponse> {
+    const base = getStudentLoginBase(name, lastName);
+    if (base === null) {
+      return { login: null };
+    }
+
+    const occupied = new Set(
+      await this.usersRepository.findStudentLoginCandidates(base),
+    );
+    let login = base;
+    for (let suffix = 2; occupied.has(login); suffix++) {
+      login = `${base}${suffix}`;
+    }
+
+    return { login };
+  }
+
+  async createStudent(dto: CreateStudentDto): Promise<ResponseUser> {
+    return this.createUser(dto, { login: dto.login }, 'student');
+  }
+
+  async createAdult(dto: CreateAdultDto): Promise<ResponseUser> {
+    return this.createUser(dto, { email: dto.email }, dto.role);
+  }
 
   async getMe(
     userId: string,
@@ -68,6 +104,26 @@ export class UsersService {
   ): Promise<{ id: string; password_hash: string } | undefined> {
     const field = identifier.includes('@') ? 'email' : 'login';
     return this.usersRepository.findCredentialsByIdentifier(field, identifier);
+  }
+
+  private async createUser(
+    { name, lastName, middleName, password }: CreateUserDto,
+    identifier: { login: string } | { email: string },
+    role: Role,
+  ): Promise<ResponseUser> {
+    const roles = [role];
+    const user = await this.usersRepository.createWithRoles(
+      {
+        ...identifier,
+        name,
+        last_name: lastName,
+        middle_name: middleName,
+        password_hash: await hashPassword(password),
+      },
+      roles,
+    );
+
+    return this.toResponse(user, roles);
   }
 
   private toResponse(

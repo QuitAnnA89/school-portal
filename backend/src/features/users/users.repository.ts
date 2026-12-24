@@ -8,7 +8,7 @@ import {
   type Role,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 
 @Injectable()
 export class UsersRepository {
@@ -22,12 +22,22 @@ export class UsersRepository {
     return rows.at(0);
   }
 
+  async findStudentLoginCandidates(base: string) {
+    const pattern = `^${base.replace('.', '\\.')}[0-9]*$`;
+    const rows = await this.db
+      .select({ login: users.login })
+      .from(users)
+      .where(sql`${users.login} ~ ${pattern}`);
+
+    return rows.map(({ login }) => login);
+  }
+
   async createWithRoles(data: NewUser, roles: Role[]) {
     return this.db.transaction(async (tx) => {
       const [user] = await tx
         .insert(users)
         .values(data)
-        .returning({ id: users.id, email: users.email });
+        .returning(this.getProfileFields());
       await tx
         .insert(users_roles)
         .values(roles.map((role) => ({ user_id: user.id, role: role })));
@@ -85,17 +95,21 @@ export class UsersRepository {
 
   async findActiveProfileById(id: string) {
     const rows = await this.db
-      .select({
-        id: users.id,
-        email: users.email,
-        login: users.login,
-        name: users.name,
-        middle_name: users.middle_name,
-        last_name: users.last_name,
-      })
+      .select(this.getProfileFields())
       .from(users)
       .where(and(eq(users.id, id), isNull(users.deleted_at)));
 
     return rows.at(0);
+  }
+
+  private getProfileFields() {
+    return {
+      id: users.id,
+      email: users.email,
+      login: users.login,
+      name: users.name,
+      middle_name: users.middle_name,
+      last_name: users.last_name,
+    };
   }
 }
