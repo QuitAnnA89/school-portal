@@ -244,9 +244,23 @@ export function scenarios(call, data, people) {
       { homeroomTeacherId: teacher },
     );
     assert.equal(assigned.homeroomTeacher.id, teacher);
+    const plan = await call(
+      'director',
+      'POST',
+      '/academic-years/start-next/preview',
+      { currentYearId: current },
+    );
+    assert.equal(plan.draftYearId, draft);
+    assert.deepEqual(plan.unassigned, []);
+    assert.equal(plan.classes.length, 8);
+    assert.ok(plan.classes.every((row) => row.studentCount === 0));
     const result = await collision(
       '/academic-years/start-next',
-      { currentYearId: current },
+      {
+        currentYearId: current,
+        previewToken: plan.previewToken,
+        confirmedEmptyClassIds: plan.classes.map((row) => row.id),
+      },
       200,
       'Указанный учебный год больше не текущий',
     );

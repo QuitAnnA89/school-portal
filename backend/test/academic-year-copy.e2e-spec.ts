@@ -25,6 +25,7 @@ import {
   deleteUsersByIds,
   lockAcademicYear,
   lockTable,
+  readPreviewToken,
   rejectTableWrites,
   runInLockQueue,
   type TestUsers,
@@ -34,19 +35,6 @@ const sourceStartYear = 2039;
 const targetStartYear = 2044;
 const missingId = 2_147_483_647;
 const subjectName = 'Математика для копирования';
-
-function readPreviewToken(body: unknown): string {
-  if (
-    typeof body !== 'object' ||
-    body === null ||
-    !('previewToken' in body) ||
-    typeof body.previewToken !== 'string'
-  ) {
-    throw new Error('В ответе предпросмотра нет токена');
-  }
-  expect(body.previewToken).toMatch(/^[a-f0-9]{64}$/);
-  return body.previewToken;
-}
 
 describe('Копирование учебного года (e2e)', () => {
   let app: INestApplication<App>;

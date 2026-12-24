@@ -104,9 +104,9 @@ describe('AcademicYearsService', () => {
       async (result, message) => {
         repository.startNextYear.mockResolvedValue(result);
 
-        await expect(service.startNextYear(1)).rejects.toThrow(
-          new ConflictException(message),
-        );
+        await expect(
+          service.startNextYear({ currentYearId: 1 }, 'actor-id'),
+        ).rejects.toThrow(new ConflictException(message));
       },
     );
   });

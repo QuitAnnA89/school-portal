@@ -12,6 +12,7 @@ import {
 import { AcademicYearsService } from './academic-years.service.js';
 import {
   AcademicYearIdParamsDto,
+  PreviewNextYearDto,
   StartNextYearDto,
   UpdateMaxClassNumberDto,
 } from './dto/index.js';
@@ -19,6 +20,7 @@ import type {
   AcademicYearResponse,
   AcademicYearsResponse,
   CurrentAcademicYearResponse,
+  NextYearPreviewResponse,
 } from './interfaces/index.js';
 
 @Controller('academic-years')
@@ -40,13 +42,23 @@ export class AcademicYearsController {
     return this.academicYearsService.getArchive(user.roles);
   }
 
+  @Post('start-next/preview')
+  @HttpCode(200)
+  @Roles('director', 'deputy')
+  async previewNextYear(
+    @Body() { currentYearId }: PreviewNextYearDto,
+  ): Promise<NextYearPreviewResponse> {
+    return this.academicYearsService.previewNextYear(currentYearId);
+  }
+
   @Post('start-next')
   @HttpCode(200)
   @Roles('director', 'deputy')
   async startNextYear(
-    @Body() { currentYearId }: StartNextYearDto,
+    @Body() dto: StartNextYearDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<AcademicYearsResponse> {
-    return this.academicYearsService.startNextYear(currentYearId);
+    return this.academicYearsService.startNextYear(dto, user.sub);
   }
 
   @Patch(':id/max-class-number')
