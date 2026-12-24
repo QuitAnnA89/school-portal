@@ -11,6 +11,7 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
   subjects_name_unique: 'Предмет с таким именем существует',
   class_subjects_class_id_subject_id_unique:
     'Такой предмет уже есть в этом классе',
+  class_students_student_id_start_date_unique: 'Ученик уже зачислен в класс',
   grade_types_name_unique: 'Тип оценки с таким названием уже есть',
   terms_academic_year_id_number_unique:
     'Триместр с таким номером в этом учебном году уже есть',
@@ -32,6 +33,8 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   academic_years_max_class_number_range:
     'Номер выпускного класса должен быть от 1 до 11',
   classes_class_number_range: 'Номер класса должен быть от 1 до 11',
+  class_students_end_after_start:
+    'Дата окончания не может быть раньше даты начала',
   terms_number_range: 'Номер триместра должен быть от 1 до 3',
   terms_start_date_less_than_end_date:
     'Начало триместра должно быть раньше его конца',

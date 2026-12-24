@@ -45,6 +45,7 @@ describe('ClassSubjectsService', () => {
 
     classesService.getYearForClass.mockResolvedValue({
       id: yearId,
+      start_year: 2026,
       status: 'current',
     });
 
@@ -70,6 +71,7 @@ describe('ClassSubjectsService', () => {
     it('проверяет закрытый год раньше предмета и учителя', async () => {
       classesService.getYearForClass.mockResolvedValue({
         id: yearId,
+        start_year: 2026,
         status: 'closed',
       });
 

@@ -4,6 +4,8 @@ export { bell_blocks } from './bell-blocks.js';
 export type { BellBlock, NewBellBlock } from './bell-blocks.js';
 export { bell_schedules } from './bell-schedules.js';
 export type { BellSchedule, NewBellSchedule } from './bell-schedules.js';
+export { class_students } from './class-students.js';
+export type { ClassStudent, NewClassStudent } from './class-students.js';
 export { class_subjects } from './class-subjects.js';
 export type { ClassSubject, NewClassSubject } from './class-subjects.js';
 export { classes } from './classes.js';

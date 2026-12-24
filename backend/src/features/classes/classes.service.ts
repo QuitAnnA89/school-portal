@@ -2,7 +2,7 @@ import { AcademicYearsService } from '@/features/academic-years/index.js';
 import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
 import { UsersService } from '@/features/users/index.js';
 import type {
-  AcademicYearStatus,
+  AcademicYear,
   Role,
   SchoolClass,
 } from '@/infrastructure/db/schema/index.js';
@@ -55,17 +55,18 @@ export class ClassesService {
 
   async getYearForClass(
     classId: string,
-  ): Promise<{ id: number; status: AcademicYearStatus }> {
+  ): Promise<Pick<AcademicYear, 'id' | 'start_year' | 'status'>> {
     const schoolClass = await this.classesRepository.findWithYearById(classId);
     if (schoolClass === undefined) {
       throw new NotFoundException('Класс не найден');
     }
-    if (schoolClass.year_status === null) {
+    if (schoolClass.year_status === null || schoolClass.start_year === null) {
       throw new NotFoundException('Учебный год не найден');
     }
 
     return {
       id: schoolClass.academic_year_id,
+      start_year: schoolClass.start_year,
       status: schoolClass.year_status,
     };
   }

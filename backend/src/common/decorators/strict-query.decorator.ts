@@ -5,12 +5,10 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { GetUsersQueryDto } from '../dto/index.js';
 
 const readQuery = createParamDecorator(
-  (_data: unknown, context: ExecutionContext) => {
+  (dto: object, context: ExecutionContext) => {
     const { query } = context.switchToHttp().getRequest<Request>();
-    const dto = new GetUsersQueryDto();
     // ValidationPipe удаляет служебные ключи до проверки whitelist.
     const unknownKeys = Object.keys(query).filter(
       (key) => !Object.hasOwn(dto, key),
@@ -24,8 +22,9 @@ const readQuery = createParamDecorator(
   },
 );
 
-export function UsersQuery(): ParameterDecorator {
+export function StrictQuery(QueryDto: new () => object): ParameterDecorator {
   return readQuery(
+    new QueryDto(),
     new ValidationPipe({ transform: true, validateCustomDecorators: true }),
   );
 }

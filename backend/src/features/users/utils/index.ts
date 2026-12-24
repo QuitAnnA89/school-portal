@@ -1,3 +1,4 @@
+export { activeStudentCondition } from './active-student-condition.js';
 export { ADULT_ROLES, ROLE_GRANTORS } from './adult-roles.js';
 export type { AdultRole } from './adult-roles.js';
 export {
@@ -12,3 +13,4 @@ export {
   userNameFields,
   userNameOrder,
 } from './user-name-fields.js';
+export { userRoleFields } from './user-role-fields.js';

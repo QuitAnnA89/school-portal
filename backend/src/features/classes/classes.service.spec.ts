@@ -113,6 +113,7 @@ describe('ClassesService', () => {
     it('проверяет закрытый год раньше поиска учителя', async () => {
       repository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
+        start_year: 2026,
         year_status: 'closed',
       });
 
@@ -128,6 +129,7 @@ describe('ClassesService', () => {
     it('снимает классного руководителя при null без поиска пользователя', async () => {
       repository.findWithYearById.mockResolvedValue({
         academic_year_id: 1,
+        start_year: 2026,
         year_status: 'current',
       });
       repository.updateHomeroomTeacher.mockResolvedValue({
@@ -166,6 +168,7 @@ describe('ClassesService', () => {
       async (result, Exception, message) => {
         repository.findWithYearById.mockResolvedValue({
           academic_year_id: 1,
+          start_year: 2026,
           year_status: 'current',
         });
         repository.updateHomeroomTeacher.mockResolvedValue(result);

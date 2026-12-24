@@ -39,6 +39,7 @@ export class ClassesRepository {
     const rows = await this.db
       .select({
         academic_year_id: classes.academic_year_id,
+        start_year: academic_years.start_year,
         year_status: academic_years.status,
       })
       .from(classes)

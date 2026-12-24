@@ -1,4 +1,5 @@
 import { ReloginRequiredException } from '@/common/exceptions/index.js';
+import { StrictQuery } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
@@ -11,7 +12,6 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { UsersQuery } from './decorators/index.js';
 import {
   CreateAdultDto,
   CreateStudentDto,
@@ -33,7 +33,9 @@ export class UsersController {
 
   @Get()
   @Roles('deputy', 'director', 'admin')
-  async list(@UsersQuery() dto: GetUsersQueryDto): Promise<UsersListResponse> {
+  async list(
+    @StrictQuery(GetUsersQueryDto) dto: GetUsersQueryDto,
+  ): Promise<UsersListResponse> {
     return this.usersService.getUsers(dto);
   }
 

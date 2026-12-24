@@ -1,4 +1,9 @@
-import { userNameFields, userNameOrder } from '@/features/users/utils/index.js';
+import {
+  activeStudentCondition,
+  userNameFields,
+  userNameOrder,
+  userRoleFields,
+} from '@/features/users/utils/index.js';
 import {
   DB,
   type Database,
@@ -17,14 +22,11 @@ import {
   inArray,
   isNotNull,
   isNull,
-  ne,
   notExists,
   or,
 } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/pg-core';
 import { FAMILY_EDITORS } from './family-editors.js';
-
-type FamilyRole = 'parent' | 'student';
 
 @Injectable()
 export class ParentStudentsRepository {
@@ -34,7 +36,7 @@ export class ParentStudentsRepository {
     const parent = this.db
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, parentId), this.isEligibleMember('parent')))
+      .where(and(eq(users.id, parentId), this.isEligibleParent()))
       .as('parent');
 
     return this.db
@@ -43,10 +45,7 @@ export class ParentStudentsRepository {
       .leftJoin(parent_students, eq(parent_students.parent_id, parent.id))
       .leftJoin(
         users,
-        and(
-          eq(users.id, parent_students.student_id),
-          this.isEligibleMember('student'),
-        ),
+        and(eq(users.id, parent_students.student_id), activeStudentCondition()),
       )
       .orderBy(...userNameOrder);
   }
@@ -55,7 +54,7 @@ export class ParentStudentsRepository {
     const student = this.db
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, studentId), this.isEligibleMember('student')))
+      .where(and(eq(users.id, studentId), activeStudentCondition()))
       .as('student');
 
     return this.db
@@ -64,10 +63,7 @@ export class ParentStudentsRepository {
       .leftJoin(parent_students, eq(parent_students.student_id, student.id))
       .leftJoin(
         users,
-        and(
-          eq(users.id, parent_students.parent_id),
-          this.isEligibleMember('parent'),
-        ),
+        and(eq(users.id, parent_students.parent_id), this.isEligibleParent()),
       )
       .orderBy(...userNameOrder);
   }
@@ -86,8 +82,8 @@ export class ParentStudentsRepository {
           and(
             inArray(users.id, lockedIds),
             or(
-              and(eq(users.id, parentId), this.isEligibleMember('parent')),
-              and(eq(users.id, studentId), this.isEligibleMember('student')),
+              and(eq(users.id, parentId), this.isEligibleParent()),
+              and(eq(users.id, studentId), activeStudentCondition()),
             ),
           ),
         );
@@ -155,43 +151,38 @@ export class ParentStudentsRepository {
     // FOR UPDATE на аккаунтах блокирует добавление ролей по FK,
     // а FOR SHARE на существующих ролях защищает от их снятия и изменения.
     const roles = await tx
-      .select({ userId: users_roles.user_id, role: users_roles.role })
+      .select(userRoleFields)
       .from(users_roles)
       .where(inArray(users_roles.user_id, lockedIds))
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
 
     return roles.some(
-      ({ userId, role }) =>
-        userId === actorId &&
+      ({ user_id, role }) =>
+        user_id === actorId &&
         FAMILY_EDITORS.some((allowed) => allowed === role),
     )
       ? lockedIds
       : undefined;
   }
 
-  private isEligibleMember(role: FamilyRole) {
+  private isEligibleParent() {
     const query = new QueryBuilder();
     const roleOwner = eq(users_roles.user_id, users.id);
-    const conflictingRole =
-      role === 'parent'
-        ? eq(users_roles.role, 'student')
-        : ne(users_roles.role, 'student');
-
     return and(
       isNull(users.deleted_at),
-      isNotNull(role === 'parent' ? users.email : users.login),
+      isNotNull(users.email),
       exists(
         query
           .select({ role: users_roles.role })
           .from(users_roles)
-          .where(and(roleOwner, eq(users_roles.role, role))),
+          .where(and(roleOwner, eq(users_roles.role, 'parent'))),
       ),
       notExists(
         query
           .select({ role: users_roles.role })
           .from(users_roles)
-          .where(and(roleOwner, conflictingRole)),
+          .where(and(roleOwner, eq(users_roles.role, 'student'))),
       ),
     );
   }

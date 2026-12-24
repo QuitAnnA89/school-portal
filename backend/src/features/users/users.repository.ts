@@ -28,6 +28,7 @@ import {
   ROLE_GRANTORS,
   userNameFields,
   userNameOrder,
+  userRoleFields,
   type AdultRole,
 } from './utils/index.js';
 
@@ -219,7 +220,7 @@ export class UsersRepository {
   private async lockRolesByUserIds(tx: Transaction, userIds: string[]) {
     // Удаление роли может не блокировать строку пользователя.
     return tx
-      .select({ user_id: users_roles.user_id, role: users_roles.role })
+      .select(userRoleFields)
       .from(users_roles)
       .where(inArray(users_roles.user_id, userIds))
       .orderBy(users_roles.user_id, users_roles.role)

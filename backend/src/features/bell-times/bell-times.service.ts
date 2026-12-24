@@ -1,9 +1,6 @@
 import { AcademicYearsService } from '@/features/academic-years/index.js';
-import { getAcademicYearBounds } from '@/features/academic-years/utils/index.js';
-import {
-  getSchoolWeekday,
-  parseCalendarDate,
-} from '@/features/school-breaks/utils/index.js';
+import { validateAcademicYearDate } from '@/features/academic-years/utils/index.js';
+import { getSchoolWeekday } from '@/features/school-breaks/utils/index.js';
 import { weekdaysEnum, type Role } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -72,7 +69,10 @@ export class BellTimesService {
     const keys = new Set<string>();
     const schedules = days.map((day) => {
       const { weekday, effectiveFrom, oneOff = false, blocks } = day;
-      const date = this.validateDate(effectiveFrom, year.start_year);
+      const { parsed: date } = validateAcademicYearDate(
+        effectiveFrom,
+        year.start_year,
+      );
       if (oneOff && getSchoolWeekday(date) !== weekday) {
         throw new BadRequestException(
           'День недели не совпадает с датой разового расписания',
@@ -126,7 +126,7 @@ export class BellTimesService {
     }
 
     const year = await this.getWritableYear(academicYearId);
-    this.validateDate(effectiveFrom, year.start_year);
+    validateAcademicYearDate(effectiveFrom, year.start_year);
     const rows = await this.bellTimesRepository.findScheduleById(sourceId);
     const [source] = this.toResponse(rows);
     if (source === undefined) {
@@ -244,7 +244,8 @@ export class BellTimesService {
     startYear: number,
     classIds?: string[],
   ) {
-    const weekday = getSchoolWeekday(this.validateDate(date, startYear));
+    const { parsed } = validateAcademicYearDate(date, startYear);
+    const weekday = getSchoolWeekday(parsed);
     if (weekday === undefined) {
       return undefined;
     }
@@ -255,20 +256,6 @@ export class BellTimesService {
       weekday,
       classIds,
     );
-  }
-
-  private validateDate(date: string, startYear: number) {
-    const parsed = parseCalendarDate(date);
-    if (parsed === undefined) {
-      throw new BadRequestException('Указана несуществующая календарная дата');
-    }
-    const { minDate, maxDate } = getAcademicYearBounds(startYear);
-    if (date < minDate || date > maxDate) {
-      throw new BadRequestException(
-        'Дата должна входить в границы учебного года',
-      );
-    }
-    return parsed;
   }
 
   private toResponse(rows: ScheduleRows): BellScheduleResponse[] {

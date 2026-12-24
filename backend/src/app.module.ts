@@ -4,6 +4,7 @@ import { AcademicYearCopyModule } from './features/academic-year-copy/index.js';
 import { AcademicYearsModule } from './features/academic-years/index.js';
 import { AuthModule } from './features/auth/index.js';
 import { BellTimesModule } from './features/bell-times/index.js';
+import { ClassStudentsModule } from './features/class-students/index.js';
 import { ClassSubjectsModule } from './features/class-subjects/index.js';
 import { ClassesModule } from './features/classes/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
@@ -25,6 +26,7 @@ import { DbModule } from './infrastructure/db/index.js';
     AcademicYearsModule,
     AcademicYearCopyModule,
     ClassesModule,
+    ClassStudentsModule,
     ClassSubjectsModule,
     SubjectsModule,
     GradeTypesModule,

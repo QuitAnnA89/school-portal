@@ -64,6 +64,13 @@
       "when": 1798110784795,
       "tag": "0008_parent_students",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798113491913,
+      "tag": "0009_class_students",
+      "breakpoints": true
     }
   ]
 }
