@@ -22,7 +22,7 @@ import type {
 import { UsersRepository } from './users.repository.js';
 import {
   DEPUTY_APPOINTMENT_ROLES,
-  prepareUserData,
+  prepareNewAdult,
   toUserNameResponse,
 } from './utils/index.js';
 
@@ -87,21 +87,7 @@ export class DeputiesService {
 
   async create(dto: CreateDeputyDto, actorId: string): Promise<DeputyResponse> {
     const request = this.prepareRequest(dto, actorId);
-    if (request.newUser === undefined && dto.password !== undefined) {
-      throw new BadRequestException(
-        'Пароль можно указать только для нового пользователя',
-      );
-    }
-    if (request.newUser !== undefined && dto.password === undefined) {
-      throw new BadRequestException('Укажите пароль нового пользователя');
-    }
-    const newUser =
-      request.newUser && dto.password !== undefined
-        ? {
-            ...(await prepareUserData(request.newUser, dto.password)),
-            email: request.newUser.email,
-          }
-        : undefined;
+    const newUser = await prepareNewAdult(request.newUser, dto.password);
     const { userId, confirmation } =
       await this.usersRepository.createDeputyAppointment(
         request,

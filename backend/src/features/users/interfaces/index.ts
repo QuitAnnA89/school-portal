@@ -6,4 +6,4 @@ export type { DeputiesListResponse } from './deputies-list-response.dto.js';
 export type { DeputyListItemResponse } from './deputy-list-item-response.dto.js';
 export type { DeputyPreviewResponse } from './deputy-preview-response.dto.js';
 export type { DeputyResponse } from './deputy-response.dto.js';
-export type { DeputyUserResponse } from './deputy-user-response.dto.js';
+export type { AdultUserResponse } from './adult-user-response.dto.js';

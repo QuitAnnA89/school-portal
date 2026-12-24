@@ -33,4 +33,4 @@ export {
 } from './user-name-fields.js';
 export { orderedUserRoles, userRoleFields } from './user-role-fields.js';
 export { getUserSearchExpressions } from './user-search-expressions.js';
-export { prepareUserData } from './prepare-user-data.js';
+export { prepareNewAdult, prepareUserData } from './prepare-user-data.js';

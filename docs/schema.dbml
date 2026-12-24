@@ -21,6 +21,7 @@
 // 2026-12-24: student_withdrawals — выбытие, отмена ошибки и повторный приём (Drizzle и 0010).
 // 2026-12-24: users_roles и deputy_appointments — сроки и история назначений завучей (Drizzle и 0011).
 // 2026-12-24: account_blocks — история блокировок входа (Drizzle и 0012).
+// 2026-12-24: admin_changes — добавления и передачи прав администратора (Drizzle и 0013).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -84,6 +85,33 @@ Table account_blocks {
     `user_id <> unblocked_by` [name: 'account_blocks_no_self_unblock']
     `(unblocked_at IS NULL) = (unblocked_by IS NULL)` [name: 'account_blocks_unblock_pair']
     `unblocked_at >= blocked_at` [name: 'account_blocks_chronology']
+  }
+}
+
+Enum admin_change_actions {
+  add
+  transfer
+}
+
+Table admin_changes {
+  id           uuid                 [pk, default: `gen_random_uuid()`]
+  action       admin_change_actions [not null]
+  sender_id    uuid                 [not null, ref: > users.id]
+  recipient_id uuid                 [not null, ref: > users.id]
+  created_at   timestamptz          [not null, default: `now()`]
+  accepted_at  timestamptz          [null]
+  cancelled_at timestamptz          [null]
+
+  indexes {
+    sender_id [name: 'admin_changes_sender_id_idx']
+    recipient_id [name: 'admin_changes_recipient_id_idx']
+    sender_id [unique, name: 'admin_changes_one_pending_per_sender', note: 'partial: where action = transfer AND accepted_at IS NULL AND cancelled_at IS NULL']
+  }
+
+  checks {
+    `sender_id <> recipient_id` [name: 'admin_changes_distinct_users']
+    `(action = 'add' AND accepted_at IS NOT NULL AND accepted_at = created_at AND cancelled_at IS NULL) OR (action = 'transfer' AND (accepted_at IS NULL OR cancelled_at IS NULL))` [name: 'admin_changes_action_state']
+    `(accepted_at IS NULL OR accepted_at >= created_at) AND (cancelled_at IS NULL OR cancelled_at >= created_at)` [name: 'admin_changes_chronology']
   }
 }
 

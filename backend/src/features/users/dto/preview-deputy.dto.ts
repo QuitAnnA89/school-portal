@@ -1,25 +1,8 @@
 import { CALENDAR_DATE_PATTERN } from '@/features/school-breaks/utils/index.js';
-import { Type } from 'class-transformer';
-import {
-  IsObject,
-  IsUUID,
-  Matches,
-  ValidateIf,
-  ValidateNested,
-} from 'class-validator';
-import { NewDeputyUserDto } from './new-deputy-user.dto.js';
+import { IsUUID, Matches, ValidateIf } from 'class-validator';
+import { AdultSelectionDto } from './adult-selection.dto.js';
 
-export class PreviewDeputyDto {
-  @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
-  @IsUUID()
-  userId?: string;
-
-  @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
-  @IsObject()
-  @ValidateNested()
-  @Type(() => NewDeputyUserDto)
-  newUser?: NewDeputyUserDto;
-
+export class PreviewDeputyDto extends AdultSelectionDto {
   @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
   @IsUUID()
   previousUserId?: string;

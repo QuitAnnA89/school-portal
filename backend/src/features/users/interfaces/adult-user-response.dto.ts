@@ -1,6 +1,6 @@
 import type { Role } from '@/infrastructure/db/schema/index.js';
 
-export class DeputyUserResponse<Id extends string | null = string> {
+export class AdultUserResponse<Id extends string | null = string> {
   id: Id;
   email: string;
   name: string;

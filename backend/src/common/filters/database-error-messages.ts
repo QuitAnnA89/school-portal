@@ -1,5 +1,7 @@
 export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
   account_blocks_one_open_per_user: 'Вход уже заблокирован',
+  admin_changes_one_pending_per_sender:
+    'Уже есть ожидающая передача полномочий',
   academic_years_start_year_unique: 'Такой год уже создан',
   one_draft_year: 'Черновик учебного года уже есть, второй создать нельзя',
   one_current_year: 'Текущий учебный год уже есть',
@@ -31,6 +33,8 @@ export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
   account_blocks_user_id_users_id_fk: 'Пользователь не найден',
   account_blocks_blocked_by_users_id_fk: 'Автор блокировки не найден',
   account_blocks_unblocked_by_users_id_fk: 'Автор снятия блокировки не найден',
+  admin_changes_sender_id_users_id_fk: 'Отправитель не найден',
+  admin_changes_recipient_id_users_id_fk: 'Пользователь не найден',
   class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
 };
 
@@ -40,6 +44,11 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   account_blocks_unblock_pair: 'Для снятия блокировки укажите автора и время',
   account_blocks_chronology:
     'Время снятия блокировки не может быть раньше времени блокировки',
+  admin_changes_distinct_users:
+    'Отправитель и получатель должны быть разными пользователями',
+  admin_changes_action_state: 'Недопустимое состояние изменения полномочий',
+  admin_changes_chronology:
+    'Время решения не может быть раньше создания предложения',
   academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
   academic_years_max_class_number_range:
     'Номер выпускного класса должен быть от 1 до 11',
