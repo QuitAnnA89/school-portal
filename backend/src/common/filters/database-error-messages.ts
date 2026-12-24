@@ -17,6 +17,7 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
   users_email_unique: 'Пользователь с таким email уже существует',
   users_login_unique: 'Пользователь с таким логином уже существует',
   users_roles_user_id_role_pk: 'У пользователя уже есть эта роль',
+  parent_students_parent_id_student_id_pk: 'Ребёнок уже привязан к родителю',
   one_director: 'Директор уже назначен',
   refresh_tokens_one_active_per_session:
     'У этой сессии уже есть действующий refresh-токен',
@@ -65,6 +66,8 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
     'Логин может содержать только строчные латинские буквы, цифры и точку',
   users_one_identifier:
     'У пользователя должен быть указан только email или только логин',
+  parent_students_distinct_users:
+    'Родитель и ученик должны быть разными пользователями',
   sessions_expires_after_created:
     'Срок действия сессии должен быть позже времени её создания',
   sessions_last_activity_range:

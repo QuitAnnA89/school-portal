@@ -23,7 +23,13 @@ import {
   sql,
   type SQLWrapper,
 } from 'drizzle-orm';
-import { ROLE_GRANTORS, type AdultRole } from './utils/index.js';
+import {
+  lowerUserText,
+  ROLE_GRANTORS,
+  userNameFields,
+  userNameOrder,
+  type AdultRole,
+} from './utils/index.js';
 
 @Injectable()
 export class UsersRepository {
@@ -68,13 +74,7 @@ export class UsersRepository {
           .innerJoin(users_roles, eq(users_roles.user_id, users.id))
           .where(filters)
           .groupBy(users.id)
-          .orderBy(
-            ...(rank ? [rank] : []),
-            sql`${this.lower(users.last_name)} COLLATE pg_catalog."ru-x-icu"`,
-            sql`${this.lower(users.name)} COLLATE pg_catalog."ru-x-icu"`,
-            sql`${this.lower(users.middle_name)} COLLATE pg_catalog."ru-x-icu" NULLS LAST`,
-            users.id,
-          )
+          .orderBy(...(rank ? [rank] : []), ...userNameOrder)
           .limit(limit)
           .offset(offset);
 
@@ -174,10 +174,7 @@ export class UsersRepository {
   async findActiveUserNameAndRoles(userId: string) {
     return this.db
       .select({
-        id: users.id,
-        name: users.name,
-        last_name: users.last_name,
-        middle_name: users.middle_name,
+        ...userNameFields,
         role: users_roles.role,
       })
       .from(users)
@@ -248,14 +245,16 @@ export class UsersRepository {
   }
 
   private getSearchExpressions(search: string) {
-    const identifier = this.lower(
+    const identifier = lowerUserText(
       sql`coalesce(${users.login}, ${users.email})`,
     );
-    const searchIdentifier = this.lower(sql`${search}::text`);
-    const name = this.lower(
+    const searchIdentifier = lowerUserText(sql`${search}::text`);
+    const name = lowerUserText(
       sql`concat_ws(' ', ${users.last_name}, ${users.name}, ${users.middle_name})`,
     );
-    const searchName = this.lower(sql`${search.replace(/\s+/gu, ' ')}::text`);
+    const searchName = lowerUserText(
+      sql`${search.replace(/\s+/gu, ' ')}::text`,
+    );
     const nameWords = sql`regexp_split_to_array(translate(${name}, 'ё', 'е'), '[[:space:]]+')`;
     const searchWords = sql`string_to_array(translate(${searchName}, 'ё', 'е'), ' ')`;
 
@@ -294,18 +293,11 @@ export class UsersRepository {
     )`;
   }
 
-  private lower(value: SQLWrapper) {
-    return sql`lower(${value} COLLATE pg_catalog.pg_unicode_fast)`;
-  }
-
   private getProfileFields() {
     return {
-      id: users.id,
+      ...userNameFields,
       email: users.email,
       login: users.login,
-      name: users.name,
-      middle_name: users.middle_name,
-      last_name: users.last_name,
     };
   }
 }

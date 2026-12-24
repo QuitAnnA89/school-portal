@@ -16,6 +16,7 @@
 // 2026-12-22: teacher_working_days — единый недельный график для каждого учителя (Drizzle и 0005).
 // 2026-12-22: academic_years.max_class_number — выпускной класс каждого учебного года (Drizzle и 0006).
 // 2026-12-22: subjects — сравнение названий без учёта регистра при любой локали базы (Drizzle и 0007).
+// 2026-12-24: parent_students — связи родителей и учеников независимо от класса (Drizzle и 0008).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -53,6 +54,21 @@ Table users_roles {
   indexes {
     (user_id, role) [pk]
     role [unique, name: 'one_director', note: 'partial: where role = director']
+  }
+}
+
+Table parent_students {
+  parent_id  uuid        [not null, ref: > users.id]
+  student_id uuid        [not null, ref: > users.id]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (parent_id, student_id) [pk]
+    student_id [name: 'parent_students_student_id_idx']
+  }
+
+  checks {
+    `parent_id <> student_id` [name: 'parent_students_distinct_users']
   }
 }
 

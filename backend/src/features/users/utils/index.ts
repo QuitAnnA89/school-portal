@@ -7,3 +7,8 @@ export {
 export { PersonName } from './person-name.decorator.js';
 export { getStudentLoginBase } from './student-login.js';
 export { TrimmedUserText } from './trimmed-user-text.decorator.js';
+export {
+  lowerUserText,
+  userNameFields,
+  userNameOrder,
+} from './user-name-fields.js';

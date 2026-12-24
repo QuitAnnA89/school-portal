@@ -7,6 +7,7 @@ import { BellTimesModule } from './features/bell-times/index.js';
 import { ClassSubjectsModule } from './features/class-subjects/index.js';
 import { ClassesModule } from './features/classes/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
+import { ParentStudentsModule } from './features/parent-students/index.js';
 import { SchoolBreaksModule } from './features/school-breaks/index.js';
 import { SubjectsModule } from './features/subjects/index.js';
 import { TeacherWorkingDaysModule } from './features/teacher-working-days/index.js';
@@ -19,6 +20,7 @@ import { DbModule } from './infrastructure/db/index.js';
     ScheduleModule.forRoot(),
     DbModule,
     UsersModule,
+    ParentStudentsModule,
     AuthModule,
     AcademicYearsModule,
     AcademicYearCopyModule,
