@@ -5,15 +5,40 @@ import type {
   CreateAdultDto,
   CreateStudentDto,
   CreateUserDto,
+  GetUsersQueryDto,
   SuggestStudentLoginDto,
 } from './dto/index.js';
-import type { ResponseUser, StudentLoginResponse } from './interfaces/index.js';
+import type {
+  ResponseUser,
+  StudentLoginResponse,
+  UsersListResponse,
+} from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
 import { getStudentLoginBase } from './utils/index.js';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
+
+  async getUsers({
+    search,
+    role,
+    page,
+    limit,
+  }: GetUsersQueryDto): Promise<UsersListResponse> {
+    const { rows, total } = await this.usersRepository.findUsers(
+      search,
+      role,
+      page,
+      limit,
+    );
+    return {
+      items: rows.map((row) => this.toResponse(row, row.roles)),
+      total,
+      page,
+      limit,
+    };
+  }
 
   async getSuggestedStudentLogin({
     name,

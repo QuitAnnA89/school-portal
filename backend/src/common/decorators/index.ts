@@ -1,3 +1,3 @@
-export { DecimalId } from './decimal-id.decorator.js';
+export { DecimalId, PositiveIntParam } from './decimal-id.decorator.js';
 export { OptionalIdArray } from './optional-id-array.decorator.js';
 export { ShortName } from './short-name.decorator.js';

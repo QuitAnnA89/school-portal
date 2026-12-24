@@ -9,17 +9,29 @@ import {
   HttpStatus,
   Post,
 } from '@nestjs/common';
+import { UsersQuery } from './decorators/index.js';
 import {
   CreateAdultDto,
   CreateStudentDto,
+  GetUsersQueryDto,
   SuggestStudentLoginDto,
 } from './dto/index.js';
-import type { ResponseUser, StudentLoginResponse } from './interfaces/index.js';
+import type {
+  ResponseUser,
+  StudentLoginResponse,
+  UsersListResponse,
+} from './interfaces/index.js';
 import { UsersService } from './users.service.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  @Get()
+  @Roles('deputy', 'director', 'admin')
+  async list(@UsersQuery() dto: GetUsersQueryDto): Promise<UsersListResponse> {
+    return this.usersService.getUsers(dto);
+  }
 
   @Post('students/suggest-login')
   @HttpCode(HttpStatus.OK)

@@ -8,11 +8,66 @@ import {
   type Role,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, exists, isNull, or, sql, type SQLWrapper } from 'drizzle-orm';
 
 @Injectable()
 export class UsersRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
+
+  async findUsers(
+    search: string | undefined,
+    role: Role | undefined,
+    page: number,
+    limit: number,
+  ) {
+    const hasRole = exists(
+      this.db
+        .select({ userId: users_roles.user_id })
+        .from(users_roles)
+        .where(
+          and(
+            eq(users_roles.user_id, users.id),
+            role === undefined ? undefined : eq(users_roles.role, role),
+          ),
+        ),
+    );
+    const { matches, rank } = search ? this.getSearchExpressions(search) : {};
+    const filters = and(isNull(users.deleted_at), hasRole, matches);
+    const offset = (page - 1) * limit;
+
+    return this.db.transaction(
+      async (tx) => {
+        const total = await tx.$count(users, filters);
+        if (offset >= total) {
+          return { rows: [], total };
+        }
+
+        const rows = await tx
+          .select({
+            ...this.getProfileFields(),
+            roles: sql<
+              Role[]
+            >`array_agg(${users_roles.role}::text ORDER BY ${users_roles.role})`,
+          })
+          .from(users)
+          .innerJoin(users_roles, eq(users_roles.user_id, users.id))
+          .where(filters)
+          .groupBy(users.id)
+          .orderBy(
+            ...(rank ? [rank] : []),
+            sql`${this.lower(users.last_name)} COLLATE pg_catalog."ru-x-icu"`,
+            sql`${this.lower(users.name)} COLLATE pg_catalog."ru-x-icu"`,
+            sql`${this.lower(users.middle_name)} COLLATE pg_catalog."ru-x-icu" NULLS LAST`,
+            users.id,
+          )
+          .limit(limit)
+          .offset(offset);
+
+        return { rows, total };
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+  }
 
   async findUserByEmail(email: string) {
     const rows = await this.db
@@ -100,6 +155,57 @@ export class UsersRepository {
       .where(and(eq(users.id, id), isNull(users.deleted_at)));
 
     return rows.at(0);
+  }
+
+  private getSearchExpressions(search: string) {
+    const identifier = this.lower(
+      sql`coalesce(${users.login}, ${users.email})`,
+    );
+    const searchIdentifier = this.lower(sql`${search}::text`);
+    const name = this.lower(
+      sql`concat_ws(' ', ${users.last_name}, ${users.name}, ${users.middle_name})`,
+    );
+    const searchName = this.lower(sql`${search.replace(/\s+/gu, ' ')}::text`);
+    const nameWords = sql`regexp_split_to_array(translate(${name}, 'ё', 'е'), '[[:space:]]+')`;
+    const searchWords = sql`string_to_array(translate(${searchName}, 'ё', 'е'), ' ')`;
+
+    return {
+      matches: or(
+        sql`strpos(${identifier}, ${searchIdentifier}) > 0`,
+        this.getNameMatch(nameWords, searchWords, false),
+      ),
+      rank: sql`CASE
+        WHEN ${identifier} = ${searchIdentifier}
+          OR ${this.getNameMatch(nameWords, searchWords, true)} THEN 0
+        ELSE 1
+      END`,
+    };
+  }
+
+  private getNameMatch(
+    nameWords: SQLWrapper,
+    searchWords: SQLWrapper,
+    exact: boolean,
+  ) {
+    // Для «Иванов Иван» нужны два разных слова на «иван» и хотя бы одно на «иванов».
+    // Поэтому для каждого префикса считаем совпадения и в ФИО, и в запросе.
+    const matchesWord = exact
+      ? sql`name.word = query.word`
+      : sql`starts_with(name.word, query.word)`;
+    const needsWord = exact
+      ? sql`required.word = query.word`
+      : sql`starts_with(required.word, query.word)`;
+
+    return sql`NOT EXISTS (
+      SELECT 1
+      FROM unnest(${searchWords}) AS query(word)
+      WHERE (SELECT count(*) FROM unnest(${nameWords}) AS name(word) WHERE ${matchesWord})
+          < (SELECT count(*) FROM unnest(${searchWords}) AS required(word) WHERE ${needsWord})
+    )`;
+  }
+
+  private lower(value: SQLWrapper) {
+    return sql`lower(${value} COLLATE pg_catalog.pg_unicode_fast)`;
   }
 
   private getProfileFields() {
