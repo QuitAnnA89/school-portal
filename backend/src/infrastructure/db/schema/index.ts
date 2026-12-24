@@ -47,6 +47,8 @@ export { school_breaks } from './school-breaks.js';
 export type { NewSchoolBreak, SchoolBreak } from './school-breaks.js';
 export { sessions } from './sessions.js';
 export type { NewSession, Session } from './sessions.js';
+export { staff_dismissals } from './staff-dismissals.js';
+export type { NewStaffDismissal, StaffDismissal } from './staff-dismissals.js';
 export { student_withdrawals } from './student-withdrawals.js';
 export { lowerSubjectName, subjectNameOrder, subjects } from './subjects.js';
 export type { NewSubject, Subject } from './subjects.js';

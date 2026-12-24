@@ -17,6 +17,11 @@ export {
 } from './adult-roles.js';
 export type { AdultRole } from './adult-roles.js';
 export {
+  classAssignmentRolesForShare,
+  classAssignmentUsersForShare,
+  getClassAssignmentError,
+} from './class-assignment-access.js';
+export {
   NormalizeIdentifier,
   STUDENT_LOGIN_PATTERN,
 } from './login-identifier.js';

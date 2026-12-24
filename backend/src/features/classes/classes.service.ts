@@ -71,7 +71,7 @@ export class ClassesService {
     };
   }
 
-  async create(dto: CreateClassDto): Promise<ClassResponse> {
+  async create(dto: CreateClassDto, actorId: string): Promise<ClassResponse> {
     const year = await this.academicYearsService.getById(dto.academicYearId);
     if (year.status === 'closed') {
       throw new ConflictException(
@@ -84,11 +84,14 @@ export class ClassesService {
         ? null
         : await this.getActiveTeacher(dto.homeroomTeacherId);
 
-    const created = await this.classesRepository.create({
-      class_number: dto.classNumber,
-      academic_year_id: dto.academicYearId,
-      homeroom_teacher_id: homeroomTeacher?.id ?? null,
-    });
+    const created = await this.classesRepository.create(
+      {
+        class_number: dto.classNumber,
+        academic_year_id: dto.academicYearId,
+        homeroom_teacher_id: homeroomTeacher?.id ?? null,
+      },
+      actorId,
+    );
     if (created === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
@@ -103,12 +106,21 @@ export class ClassesService {
       );
     }
 
+    if (created === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
+      );
+    }
+    if (created === 'teacher-not-found') {
+      throw new BadRequestException('Учитель не найден');
+    }
     return this.toResponse(created, homeroomTeacher);
   }
 
   async updateHomeroomTeacher(
     classId: string,
     homeroomTeacherId: string | null,
+    actorId: string,
   ): Promise<ClassResponse> {
     const year = await this.getYearForClass(classId);
     if (year.status === 'closed') {
@@ -126,6 +138,7 @@ export class ClassesService {
       classId,
       year.id,
       homeroomTeacherId,
+      actorId,
     );
     if (updated === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
@@ -134,6 +147,14 @@ export class ClassesService {
       throw new ConflictException(
         'Нельзя изменять классы в закрытом учебном году',
       );
+    }
+    if (updated === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
+      );
+    }
+    if (updated === 'teacher-not-found') {
+      throw new BadRequestException('Учитель не найден');
     }
     if (updated === undefined) {
       throw new NotFoundException('Класс не найден');

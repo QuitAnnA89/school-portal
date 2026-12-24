@@ -75,7 +75,7 @@ describe('ClassSubjectsService', () => {
         status: 'closed',
       });
 
-      await expect(service.create(classId, dto)).rejects.toThrow(
+      await expect(service.create(classId, dto, 'actor-1')).rejects.toThrow(
         new ConflictException(
           'Нельзя изменять предметы классов в закрытом учебном году',
         ),
@@ -101,11 +101,11 @@ describe('ClassSubjectsService', () => {
         teacher: null,
       });
 
-      await service.update(classId, rowId, dto);
+      await service.update(classId, rowId, dto, 'actor-1');
 
       expect(usersService.getActiveUserRoles).not.toHaveBeenCalled();
       expect(repository.update.mock.calls).toStrictEqual([
-        [yearId, classId, rowId, changes],
+        [yearId, classId, rowId, changes, 'actor-1'],
       ]);
     });
   });

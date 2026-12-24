@@ -1,4 +1,9 @@
 import {
+  classAssignmentRolesForShare,
+  classAssignmentUsersForShare,
+  getClassAssignmentError,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -45,11 +50,20 @@ export class ClassSubjectsRepository {
       teacher_id: string | null;
       lessons_per_week: number;
     },
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return yearError;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        data.teacher_id,
+      );
+      if (assignmentError !== undefined) {
+        return assignmentError;
       }
 
       const [created] = await tx
@@ -79,11 +93,20 @@ export class ClassSubjectsRepository {
     classId: string,
     id: number,
     data: { lessons_per_week?: number; teacher_id?: string | null },
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return yearError;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        data.teacher_id,
+      );
+      if (assignmentError !== undefined) {
+        return assignmentError;
       }
 
       const updated = await tx
@@ -100,11 +123,24 @@ export class ClassSubjectsRepository {
     });
   }
 
-  async delete(academicYearId: number, classId: string, id: number) {
+  async delete(
+    academicYearId: number,
+    classId: string,
+    id: number,
+    actorId: string,
+  ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return yearError;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        undefined,
+      );
+      if (assignmentError === 'forbidden') {
+        return assignmentError;
       }
 
       const rows = await tx
@@ -115,6 +151,18 @@ export class ClassSubjectsRepository {
 
       return rows.at(0);
     });
+  }
+
+  private async checkAssignmentAccess(
+    tx: Transaction,
+    actorId: string,
+    teacherId: string | null | undefined,
+  ) {
+    await tx.execute(classAssignmentUsersForShare(actorId, teacherId));
+    const rows = await tx
+      .select()
+      .from(classAssignmentRolesForShare(actorId, teacherId));
+    return getClassAssignmentError(rows, teacherId);
   }
 
   private async lockYearForWrite(

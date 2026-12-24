@@ -74,11 +74,14 @@ describe('ClassesService', () => {
         }
 
         await expect(
-          service.create({
-            classNumber: 5,
-            academicYearId: 1,
-            homeroomTeacherId: 'teacher-1',
-          }),
+          service.create(
+            {
+              classNumber: 5,
+              academicYearId: 1,
+              homeroomTeacherId: 'teacher-1',
+            },
+            'actor-1',
+          ),
         ).rejects.toThrow(new Exception(message));
         expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
         expect(repository.create).not.toHaveBeenCalled();
@@ -103,7 +106,7 @@ describe('ClassesService', () => {
         repository.create.mockResolvedValue(result);
 
         await expect(
-          service.create({ classNumber: 5, academicYearId: 1 }),
+          service.create({ classNumber: 5, academicYearId: 1 }, 'actor-1'),
         ).rejects.toThrow(new Exception(message));
       },
     );
@@ -118,7 +121,7 @@ describe('ClassesService', () => {
       });
 
       await expect(
-        service.updateHomeroomTeacher('class-1', 'teacher-1'),
+        service.updateHomeroomTeacher('class-1', 'teacher-1', 'actor-1'),
       ).rejects.toThrow(
         new ConflictException('Нельзя изменять классы в закрытом учебном году'),
       );
@@ -138,7 +141,11 @@ describe('ClassesService', () => {
         academic_year_id: 1,
       });
 
-      const result = await service.updateHomeroomTeacher('class-1', null);
+      const result = await service.updateHomeroomTeacher(
+        'class-1',
+        null,
+        'actor-1',
+      );
 
       expect(academicYearsService.getById).not.toHaveBeenCalled();
       expect(usersService.getActiveUserNameAndRoles).not.toHaveBeenCalled();
@@ -146,6 +153,7 @@ describe('ClassesService', () => {
         'class-1',
         1,
         null,
+        'actor-1',
       );
       expect(result).toEqual({
         id: 'class-1',
@@ -174,7 +182,7 @@ describe('ClassesService', () => {
         repository.updateHomeroomTeacher.mockResolvedValue(result);
 
         await expect(
-          service.updateHomeroomTeacher('class-1', null),
+          service.updateHomeroomTeacher('class-1', null, 'actor-1'),
         ).rejects.toThrow(new Exception(message));
       },
     );

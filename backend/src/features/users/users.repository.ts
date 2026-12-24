@@ -16,6 +16,7 @@ import {
   deputy_appointments,
   rolesEnum,
   SCHOOL_WEEKDAYS,
+  staff_dismissals,
   teacher_working_days,
   users,
   users_roles,
@@ -475,25 +476,20 @@ export class UsersRepository {
     const roles = await (lock ? rolesQuery.for('share') : rolesQuery);
 
     // История меняет снимок даже после передачи должности туда и обратно.
-    const previousHistory = this.getDeputyHistoryFilter(previousUserId);
-    const successorHistory = this.getDeputyHistoryFilter(userId);
-    const [history] =
-      previousHistory || successorHistory
+    const participants = ids.filter(
+      (id) => id === previousUserId || id === userId,
+    );
+    const history =
+      participants.length > 0
         ? await tx
             .select({
-              previous:
-                sql`count(*) FILTER (WHERE ${previousHistory ?? sql`false`})`.mapWith(
-                  Number,
-                ),
-              successor:
-                sql`count(*) FILTER (WHERE ${successorHistory ?? sql`false`})`.mapWith(
-                  Number,
-                ),
+              userId: users.id,
+              total: tx.$count(this.findDeputyHistory().as('deputy_history')),
             })
-            .from(deputy_appointments)
-            .where(or(previousHistory, successorHistory))
+            .from(users)
+            .where(inArray(users.id, participants))
         : [];
-    const account = (id: string | undefined, historyCount: number) => {
+    const account = (id: string | undefined) => {
       const profile = profiles.find((row) => row.id === id);
       if (profile === undefined) {
         return undefined;
@@ -509,14 +505,14 @@ export class UsersRepository {
             endDate,
             createdAt,
           })),
-        historyCount,
+        historyCount: history.find((row) => row.userId === id)?.total ?? 0,
       };
     };
 
     return {
-      actor: account(actorId, 0),
-      previous: account(previousUserId, history?.previous ?? 0),
-      successor: account(userId, history?.successor ?? 0),
+      actor: account(actorId),
+      previous: account(previousUserId),
+      successor: account(userId),
       today: roles.at(0)?.today,
     };
   }
@@ -531,25 +527,32 @@ export class UsersRepository {
   }
 
   private findDeputyHistory() {
+    // У завуча, назначенного до появления истории, первой записью может стать увольнение.
     return this.db
       .select({ id: deputy_appointments.id })
       .from(deputy_appointments)
-      .where(this.getDeputyHistoryFilter(users.id));
+      .where(
+        or(
+          eq(deputy_appointments.user_id, users.id),
+          eq(deputy_appointments.previous_user_id, users.id),
+        ),
+      )
+      .unionAll(
+        this.db
+          .select({ id: staff_dismissals.id })
+          .from(staff_dismissals)
+          .where(
+            and(
+              eq(staff_dismissals.user_id, users.id),
+              eq(staff_dismissals.removed_deputy, true),
+            ),
+          ),
+      );
   }
 
   private async revokeDeputySessions(tx: Transaction, userId: string) {
     await tx.execute(lockUserSessions(userId));
     await tx.execute(revokeUserSessions(userId));
-  }
-
-  private getDeputyHistoryFilter(userId: string | typeof users.id | undefined) {
-    if (userId === undefined) {
-      return undefined;
-    }
-    return or(
-      eq(deputy_appointments.user_id, userId),
-      eq(deputy_appointments.previous_user_id, userId),
-    );
   }
 
   private async lockActorRoles(tx: Transaction, actorId: string) {

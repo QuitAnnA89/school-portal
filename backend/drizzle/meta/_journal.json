@@ -99,6 +99,13 @@
       "when": 1798123371845,
       "tag": "0013_admin_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798124905629,
+      "tag": "0014_staff_dismissals",
+      "breakpoints": true
     }
   ]
 }

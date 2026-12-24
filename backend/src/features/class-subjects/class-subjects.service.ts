@@ -45,6 +45,7 @@ export class ClassSubjectsService {
   async create(
     classId: string,
     dto: CreateClassSubjectDto,
+    actorId: string,
   ): Promise<ClassSubjectResponse> {
     const academicYearId = await this.getWritableYearId(classId);
 
@@ -58,12 +59,16 @@ export class ClassSubjectsService {
         ? null
         : await this.getActiveTeacherId(dto.teacherId);
 
-    const created = await this.classSubjectsRepository.create(academicYearId, {
-      class_id: classId,
-      subject_id: subject.id,
-      teacher_id: teacherId,
-      lessons_per_week: dto.lessonsPerWeek,
-    });
+    const created = await this.classSubjectsRepository.create(
+      academicYearId,
+      {
+        class_id: classId,
+        subject_id: subject.id,
+        teacher_id: teacherId,
+        lessons_per_week: dto.lessonsPerWeek,
+      },
+      actorId,
+    );
     if (created === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
@@ -71,6 +76,14 @@ export class ClassSubjectsService {
       throw new ConflictException(
         'Нельзя изменять предметы классов в закрытом учебном году',
       );
+    }
+    if (created === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
+      );
+    }
+    if (created === 'teacher-not-found') {
+      throw new BadRequestException('Учитель не найден');
     }
     if (created === 'already-exists') {
       throw new ConflictException('Такой предмет уже есть в этом классе');
@@ -83,6 +96,7 @@ export class ClassSubjectsService {
     classId: string,
     id: number,
     dto: UpdateClassSubjectDto,
+    actorId: string,
   ): Promise<ClassSubjectResponse> {
     if (dto.lessonsPerWeek === undefined && dto.teacherId === undefined) {
       throw new BadRequestException(
@@ -115,6 +129,7 @@ export class ClassSubjectsService {
       classId,
       id,
       data,
+      actorId,
     );
     if (updated === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
@@ -124,6 +139,14 @@ export class ClassSubjectsService {
         'Нельзя изменять предметы классов в закрытом учебном году',
       );
     }
+    if (updated === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
+      );
+    }
+    if (updated === 'teacher-not-found') {
+      throw new BadRequestException('Учитель не найден');
+    }
     if (updated === undefined) {
       throw new NotFoundException('Предмет класса не найден');
     }
@@ -131,13 +154,14 @@ export class ClassSubjectsService {
     return this.toResponse(updated);
   }
 
-  async delete(classId: string, id: number): Promise<void> {
+  async delete(classId: string, id: number, actorId: string): Promise<void> {
     const academicYearId = await this.getWritableYearId(classId);
 
     const deleted = await this.classSubjectsRepository.delete(
       academicYearId,
       classId,
       id,
+      actorId,
     );
     if (deleted === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
@@ -145,6 +169,11 @@ export class ClassSubjectsService {
     if (deleted === 'year-closed') {
       throw new ConflictException(
         'Нельзя изменять предметы классов в закрытом учебном году',
+      );
+    }
+    if (deleted === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
       );
     }
     if (deleted === undefined) {

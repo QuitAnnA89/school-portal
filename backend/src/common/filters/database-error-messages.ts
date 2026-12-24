@@ -36,6 +36,8 @@ export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
   admin_changes_sender_id_users_id_fk: 'Отправитель не найден',
   admin_changes_recipient_id_users_id_fk: 'Пользователь не найден',
   class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
+  staff_dismissals_user_id_users_id_fk: 'Сотрудник не найден',
+  staff_dismissals_dismissed_by_users_id_fk: 'Автор увольнения не найден',
 };
 
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
@@ -59,6 +61,8 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
     'Для разрешения выбытия укажите автора и время',
   student_withdrawals_new_period_requires_resolution:
     'Повторный приём требует разрешения выбытия и нового периода',
+  staff_dismissals_removed_roles: 'У сотрудника нет рабочих ролей',
+  staff_dismissals_no_self_dismissal: 'Нельзя уволить себя',
   terms_number_range: 'Номер триместра должен быть от 1 до 3',
   terms_start_date_less_than_end_date:
     'Начало триместра должно быть раньше его конца',

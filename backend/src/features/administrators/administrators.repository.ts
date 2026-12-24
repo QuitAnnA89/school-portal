@@ -25,6 +25,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { GetAdminTransfersQueryDto } from './dto/index.js';
+import { openAdminTransferCondition } from './utils/index.js';
 
 type ParticipantIds = { senderId: string; recipientId?: string };
 type AdminChangeSelection = ParticipantIds & { newUser?: { email: string } };
@@ -103,7 +104,7 @@ export class AdministratorsRepository {
       async (tx) => {
         const offset = (page - 1) * limit;
         const filters = and(
-          this.openTransferCondition(),
+          openAdminTransferCondition(),
           or(
             eq(admin_changes.sender_id, userId),
             eq(admin_changes.recipient_id, userId),
@@ -273,7 +274,7 @@ export class AdministratorsRepository {
         accepted: count(admin_changes.accepted_at),
         cancelled: count(admin_changes.cancelled_at),
         outgoingPending: sql`count(*) FILTER (WHERE ${and(
-          this.openTransferCondition(),
+          openAdminTransferCondition(),
           eq(admin_changes.sender_id, senderId),
         )})`.mapWith(Number),
       })
@@ -342,14 +343,6 @@ export class AdministratorsRepository {
 
   private getParticipantIds({ senderId, recipientId }: ParticipantIds) {
     return recipientId === undefined ? [senderId] : [senderId, recipientId];
-  }
-
-  private openTransferCondition() {
-    return and(
-      eq(admin_changes.action, 'transfer'),
-      isNull(admin_changes.accepted_at),
-      isNull(admin_changes.cancelled_at),
-    );
   }
 
   private getChangeFields() {
