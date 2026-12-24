@@ -122,6 +122,11 @@ export class UsersService {
     if (granted === 'not-adult') {
       throw new BadRequestException('Роль можно добавить только взрослому');
     }
+    if (granted === 'rehire-required') {
+      throw new ConflictException(
+        'Для возвращения сотрудника оформите повторный приём',
+      );
+    }
     if (granted === 'role-exists') {
       throw new ConflictException('У пользователя уже есть эта роль');
     }

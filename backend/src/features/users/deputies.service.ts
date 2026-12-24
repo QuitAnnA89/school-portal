@@ -170,6 +170,11 @@ export class DeputiesService {
         'Назначать завуча может директор или администратор',
       );
     }
+    if (snapshot.rehireRequired) {
+      throw new ConflictException(
+        'Для возвращения сотрудника оформите повторный приём',
+      );
+    }
     const { startDate, endDate } = request;
     if (startDate !== null && startDate < today) {
       throw new BadRequestException(

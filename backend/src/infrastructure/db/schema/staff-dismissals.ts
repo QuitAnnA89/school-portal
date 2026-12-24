@@ -5,6 +5,7 @@ import {
   index,
   pgTable,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
@@ -24,7 +25,12 @@ export const staff_dismissals = pgTable(
     removed_deputy: boolean().notNull(),
   },
   (t) => [
-    index('staff_dismissals_user_id_idx').on(t.user_id),
+    index('staff_dismissals_user_date_idx').on(
+      t.user_id,
+      t.dismissed_at.desc(),
+      t.id.desc(),
+    ),
+    unique('staff_dismissals_id_user_id_unique').on(t.id, t.user_id),
     check(
       'staff_dismissals_removed_roles',
       sql`${t.removed_teacher} OR ${t.removed_deputy}`,

@@ -1,5 +1,9 @@
 export { activeParentCondition } from './active-parent-condition.js';
-export { activeRoleCondition, schoolToday } from './active-role-condition.js';
+export {
+  activeOrScheduledRoleCondition,
+  activeRoleCondition,
+  schoolToday,
+} from './active-role-condition.js';
 export {
   activeStudentCondition,
   studentAccountCondition,
@@ -16,6 +20,7 @@ export {
   ROLE_GRANTORS,
 } from './adult-roles.js';
 export type { AdultRole } from './adult-roles.js';
+export { deputyAppointmentRows } from './deputy-appointment-rows.js';
 export { getClassAssignmentError } from './class-assignment-access.js';
 export {
   hasSchoolWriteRole,

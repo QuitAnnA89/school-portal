@@ -23,6 +23,7 @@
 // 2026-12-24: account_blocks — история блокировок входа (Drizzle и 0012).
 // 2026-12-24: admin_changes — добавления и передачи прав администратора (Drizzle и 0013).
 // 2026-12-24: staff_dismissals — снятие рабочих ролей при увольнении (Drizzle и 0014).
+// 2026-12-24: staff_rehires — повторный приём после конкретного увольнения (Drizzle и 0015).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -125,7 +126,8 @@ Table staff_dismissals {
   removed_deputy  boolean     [not null]
 
   indexes {
-    user_id [name: 'staff_dismissals_user_id_idx']
+    (user_id, dismissed_at, id) [name: 'staff_dismissals_user_date_idx', note: 'dismissed_at и id по убыванию, NULLS LAST']
+    (id, user_id) [unique, name: 'staff_dismissals_id_user_id_unique']
   }
 
   checks {
@@ -133,6 +135,27 @@ Table staff_dismissals {
     `user_id <> dismissed_by` [name: 'staff_dismissals_no_self_dismissal']
   }
 }
+
+Table staff_rehires {
+  id              uuid        [pk, default: `gen_random_uuid()`]
+  dismissal_id    uuid        [not null]
+  user_id         uuid        [not null]
+  rehired_by      uuid        [not null, ref: > users.id]
+  rehired_at      timestamptz [not null, default: `now()`]
+  granted_teacher boolean     [not null]
+  granted_deputy  boolean     [not null]
+
+  indexes {
+    dismissal_id [unique, name: 'staff_rehires_dismissal_id_unique']
+  }
+
+  checks {
+    `granted_teacher OR granted_deputy` [name: 'staff_rehires_granted_roles']
+    `user_id <> rehired_by` [name: 'staff_rehires_no_self_rehire']
+  }
+}
+
+Ref staff_rehires_dismissal_user_fk: staff_rehires.(dismissal_id, user_id) > staff_dismissals.(id, user_id)
 
 Table deputy_appointments {
   id               uuid        [pk, default: `gen_random_uuid()`]

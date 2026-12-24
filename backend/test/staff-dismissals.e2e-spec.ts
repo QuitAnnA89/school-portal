@@ -13,6 +13,7 @@ import {
   type Role,
   sessions,
   staff_dismissals,
+  staff_rehires,
   subjects,
   type Subject,
   teacher_working_days,
@@ -184,6 +185,9 @@ describe('Увольнение сотрудников (e2e)', () => {
       await db
         .delete(account_blocks)
         .where(inArray(account_blocks.user_id, employeeIds));
+      await db
+        .delete(staff_rehires)
+        .where(inArray(staff_rehires.user_id, employeeIds));
       await db
         .delete(staff_dismissals)
         .where(inArray(staff_dismissals.user_id, employeeIds));
@@ -772,7 +776,7 @@ describe('Увольнение сотрудников (e2e)', () => {
     ]);
   });
 
-  it('отклоняет старую вкладку после изменения нагрузки и после возврата роли учителя', async () => {
+  it('отклоняет старое увольнение после смены нагрузки и повторного приёма учителя', async () => {
     const target = await seedAdult('stale-tab', ['teacher', 'parent']);
     const userId = target.id;
     const original = {
@@ -801,11 +805,18 @@ describe('Увольнение сотрудников (e2e)', () => {
     const history = await getHistory(userId);
     expect(history).toHaveLength(1);
 
-    await post(`/users/${userId}/roles`, { role: 'teacher' }).expect(201, {
-      ...target,
-      login: null,
-      roles: ['teacher', 'parent'],
+    await post(`/users/${userId}/roles`, { role: 'teacher' }).expect(409, {
+      statusCode: 409,
+      message: 'Для возвращения сотрудника оформите повторный приём',
+      error: 'Conflict',
     });
+    expect(await getRoles(userId)).toEqual([
+      expect.objectContaining({ role: 'parent' }),
+    ]);
+    expect(await getDays(userId)).toEqual([]);
+    await post(`${path}/${history[0].id}/rehire`, {
+      roles: ['teacher'],
+    }).expect(201);
     const days = await getDays(userId);
     expect(days).toHaveLength(5);
     await confirm(original).expect(409, {
@@ -1006,7 +1017,7 @@ describe('Увольнение сотрудников (e2e)', () => {
     10_000,
   );
 
-  it('после увольнения завуча отклоняет его ожидающие назначения и позволяет снова предложить ему должность', async () => {
+  it('после увольнения завуча отклоняет его ожидающие правки и требует повторного приёма для назначения', async () => {
     const former = await seedAdult('dismissed-deputy', ['deputy']);
     const userId = former.id;
     const signIn = await login(app, former.email, password);
@@ -1110,14 +1121,10 @@ describe('Увольнение сотрудников (e2e)', () => {
         limit: 20,
         total: 1,
       });
-    const forecast = await post('/deputies/preview', { userId }).expect(200);
-    const forecastBody: unknown = forecast.body;
-    expect(forecastBody).toEqual({
-      previous: null,
-      successor: { ...former, roles: ['deputy'] },
-      startDate: null,
-      endDate: null,
-      previewToken: readPreviewToken(forecastBody),
+    await post('/deputies/preview', { userId }).expect(409, {
+      statusCode: 409,
+      message: 'Для возвращения сотрудника оформите повторный приём',
+      error: 'Conflict',
     });
   });
 

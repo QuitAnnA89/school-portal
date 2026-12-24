@@ -49,6 +49,8 @@ export { sessions } from './sessions.js';
 export type { NewSession, Session } from './sessions.js';
 export { staff_dismissals } from './staff-dismissals.js';
 export type { NewStaffDismissal, StaffDismissal } from './staff-dismissals.js';
+export { staff_rehires } from './staff-rehires.js';
+export type { NewStaffRehire, StaffRehire } from './staff-rehires.js';
 export { student_withdrawals } from './student-withdrawals.js';
 export { lowerSubjectName, subjectNameOrder, subjects } from './subjects.js';
 export type { NewSubject, Subject } from './subjects.js';

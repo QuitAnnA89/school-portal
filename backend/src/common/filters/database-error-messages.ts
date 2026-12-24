@@ -17,6 +17,8 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
   class_students_student_id_start_date_unique: 'Ученик уже зачислен в класс',
   student_withdrawals_one_unresolved_per_period:
     'Выбытие ученика уже оформлено',
+  staff_dismissals_id_user_id_unique: 'Такое увольнение уже существует',
+  staff_rehires_dismissal_id_unique: 'Сотрудник уже принят на работу',
   grade_types_name_unique: 'Тип оценки с таким названием уже есть',
   terms_academic_year_id_number_unique:
     'Триместр с таким номером в этом учебном году уже есть',
@@ -38,6 +40,8 @@ export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
   class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
   staff_dismissals_user_id_users_id_fk: 'Сотрудник не найден',
   staff_dismissals_dismissed_by_users_id_fk: 'Автор увольнения не найден',
+  staff_rehires_dismissal_user_fk: 'Увольнение не найдено',
+  staff_rehires_rehired_by_users_id_fk: 'Автор повторного приёма не найден',
 };
 
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
@@ -63,6 +67,8 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
     'Повторный приём требует разрешения выбытия и нового периода',
   staff_dismissals_removed_roles: 'У сотрудника нет рабочих ролей',
   staff_dismissals_no_self_dismissal: 'Нельзя уволить себя',
+  staff_rehires_granted_roles: 'Укажите рабочую роль сотрудника',
+  staff_rehires_no_self_rehire: 'Нельзя принять себя на работу',
   terms_number_range: 'Номер триместра должен быть от 1 до 3',
   terms_start_date_less_than_end_date:
     'Начало триместра должно быть раньше его конца',

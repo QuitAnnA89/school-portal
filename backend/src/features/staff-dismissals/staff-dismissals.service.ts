@@ -1,5 +1,6 @@
 import { hashToken } from '@/common/security/index.js';
 import { toUserNameResponse } from '@/features/users/utils/index.js';
+import { rolesEnum } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -7,13 +8,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type {
-  CreateStaffDismissalDto,
-  PreviewStaffDismissalDto,
+import {
+  REHIRE_ROLES,
+  type CreateStaffDismissalDto,
+  type GetStaffDismissalsQueryDto,
+  type PreviewStaffDismissalDto,
+  type RehireStaffDto,
 } from './dto/index.js';
 import type {
   StaffDismissalPreviewResponse,
   StaffDismissalResponse,
+  StaffDismissalsListResponse,
+  StaffRehireResponse,
 } from './interfaces/index.js';
 import { StaffDismissalsRepository } from './staff-dismissals.repository.js';
 
@@ -26,6 +32,74 @@ export class StaffDismissalsService {
   constructor(
     private readonly staffDismissalsRepository: StaffDismissalsRepository,
   ) {}
+
+  async getDismissals({
+    search,
+    page,
+    limit,
+  }: GetStaffDismissalsQueryDto): Promise<StaffDismissalsListResponse> {
+    const { rows, total } = await this.staffDismissalsRepository.findDismissals(
+      search,
+      page,
+      limit,
+    );
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        user: {
+          ...toUserNameResponse(row.user),
+          email: row.user.email,
+          roles: row.roles,
+        },
+        dismissedAt: row.dismissedAt,
+        removedRoles: REHIRE_ROLES.filter((role) =>
+          role === 'teacher' ? row.removedTeacher : row.removedDeputy,
+        ),
+        loginBlocked: row.loginBlocked,
+      })),
+      total,
+      page,
+      limit,
+    };
+  }
+
+  async rehire(
+    dismissalId: string,
+    dto: RehireStaffDto,
+    actorId: string,
+  ): Promise<StaffRehireResponse> {
+    const grantedRoles = REHIRE_ROLES.filter((role) =>
+      dto.roles.includes(role),
+    );
+    const { existingRoles, ...record } =
+      await this.staffDismissalsRepository.rehire(
+        dismissalId.toLowerCase(),
+        actorId.toLowerCase(),
+        grantedRoles,
+        ({ directorAllowed, selfRehire, employee }) => {
+          if (!directorAllowed || selfRehire) {
+            throw new ForbiddenException('Forbidden resource');
+          }
+          if (employee === undefined) {
+            throw new NotFoundException('Увольнение не найдено');
+          }
+          if (!employee.open) {
+            throw new ConflictException('Сотрудник уже принят на работу');
+          }
+          if (employee.loginBlocked) {
+            throw new ConflictException(
+              'Сначала разблокируйте вход сотруднику',
+            );
+          }
+        },
+      );
+    const finalRoles = new Set([...existingRoles, ...grantedRoles]);
+    return {
+      ...record,
+      grantedRoles,
+      roles: rolesEnum.enumValues.filter((role) => finalRoles.has(role)),
+    };
+  }
 
   async preview(
     dto: PreviewStaffDismissalDto,

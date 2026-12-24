@@ -3,13 +3,20 @@ import {
   lockUserSessions,
   revokeUserSessions,
 } from '@/features/sessions/utils/index.js';
+import { defaultTeacherWorkingDayRows } from '@/features/teacher-working-days/utils/index.js';
 import {
   activeRoleCondition,
   activeUserCondition,
+  deputyAppointmentRows,
+  getUserSearchExpressions,
+  loginAllowedCondition,
   noLoginBlockCondition,
+  orderedUserRoles,
   schoolToday,
   userNameFields,
+  userNameOrder,
   userRoleFields,
+  userRowsForLock,
 } from '@/features/users/utils/index.js';
 import {
   DB,
@@ -21,7 +28,9 @@ import {
   admin_changes,
   class_subjects,
   classes,
+  deputy_appointments,
   staff_dismissals,
+  staff_rehires,
   subjects,
   teacher_working_days,
   users,
@@ -39,7 +48,12 @@ import {
   notInArray,
   sql,
 } from 'drizzle-orm';
-import type { CreateStaffDismissalDto } from './dto/index.js';
+import type { CreateStaffDismissalDto, StaffRehireRole } from './dto/index.js';
+import {
+  latestStaffDismissalId,
+  staffAdultCondition,
+  unresolvedStaffDismissalCondition,
+} from './utils/index.js';
 
 type Assignments = Pick<CreateStaffDismissalDto, 'homerooms' | 'classSubjects'>;
 type DismissalSnapshot = Awaited<
@@ -49,6 +63,149 @@ type DismissalSnapshot = Awaited<
 @Injectable()
 export class StaffDismissalsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
+
+  async findDismissals(
+    search: string | undefined,
+    page: number,
+    limit: number,
+  ) {
+    const today = schoolToday(sql`transaction_timestamp()`);
+    const { matches, rank } = getUserSearchExpressions(search);
+    const latestDismissal = and(
+      eq(staff_dismissals.user_id, users.id),
+      eq(staff_dismissals.id, latestStaffDismissalId(users.id)),
+    );
+    const filters = and(
+      staffAdultCondition(),
+      unresolvedStaffDismissalCondition(today),
+      matches,
+    );
+    const offset = (page - 1) * limit;
+
+    return this.db.transaction(
+      async (tx) => {
+        const [{ total }] = await tx
+          .select({ total: count() })
+          .from(users)
+          .innerJoin(staff_dismissals, latestDismissal)
+          .where(filters);
+        if (offset >= total) {
+          return { rows: [], total };
+        }
+
+        const rows = await tx
+          .select({
+            id: staff_dismissals.id,
+            user: { ...userNameFields, email: sql<string>`${users.email}` },
+            dismissedAt: staff_dismissals.dismissed_at,
+            removedTeacher: staff_dismissals.removed_teacher,
+            removedDeputy: staff_dismissals.removed_deputy,
+            loginBlocked: sql<boolean>`NOT ${noLoginBlockCondition(users.id)}`,
+            roles: orderedUserRoles,
+          })
+          .from(users)
+          .innerJoin(staff_dismissals, latestDismissal)
+          .leftJoin(
+            users_roles,
+            and(eq(users_roles.user_id, users.id), activeRoleCondition(today)),
+          )
+          .where(filters)
+          .groupBy(users.id, staff_dismissals.id)
+          .orderBy(...(rank ? [rank] : []), ...userNameOrder)
+          .limit(limit)
+          .offset(offset);
+        return { rows, total };
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+  }
+
+  async rehire(
+    dismissalId: string,
+    actorId: string,
+    grantedRoles: StaffRehireRole[],
+    confirm: (state: {
+      directorAllowed: boolean;
+      selfRehire: boolean;
+      employee: Awaited<
+        ReturnType<StaffDismissalsRepository['findRehireEmployee']>
+      >;
+    }) => void,
+  ) {
+    return this.db.transaction(
+      async (tx) => {
+        const [dismissal] = await tx
+          .select({ userId: staff_dismissals.user_id })
+          .from(staff_dismissals)
+          .where(eq(staff_dismissals.id, dismissalId));
+        const userId = dismissal?.userId;
+        await this.lockAccounts(
+          tx,
+          userId === undefined ? [actorId] : [actorId, userId],
+        );
+
+        const [director] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .innerJoin(users_roles, eq(users_roles.user_id, users.id))
+          .where(
+            and(
+              eq(users.id, actorId),
+              eq(users_roles.role, 'director'),
+              loginAllowedCondition(),
+            ),
+          );
+        const employee =
+          userId === undefined
+            ? undefined
+            : await this.findRehireEmployee(tx, dismissalId, userId);
+        confirm({
+          directorAllowed: director !== undefined,
+          selfRehire: userId === actorId,
+          employee,
+        });
+        if (userId === undefined || employee === undefined) {
+          throw new Error('В повторном приёме отсутствует сотрудник');
+        }
+
+        const teacher = grantedRoles.includes('teacher');
+        const deputy = grantedRoles.includes('deputy');
+        if (teacher) {
+          await tx.insert(users_roles).values({
+            user_id: userId,
+            role: 'teacher',
+            created_at: sql`statement_timestamp()`,
+          });
+          await tx
+            .insert(teacher_working_days)
+            .values(defaultTeacherWorkingDayRows(userId));
+        }
+        if (deputy) {
+          await this.insertPermanentDeputyAppointment(tx, userId, actorId);
+        }
+
+        const [rehire] = await tx
+          .insert(staff_rehires)
+          .values({
+            dismissal_id: dismissalId,
+            user_id: userId,
+            rehired_by: actorId,
+            rehired_at: sql`statement_timestamp()`,
+            granted_teacher: teacher,
+            granted_deputy: deputy,
+          })
+          .returning({
+            id: staff_rehires.id,
+            dismissalId: staff_rehires.dismissal_id,
+            userId: staff_rehires.user_id,
+            rehiredBy: staff_rehires.rehired_by,
+            rehiredAt: staff_rehires.rehired_at,
+          });
+        return { ...rehire, existingRoles: employee.roles };
+      },
+      { isolationLevel: 'read committed' },
+    );
+  }
 
   async findPreview(actorId: string, userId: string) {
     return this.db.transaction((tx) => this.findSnapshot(tx, actorId, userId), {
@@ -169,18 +326,64 @@ export class StaffDismissalsRepository {
   }
 
   private async lockAccounts(tx: Transaction, userIds: string[]) {
-    await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(inArray(users.id, userIds))
-      .orderBy(users.id)
-      .for('update');
+    await tx.execute(userRowsForLock(userIds, 'update'));
     await tx
       .select(userRoleFields)
       .from(users_roles)
       .where(inArray(users_roles.user_id, userIds))
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
+  }
+
+  private async findRehireEmployee(
+    tx: Transaction,
+    dismissalId: string,
+    userId: string,
+  ) {
+    const employees = await tx
+      .select({
+        roles: orderedUserRoles,
+        loginBlocked: sql<boolean>`NOT ${noLoginBlockCondition(users.id)}`,
+        open: sql<boolean>`${and(
+          eq(staff_dismissals.id, latestStaffDismissalId(users.id)),
+          unresolvedStaffDismissalCondition(),
+        )}`,
+      })
+      .from(staff_dismissals)
+      .innerJoin(users, eq(users.id, staff_dismissals.user_id))
+      .leftJoin(
+        users_roles,
+        and(eq(users_roles.user_id, users.id), activeRoleCondition()),
+      )
+      .where(
+        and(
+          eq(staff_dismissals.id, dismissalId),
+          eq(users.id, userId),
+          staffAdultCondition(),
+        ),
+      )
+      .groupBy(users.id, staff_dismissals.id);
+    return employees.at(0);
+  }
+
+  private async insertPermanentDeputyAppointment(
+    tx: Transaction,
+    userId: string,
+    actorId: string,
+  ) {
+    const appointment = deputyAppointmentRows(userId, actorId);
+    // У уволенного учителя в БД может остаться истёкшее временное назначение.
+    await tx
+      .insert(users_roles)
+      .values({
+        ...appointment.role,
+        created_at: appointment.history.created_at,
+      })
+      .onConflictDoUpdate({
+        target: [users_roles.user_id, users_roles.role],
+        set: appointment.renewedTerm,
+      });
+    await tx.insert(deputy_appointments).values(appointment.history);
   }
 
   private async findSnapshot(tx: Transaction, actorId: string, userId: string) {

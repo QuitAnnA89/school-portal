@@ -3,6 +3,7 @@ import {
   revokeUserSessions,
 } from '@/features/sessions/utils/index.js';
 import {
+  activeOrScheduledRoleCondition,
   activeRoleCondition,
   activeUserCondition,
   getUserSearchExpressions,
@@ -30,7 +31,6 @@ import {
   count,
   eq,
   exists,
-  gte,
   inArray,
   isNull,
   ne,
@@ -88,7 +88,10 @@ export class AccountBlocksRepository {
       async (tx) => {
         const today = schoolToday(sql`transaction_timestamp()`);
         const roleOwner = eq(users_roles.user_id, users.id);
-        const targetRole = and(roleOwner, this.getTargetRoleCondition(today));
+        const targetRole = and(
+          roleOwner,
+          activeOrScheduledRoleCondition(today),
+        );
         const targetRoles = tx
           .select({ role: users_roles.role })
           .from(users_roles)
@@ -219,11 +222,6 @@ export class AccountBlocksRepository {
     };
   }
 
-  private getTargetRoleCondition(today = schoolToday()) {
-    // Даты могут быть только у завуча. Учитываем и ещё не начавшиеся назначения.
-    return or(isNull(users_roles.end_date), gte(users_roles.end_date, today));
-  }
-
   private async lockAccountsForChange(
     tx: Transaction,
     userId: string,
@@ -263,7 +261,7 @@ export class AccountBlocksRepository {
           eq(users_roles.user_id, users.id),
           or(
             and(eq(users.id, actorId), activeRoleCondition(today)),
-            and(eq(users.id, userId), this.getTargetRoleCondition(today)),
+            and(eq(users.id, userId), activeOrScheduledRoleCondition(today)),
           ),
         ),
       )

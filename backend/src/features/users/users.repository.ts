@@ -6,6 +6,11 @@ import {
   revokeUserSessions,
 } from '@/features/sessions/utils/index.js';
 import {
+  hasOpenStaffDismissal,
+  staffAdultCondition,
+} from '@/features/staff-dismissals/utils/index.js';
+import { defaultTeacherWorkingDayRows } from '@/features/teacher-working-days/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -16,7 +21,6 @@ import {
   classes,
   deputy_appointments,
   rolesEnum,
-  SCHOOL_WEEKDAYS,
   staff_dismissals,
   teacher_working_days,
   users,
@@ -42,6 +46,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import {
   activeRoleCondition,
   activeUserCondition,
+  deputyAppointmentRows,
   getUserSearchExpressions,
   loginAllowedCondition,
   noLoginBlockCondition,
@@ -215,11 +220,17 @@ export class UsersRepository {
           await this.revokeDeputySessions(tx, userId);
         }
 
-        const dates = { start_date: startDate, end_date: endDate };
+        const rows = deputyAppointmentRows(
+          userId,
+          actorId,
+          startDate,
+          endDate,
+          previousUserId,
+        );
         if (snapshot.successor?.roles.some(({ role }) => role === 'deputy')) {
           await tx
             .update(users_roles)
-            .set({ ...dates, created_at: sql`statement_timestamp()` })
+            .set(rows.renewedTerm)
             .where(
               and(
                 eq(users_roles.user_id, userId),
@@ -227,9 +238,7 @@ export class UsersRepository {
               ),
             );
         } else {
-          await tx
-            .insert(users_roles)
-            .values({ user_id: userId, role: 'deputy', ...dates });
+          await tx.insert(users_roles).values(rows.role);
         }
 
         if (previousUserId !== undefined) {
@@ -244,13 +253,7 @@ export class UsersRepository {
           await this.revokeDeputySessions(tx, previousUserId);
         }
 
-        await tx.insert(deputy_appointments).values({
-          actor_id: actorId,
-          user_id: userId,
-          previous_user_id: previousUserId,
-          created_at: sql`statement_timestamp()`,
-          ...dates,
-        });
+        await tx.insert(deputy_appointments).values(rows.history);
 
         return { userId, confirmation };
       },
@@ -340,6 +343,7 @@ export class UsersRepository {
         tx,
         actorId,
         profiles.map((profile) => profile.id),
+        role === 'teacher' ? userId : undefined,
       );
       const actorRoles = roles
         .filter((entry) => entry.user_id === actorId)
@@ -352,7 +356,13 @@ export class UsersRepository {
       const userRoles = roles
         .filter((entry) => entry.user_id === userId)
         .map((entry) => entry.role);
-      if (user === undefined || userRoles.length === 0) {
+      if (user === undefined) {
+        return undefined;
+      }
+      if (roles.at(0)?.rehireRequired) {
+        return 'rehire-required' as const;
+      }
+      if (userRoles.length === 0) {
         return undefined;
       }
       if (
@@ -492,19 +502,22 @@ export class UsersRepository {
             .select({
               userId: users.id,
               total: tx.$count(this.findDeputyHistory().as('deputy_history')),
+              loginAllowed: sql<boolean>`${noLoginBlockCondition(users.id)}`,
+              rehireRequired:
+                userId === undefined
+                  ? sql<boolean>`false`
+                  : sql<boolean>`CASE WHEN ${eq(users.id, userId)} THEN ${and(
+                      staffAdultCondition(),
+                      hasOpenStaffDismissal(),
+                    )} ELSE false END`,
             })
             .from(users)
-            .where(
-              and(
-                inArray(users.id, participants),
-                noLoginBlockCondition(users.id),
-              ),
-            )
+            .where(inArray(users.id, participants))
         : [];
     const account = (id: string | undefined, participant: boolean) => {
       const profile = profiles.find((row) => row.id === id);
       const entry = history.find((row) => row.userId === id);
-      if (profile === undefined || (participant && entry === undefined)) {
+      if (profile === undefined || (participant && !entry?.loginAllowed)) {
         return undefined;
       }
       return {
@@ -526,6 +539,7 @@ export class UsersRepository {
       actor: account(actorId, false),
       previous: account(previousUserId, true),
       successor: account(userId, true),
+      rehireRequired: history.some(({ rehireRequired }) => rehireRequired),
       today: roles.at(0)?.today,
     };
   }
@@ -586,10 +600,29 @@ export class UsersRepository {
     tx: Transaction,
     actorId: string,
     userIds: string[],
+    rehireCheckUserId?: string,
   ) {
+    const rehireRequired =
+      rehireCheckUserId === undefined
+        ? sql`false`
+        : exists(
+            tx
+              .select({ id: users.id })
+              .from(users)
+              .where(
+                and(
+                  eq(users.id, rehireCheckUserId),
+                  staffAdultCondition(),
+                  hasOpenStaffDismissal(),
+                ),
+              ),
+          );
     // Удаление роли может не блокировать строку пользователя.
     return tx
-      .select(userRoleFields)
+      .select({
+        ...userRoleFields,
+        rehireRequired: sql<boolean>`${rehireRequired}`,
+      })
       .from(users_roles)
       .where(
         and(
@@ -611,12 +644,9 @@ export class UsersRepository {
       .insert(users_roles)
       .values(roles.map((role) => ({ user_id: userId, role })));
     if (roles.includes('teacher')) {
-      await tx.insert(teacher_working_days).values(
-        SCHOOL_WEEKDAYS.map((weekday) => ({
-          teacher_id: userId,
-          weekday,
-        })),
-      );
+      await tx
+        .insert(teacher_working_days)
+        .values(defaultTeacherWorkingDayRows(userId));
     }
   }
 
