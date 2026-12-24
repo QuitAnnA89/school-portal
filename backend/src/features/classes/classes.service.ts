@@ -2,7 +2,7 @@ import { AcademicYearsService } from '@/features/academic-years/index.js';
 import { canViewAcademicYear } from '@/features/academic-years/utils/index.js';
 import { UsersService } from '@/features/users/index.js';
 import type {
-  AcademicYearStatus,
+  AcademicYear,
   Role,
   SchoolClass,
 } from '@/infrastructure/db/schema/index.js';
@@ -55,22 +55,23 @@ export class ClassesService {
 
   async getYearForClass(
     classId: string,
-  ): Promise<{ id: number; status: AcademicYearStatus }> {
+  ): Promise<Pick<AcademicYear, 'id' | 'start_year' | 'status'>> {
     const schoolClass = await this.classesRepository.findWithYearById(classId);
     if (schoolClass === undefined) {
       throw new NotFoundException('Класс не найден');
     }
-    if (schoolClass.year_status === null) {
+    if (schoolClass.year_status === null || schoolClass.start_year === null) {
       throw new NotFoundException('Учебный год не найден');
     }
 
     return {
       id: schoolClass.academic_year_id,
+      start_year: schoolClass.start_year,
       status: schoolClass.year_status,
     };
   }
 
-  async create(dto: CreateClassDto): Promise<ClassResponse> {
+  async create(dto: CreateClassDto, actorId: string): Promise<ClassResponse> {
     const year = await this.academicYearsService.getById(dto.academicYearId);
     if (year.status === 'closed') {
       throw new ConflictException(
@@ -83,11 +84,14 @@ export class ClassesService {
         ? null
         : await this.getActiveTeacher(dto.homeroomTeacherId);
 
-    const created = await this.classesRepository.create({
-      class_number: dto.classNumber,
-      academic_year_id: dto.academicYearId,
-      homeroom_teacher_id: homeroomTeacher?.id ?? null,
-    });
+    const created = await this.classesRepository.create(
+      {
+        class_number: dto.classNumber,
+        academic_year_id: dto.academicYearId,
+        homeroom_teacher_id: homeroomTeacher?.id ?? null,
+      },
+      actorId,
+    );
     if (created === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
@@ -102,12 +106,21 @@ export class ClassesService {
       );
     }
 
+    if (created === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
+      );
+    }
+    if (created === 'teacher-not-found') {
+      throw new BadRequestException('Учитель не найден');
+    }
     return this.toResponse(created, homeroomTeacher);
   }
 
   async updateHomeroomTeacher(
     classId: string,
     homeroomTeacherId: string | null,
+    actorId: string,
   ): Promise<ClassResponse> {
     const year = await this.getYearForClass(classId);
     if (year.status === 'closed') {
@@ -125,6 +138,7 @@ export class ClassesService {
       classId,
       year.id,
       homeroomTeacherId,
+      actorId,
     );
     if (updated === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
@@ -133,6 +147,14 @@ export class ClassesService {
       throw new ConflictException(
         'Нельзя изменять классы в закрытом учебном году',
       );
+    }
+    if (updated === 'forbidden') {
+      throw new ForbiddenException(
+        'Недостаточно прав для изменения назначений в классах',
+      );
+    }
+    if (updated === 'teacher-not-found') {
+      throw new BadRequestException('Учитель не найден');
     }
     if (updated === undefined) {
       throw new NotFoundException('Класс не найден');

@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 
 export async function login(origin, people, password) {
@@ -77,6 +78,8 @@ export function client(origin, people) {
       );
     }
     if (response.status === 204) assert.equal(text, '');
+    if (response.status >= 400)
+      assert.equal(result.statusCode, response.status);
     records.push({
       route,
       ms,
@@ -102,7 +105,17 @@ export function client(origin, people) {
       statuses: countBy('status'),
       roles: countBy('role'),
       routes: Object.fromEntries(
-        Object.entries(groups).map(([k, v]) => [k, summarize(v)]),
+        Object.entries(groups).map(([route, values]) => {
+          const stats = summarize(values);
+          if (values.some((v) => v.status >= 400)) {
+            stats.byStatus = Object.fromEntries(
+              Object.entries(Object.groupBy(values, (v) => v.status)).map(
+                ([status, items]) => [status, summarize(items)],
+              ),
+            );
+          }
+          return [route, stats];
+        }),
       ),
     };
     if (seconds >= 180) {
@@ -116,4 +129,26 @@ export function client(origin, people) {
     return out;
   }
   return { call, report };
+}
+
+export async function drive(people, duration, paced, browse, offset = 0) {
+  const end = performance.now() + duration;
+  await Promise.all(
+    people.map(async (person, position) => {
+      const index = position + offset;
+      let state = 12345 + index * 7919;
+      const pause = () => {
+        state = (1664525 * state + 1013904223) >>> 0;
+        return state / 2 ** 32;
+      };
+      if (paced) await wait(pause() * 600);
+      for (let step = 0; performance.now() < end; step++) {
+        await browse(person, index, step);
+        if (paced)
+          await wait(
+            Math.max(0, Math.min(end - performance.now(), 400 + pause() * 800)),
+          );
+      }
+    }),
+  );
 }

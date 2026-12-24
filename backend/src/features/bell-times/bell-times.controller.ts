@@ -43,7 +43,7 @@ export class BellTimesController {
     @Body() dto: SaveBellTimesDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<BellScheduleResponse[]> {
-    return this.bellTimesService.saveBellTimes(dto, user.roles);
+    return this.bellTimesService.saveBellTimes(dto, user.roles, user.sub);
   }
 
   @Post('copy')
@@ -73,6 +73,6 @@ export class BellTimesController {
     @Param() { id }: BellScheduleParamsDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<void> {
-    await this.bellTimesService.deleteBellSchedule(id, user.roles);
+    await this.bellTimesService.deleteBellSchedule(id, user.roles, user.sub);
   }
 }

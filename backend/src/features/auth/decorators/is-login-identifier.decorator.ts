@@ -1,10 +1,9 @@
+import { STUDENT_LOGIN_PATTERN } from '@/features/users/utils/index.js';
 import {
   isEmail,
   registerDecorator,
   type ValidationOptions,
 } from 'class-validator';
-
-const LOGIN_PATTERN = /^[a-z0-9.]+$/;
 
 export function IsLoginIdentifier(validationOptions?: ValidationOptions) {
   return (object: object, propertyName: string): void => {
@@ -24,7 +23,7 @@ export function IsLoginIdentifier(validationOptions?: ValidationOptions) {
 
           return value.includes('@')
             ? isEmail(value)
-            : LOGIN_PATTERN.test(value);
+            : STUDENT_LOGIN_PATTERN.test(value);
         },
       },
     });

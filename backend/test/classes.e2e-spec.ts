@@ -8,7 +8,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -684,6 +684,50 @@ describe('Классы (e2e)', () => {
     },
     10_000,
   );
+
+  it('отклоняет создание класса и смену руководителя при снятии роли учителя после первой проверки', async () => {
+    const { id } = await app.get(UsersRepository).createWithRoles(
+      {
+        email: 'classes-dismissed@school.test',
+        password_hash: 'unused',
+        name: 'Ирина',
+        last_name: 'Белова',
+      },
+      ['teacher'],
+    );
+    onTestFinished(() => deleteUsersByIds(db, [id]));
+    const { id: classId } = await seedClass(currentYearId);
+    const before = await getClassRows(currentYearId);
+    const assignment = { homeroomTeacherId: id };
+    const responses = await runWithLock(
+      db,
+      async (tx) => {
+        await lockAcademicYear(currentYearId)(tx);
+        await tx
+          .delete(users_roles)
+          .where(
+            and(eq(users_roles.user_id, id), eq(users_roles.role, 'teacher')),
+          );
+      },
+      [
+        createClass(
+          { ...assignment, academicYearId: currentYearId, classNumber: 6 },
+          'director',
+        ),
+        updateHomeroomTeacher(classId, assignment, 'director'),
+      ],
+    );
+    for (const response of responses) {
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        statusCode: 400,
+        message: 'Учитель не найден',
+        error: 'Bad Request',
+      });
+      expect(response.get('Set-Cookie')).toBeUndefined();
+    }
+    expect(await getClassRows(currentYearId)).toEqual(before);
+  });
 
   it.each([0, 12])(
     'база отклоняет номер класса %i при прямой записи',

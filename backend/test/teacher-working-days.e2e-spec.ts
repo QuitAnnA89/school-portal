@@ -22,8 +22,10 @@ import {
   deleteTestUsers,
   deleteUsersByIds,
   lockTable,
+  lockUsers,
   login,
   rejectTableWrites,
+  runAfterLoginBlock,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -431,6 +433,24 @@ describe('Рабочие дни учителей (e2e)', () => {
       false,
     );
   });
+
+  it('сохраняет рабочие дни, если во время ожидания записи завучу заблокировали вход', async () => {
+    const { teacherId } = await createUser('blocked-editor');
+    const before = await getStoredWeekdays(teacherId);
+    const denied = await runAfterLoginBlock(
+      db,
+      lockUsers(teacherId),
+      testUsers.deputy.id,
+      testUsers.director.id,
+      replace(teacherId, { weekdays: ['monday'] }, auth('deputy')).expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      }),
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getStoredWeekdays(teacherId)).toEqual(before);
+  }, 10_000);
 
   it('при двух одновременных заменах отвечает каждым запрошенным графиком и сохраняет один целый набор', async () => {
     const teacher = await createUser('concurrent');

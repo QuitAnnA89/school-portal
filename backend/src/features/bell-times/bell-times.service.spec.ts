@@ -61,6 +61,7 @@ describe('BellTimesService', () => {
             ],
           },
           ['deputy'],
+          '00000000-0000-4000-8000-000000000002',
         ),
       ).rejects.toThrow(
         new BadRequestException('Блоки расписания не должны пересекаться'),

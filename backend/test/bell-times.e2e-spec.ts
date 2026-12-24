@@ -22,6 +22,7 @@ import {
   lockAcademicYear,
   lockTable,
   rejectTableWrites,
+  runAfterLoginBlock,
   runInLockQueue,
   runWithLock,
   type TestUsers,
@@ -275,6 +276,24 @@ describe('Звонки (e2e)', () => {
     expect(await getSchedules()).toEqual([laterSchedule]);
     expect(await getBlocks(id)).toEqual([]);
     expect(await getBlocks(laterSchedule.id)).toEqual(laterBlocks);
+  }, 10_000);
+
+  it('не сохраняет звонки, если во время ожидания записи завучу заблокировали вход', async () => {
+    onTestFinished(clearClassSchedules);
+    const before = await getSchedules();
+    const denied = await runAfterLoginBlock(
+      db,
+      lockAcademicYear(academicYearId),
+      users.deputy.id,
+      users.director.id,
+      put([dayFor(classId)]).expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      }),
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getSchedules()).toEqual(before);
   }, 10_000);
 
   it('требует JWT и роль завуча на каждом маршруте', async () => {

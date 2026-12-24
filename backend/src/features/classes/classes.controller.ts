@@ -33,8 +33,11 @@ export class ClassesController {
 
   @Post()
   @Roles('director', 'deputy')
-  async create(@Body() dto: CreateClassDto): Promise<ClassResponse> {
-    return this.classesService.create(dto);
+  async create(
+    @Body() dto: CreateClassDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ClassResponse> {
+    return this.classesService.create(dto, user.sub);
   }
 
   @Patch(':id/homeroom-teacher')
@@ -42,7 +45,12 @@ export class ClassesController {
   async updateHomeroomTeacher(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() { homeroomTeacherId }: UpdateHomeroomTeacherDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<ClassResponse> {
-    return this.classesService.updateHomeroomTeacher(id, homeroomTeacherId);
+    return this.classesService.updateHomeroomTeacher(
+      id,
+      homeroomTeacherId,
+      user.sub,
+    );
   }
 }

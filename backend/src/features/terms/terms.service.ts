@@ -45,7 +45,7 @@ export class TermsService {
     return rows.map((row) => this.toResponse(row));
   }
 
-  async save(dto: SaveTermsDto): Promise<TermResponse[]> {
+  async save(dto: SaveTermsDto, actorId: string): Promise<TermResponse[]> {
     const year = await this.academicYearsService.getById(dto.academicYearId);
     if (year.status === 'closed') {
       throw new ConflictException(
@@ -104,7 +104,11 @@ export class TermsService {
     const saved = await this.termsRepository.save(
       dto.academicYearId,
       sortedTerms.map(toTermRow),
+      actorId,
     );
+    if (saved === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (saved === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }

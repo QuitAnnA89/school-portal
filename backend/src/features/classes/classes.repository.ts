@@ -1,4 +1,9 @@
 import {
+  getClassAssignmentError,
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -39,6 +44,7 @@ export class ClassesRepository {
     const rows = await this.db
       .select({
         academic_year_id: classes.academic_year_id,
+        start_year: academic_years.start_year,
         year_status: academic_years.status,
       })
       .from(classes)
@@ -53,6 +59,7 @@ export class ClassesRepository {
       NewSchoolClass,
       'class_number' | 'academic_year_id' | 'homeroom_teacher_id'
     >,
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const year = await this.lockWritableYear(tx, data.academic_year_id);
@@ -61,6 +68,14 @@ export class ClassesRepository {
       }
       if (data.class_number > year.max_class_number) {
         return 'class-above-limit' as const;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        data.homeroom_teacher_id,
+      );
+      if (assignmentError !== undefined) {
+        return assignmentError;
       }
 
       const [created] = await tx.insert(classes).values(data).returning({
@@ -77,11 +92,20 @@ export class ClassesRepository {
     id: string,
     academicYearId: number,
     homeroomTeacherId: string | null,
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const year = await this.lockWritableYear(tx, academicYearId);
       if (typeof year === 'string') {
         return year;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        homeroomTeacherId,
+      );
+      if (assignmentError !== undefined) {
+        return assignmentError;
       }
 
       const rows = await tx
@@ -98,6 +122,23 @@ export class ClassesRepository {
 
       return rows.at(0);
     });
+  }
+
+  private async checkAssignmentAccess(
+    tx: Transaction,
+    actorId: string,
+    teacherId: string | null | undefined,
+  ) {
+    const teacherIds = teacherId == null ? [] : [teacherId];
+    await tx.execute(userRowsForLock([actorId, ...teacherIds]));
+    const rows = await tx
+      .select()
+      .from(
+        schoolWriteRolesForShare(actorId, { teacherIds }).as(
+          'assignment_roles',
+        ),
+      );
+    return getClassAssignmentError(rows, teacherId);
   }
 
   private async lockWritableYear(tx: Transaction, academicYearId: number) {

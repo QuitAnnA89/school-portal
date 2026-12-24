@@ -1,4 +1,9 @@
 import {
+  getClassAssignmentError,
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -45,11 +50,31 @@ export class ClassSubjectsRepository {
       teacher_id: string | null;
       lessons_per_week: number;
     },
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return yearError;
+      }
+      // Вставка ссылается на предмет по FK. Берём эту блокировку до пользователей,
+      // в том же порядке, что при удалении и копировании предметов.
+      const [subject] = await tx
+        .select({ id: subjects.id })
+        .from(subjects)
+        .where(eq(subjects.id, data.subject_id))
+        .for('key share');
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        data.teacher_id,
+      );
+      if (assignmentError !== undefined) {
+        return assignmentError;
+      }
+
+      if (subject === undefined) {
+        return 'subject-not-found' as const;
       }
 
       const [created] = await tx
@@ -79,11 +104,20 @@ export class ClassSubjectsRepository {
     classId: string,
     id: number,
     data: { lessons_per_week?: number; teacher_id?: string | null },
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return yearError;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        data.teacher_id,
+      );
+      if (assignmentError !== undefined) {
+        return assignmentError;
       }
 
       const updated = await tx
@@ -100,11 +134,24 @@ export class ClassSubjectsRepository {
     });
   }
 
-  async delete(academicYearId: number, classId: string, id: number) {
+  async delete(
+    academicYearId: number,
+    classId: string,
+    id: number,
+    actorId: string,
+  ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return yearError;
+      }
+      const assignmentError = await this.checkAssignmentAccess(
+        tx,
+        actorId,
+        undefined,
+      );
+      if (assignmentError === 'forbidden') {
+        return assignmentError;
       }
 
       const rows = await tx
@@ -115,6 +162,23 @@ export class ClassSubjectsRepository {
 
       return rows.at(0);
     });
+  }
+
+  private async checkAssignmentAccess(
+    tx: Transaction,
+    actorId: string,
+    teacherId: string | null | undefined,
+  ) {
+    const teacherIds = teacherId == null ? [] : [teacherId];
+    await tx.execute(userRowsForLock([actorId, ...teacherIds]));
+    const rows = await tx
+      .select()
+      .from(
+        schoolWriteRolesForShare(actorId, { teacherIds }).as(
+          'assignment_roles',
+        ),
+      );
+    return getClassAssignmentError(rows, teacherId);
   }
 
   private async lockYearForWrite(

@@ -54,6 +54,7 @@ export class TeacherWorkingDaysService {
     teacherId: string,
     { weekdays }: UpdateTeacherWorkingDaysDto,
     roles: Role[],
+    actorId: string,
   ): Promise<TeacherWorkingDaysResponse> {
     if (!roles.includes('deputy') && !roles.includes('director')) {
       throw new ForbiddenException(
@@ -65,7 +66,11 @@ export class TeacherWorkingDaysService {
       await this.teacherWorkingDaysRepository.updateTeacherWorkingDays(
         teacherId,
         weekdays,
+        actorId,
       );
+    if (row === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (row === undefined) {
       throw new NotFoundException('Учитель не найден');
     }

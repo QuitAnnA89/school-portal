@@ -23,6 +23,7 @@ import {
   deleteTestUsers,
   deleteUsersByIds,
   lockAcademicYear,
+  readPreviewToken,
   runInLockQueue,
   type TestUsers,
 } from './utils/index.js';
@@ -315,11 +316,20 @@ describe('Переход учебного года (e2e)', () => {
       error: 'Forbidden',
     });
 
+    const preview = await post('/academic-years/start-next/preview', {
+      currentYearId: current.id,
+    }).expect(200);
+    const previewToken = readPreviewToken(preview.body);
+
     const [, started] = await runInLockQueue(db, lockAcademicYear(current.id), [
       deleteSchoolBreak(holiday.id).expect(204, ''),
       post(
         '/academic-years/start-next',
-        { currentYearId: current.id },
+        {
+          currentYearId: current.id,
+          previewToken,
+          confirmedEmptyClassIds: [next.day.classId],
+        },
         'director',
       )
         .expect('Content-Type', /json/)

@@ -1,3 +1,7 @@
+import {
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
 import { DB, type Database } from '@/infrastructure/db/index.js';
 import {
   academic_years,
@@ -23,6 +27,7 @@ export class TermsRepository {
   async save(
     academicYearId: number,
     rows: Pick<NewTerm, 'number' | 'start_date' | 'end_date'>[],
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const [year] = await tx
@@ -36,6 +41,12 @@ export class TermsRepository {
       }
       if (year.status === 'closed') {
         return 'year-closed' as const;
+      }
+
+      await tx.execute(userRowsForLock([actorId]));
+      const roles = await tx.execute(schoolWriteRolesForShare(actorId));
+      if (roles.rows.length === 0) {
+        return 'forbidden' as const;
       }
 
       const saved = await tx

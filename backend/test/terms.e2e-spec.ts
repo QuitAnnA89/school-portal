@@ -14,7 +14,9 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  lockAcademicYear,
   lockTable,
+  runAfterLoginBlock,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -219,6 +221,25 @@ describe('Триместры (e2e)', () => {
     expect(await getTermRows(years.current)).toEqual(expected);
     await get(years.current, 'teacher').expect(200, expected);
   });
+
+  it('сохраняет триместры, если во время ожидания записи директору заблокировали вход', async () => {
+    onTestFinished(restoreCurrentTerms);
+    const updated = toPayloads(currentRows);
+    updated[0].endDate = '2075-09-30';
+    const denied = await runAfterLoginBlock(
+      db,
+      lockAcademicYear(years.current),
+      users.director.id,
+      users.admin.id,
+      put(saveBody(years.current, updated), 'director').expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      }),
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getTermRows(years.current)).toEqual(currentRows);
+  }, 10_000);
 
   it('не перезаписывает сохранённые триместры при пересечении дат', async () => {
     const invalid = validTerms(2075);

@@ -41,7 +41,11 @@ export class SchoolBreaksController {
     @Body() dto: CreateSchoolBreakDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<SchoolBreakResponse> {
-    return this.schoolBreaksService.createSchoolBreak(dto, user.roles);
+    return this.schoolBreaksService.createSchoolBreak(
+      dto,
+      user.roles,
+      user.sub,
+    );
   }
 
   @Patch(':id')
@@ -51,7 +55,12 @@ export class SchoolBreaksController {
     @Body() dto: UpdateSchoolBreakDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<SchoolBreakResponse> {
-    return this.schoolBreaksService.updateSchoolBreak(id, dto, user.roles);
+    return this.schoolBreaksService.updateSchoolBreak(
+      id,
+      dto,
+      user.roles,
+      user.sub,
+    );
   }
 
   @Delete(':id')
@@ -61,6 +70,6 @@ export class SchoolBreaksController {
     @Param() { id }: SchoolBreakIdParamsDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<void> {
-    await this.schoolBreaksService.deleteSchoolBreak(id, user.roles);
+    await this.schoolBreaksService.deleteSchoolBreak(id, user.roles, user.sub);
   }
 }

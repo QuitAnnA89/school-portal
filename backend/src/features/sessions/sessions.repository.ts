@@ -1,9 +1,19 @@
 import {
+  activeRoleCondition,
+  loginAllowedCondition,
+  noLoginBlockCondition,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
 } from '@/infrastructure/db/index.js';
-import { refresh_tokens, sessions } from '@/infrastructure/db/schema/index.js';
+import {
+  refresh_tokens,
+  sessions,
+  users,
+  users_roles,
+} from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type {
@@ -18,34 +28,68 @@ import { classifyRefreshToken, isSessionActive } from './session-policy.js';
 export class SessionsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
 
-  async createSession(data: CreateSessionInput): Promise<CreateSessionResult> {
-    return this.db.transaction(async (tx) => {
-      const [session] = await tx
-        .insert(sessions)
-        .values({
-          user_id: data.user_id,
-          remember_me: data.remember_me,
-          created_at: data.created_at,
-          last_activity_at: data.created_at,
-          expires_at: data.expires_at,
-        })
-        .returning({ id: sessions.id, expires_at: sessions.expires_at });
+  async createSession(
+    data: CreateSessionInput,
+  ): Promise<CreateSessionResult | undefined> {
+    return this.db.transaction(
+      async (tx) => {
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, data.user_id))
+          .for('share');
 
-      await this.insertRefreshToken(
-        tx,
-        session,
-        data.token_hash,
-        data.created_at,
-      );
-      return session;
-    });
+        // После ожидания видны новая блокировка, выбытие или потеря последней роли.
+        const [active] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .innerJoin(users_roles, eq(users_roles.user_id, users.id))
+          .where(
+            and(
+              eq(users.id, data.user_id),
+              loginAllowedCondition(),
+              activeRoleCondition(),
+            ),
+          )
+          .limit(1);
+        if (active === undefined) {
+          return undefined;
+        }
+
+        const [session] = await tx
+          .insert(sessions)
+          .values({
+            user_id: data.user_id,
+            remember_me: data.remember_me,
+            created_at: data.created_at,
+            last_activity_at: data.created_at,
+            expires_at: data.expires_at,
+          })
+          .returning({ id: sessions.id, expires_at: sessions.expires_at });
+
+        await this.insertRefreshToken(
+          tx,
+          session,
+          data.token_hash,
+          data.created_at,
+        );
+        return session;
+      },
+      { isolationLevel: 'read committed' },
+    );
   }
 
   async findSessionLifetime(sessionId: string, userId: string) {
     const rows = await this.db
       .select(this.getLifetimeFields())
       .from(sessions)
-      .where(and(eq(sessions.id, sessionId), eq(sessions.user_id, userId)));
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.user_id, userId),
+          noLoginBlockCondition(userId),
+        ),
+      );
     return rows.at(0);
   }
 
@@ -56,7 +100,12 @@ export class SessionsRepository {
       .select({ userId: sessions.user_id, sessionId: sessions.id })
       .from(refresh_tokens)
       .innerJoin(sessions, eq(refresh_tokens.session_id, sessions.id))
-      .where(eq(refresh_tokens.token_hash, tokenHash));
+      .where(
+        and(
+          eq(refresh_tokens.token_hash, tokenHash),
+          noLoginBlockCondition(sessions.user_id),
+        ),
+      );
     return rows.at(0);
   }
 

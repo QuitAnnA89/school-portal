@@ -33,6 +33,6 @@ export class AcademicYearCopyController {
     @Body() dto: CopyAcademicYearDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<AcademicYearCopyResponse> {
-    return this.academicYearCopyService.copy(id, dto, user.roles);
+    return this.academicYearCopyService.copy(id, dto, user.roles, user.sub);
   }
 }

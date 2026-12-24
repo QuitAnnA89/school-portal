@@ -1,3 +1,7 @@
+import {
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
 import { termWithoutBreakCondition } from '@/features/school-breaks/utils/index.js';
 import {
   DB,
@@ -126,7 +130,11 @@ export class BellTimesRepository {
       .orderBy(asc(classes.class_number));
   }
 
-  async saveSchedules(academicYearId: number, days: BellDayWrite[]) {
+  async saveSchedules(
+    academicYearId: number,
+    days: BellDayWrite[],
+    actorId: string,
+  ) {
     return this.db.transaction(async (tx) => {
       const [year] = await tx
         .select({ status: academic_years.status })
@@ -151,6 +159,10 @@ export class BellTimesRepository {
         return 'class-not-found' as const;
       }
 
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
+      }
+
       const schedules = await tx
         .insert(bell_schedules)
         .values(days.map(toBellScheduleRow))
@@ -168,7 +180,7 @@ export class BellTimesRepository {
     });
   }
 
-  async deleteBellSchedule(id: number) {
+  async deleteBellSchedule(id: number, actorId: string) {
     return this.db.transaction(async (tx) => {
       const target = eq(bell_schedules.id, id);
       const [year] = await tx
@@ -196,6 +208,10 @@ export class BellTimesRepository {
           : ('year-closed' as const);
       }
 
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
+      }
+
       const [deleted] = await tx
         .delete(bell_schedules)
         .where(target)
@@ -205,6 +221,14 @@ export class BellTimesRepository {
         ? ('not-found' as const)
         : ('deleted' as const);
     });
+  }
+
+  private async hasActorWriteAccess(tx: Transaction, actorId: string) {
+    await tx.execute(userRowsForLock([actorId]));
+    const roles = await tx.execute(
+      schoolWriteRolesForShare(actorId, { deputyOnly: true }),
+    );
+    return roles.rows.length > 0;
   }
 
   private getBellBlockFields() {

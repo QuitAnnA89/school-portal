@@ -37,8 +37,9 @@ export class ClassSubjectsController {
   async create(
     @Param() { classId }: ClassIdParamsDto,
     @Body() dto: CreateClassSubjectDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<ClassSubjectResponse> {
-    return this.classSubjectsService.create(classId, dto);
+    return this.classSubjectsService.create(classId, dto, user.sub);
   }
 
   @Patch(':id')
@@ -46,14 +47,18 @@ export class ClassSubjectsController {
   async update(
     @Param() { classId, id }: ClassSubjectParamsDto,
     @Body() dto: UpdateClassSubjectDto,
+    @CurrentUser() user: JwtPayload,
   ): Promise<ClassSubjectResponse> {
-    return this.classSubjectsService.update(classId, id, dto);
+    return this.classSubjectsService.update(classId, id, dto, user.sub);
   }
 
   @Delete(':id')
   @HttpCode(204)
   @Roles('director', 'deputy')
-  async delete(@Param() { classId, id }: ClassSubjectParamsDto): Promise<void> {
-    await this.classSubjectsService.delete(classId, id);
+  async delete(
+    @Param() { classId, id }: ClassSubjectParamsDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<void> {
+    await this.classSubjectsService.delete(classId, id, user.sub);
   }
 }

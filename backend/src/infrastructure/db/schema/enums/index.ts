@@ -1,5 +1,7 @@
 export { academicYearStatusEnum } from './academic-year-statuses-enum.js';
 export type { AcademicYearStatus } from './academic-year-statuses-enum.js';
+export { adminChangeActionEnum } from './admin-change-actions-enum.js';
+export type { AdminChangeAction } from './admin-change-actions-enum.js';
 export { bellBlockTypeEnum } from './bell-block-types-enum.js';
 export type { BellBlockType } from './bell-block-types-enum.js';
 export { rolesEnum } from './roles-enum.js';

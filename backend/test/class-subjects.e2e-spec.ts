@@ -1,6 +1,7 @@
 import type { CreateClassSubjectDto } from '@/features/class-subjects/dto/index.js';
 import type { ClassSubjectTeacherResponse } from '@/features/class-subjects/interfaces/index.js';
 import type { SubjectResponse } from '@/features/subjects/interfaces/index.js';
+import { UsersRepository } from '@/features/users/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   academic_years,
@@ -11,7 +12,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -19,6 +20,8 @@ import {
   createTestApp,
   createTestUsers,
   deleteTestUsers,
+  deleteUsersByIds,
+  lockAcademicYear,
   lockTable,
   runInLockQueue,
   runWithLock,
@@ -422,6 +425,64 @@ describe('Предметы классов (e2e)', () => {
     }
     expect(await getClassSubjectRows(raceClose)).toEqual(before);
   }, 10_000);
+
+  it('отклоняет создание и изменение предмета при снятии роли учителя после первой проверки', async () => {
+    const { id } = await app.get(UsersRepository).createWithRoles(
+      {
+        email: 'class-subjects-dismissed@school.test',
+        password_hash: 'unused',
+        name: 'Ирина',
+        last_name: 'Белова',
+      },
+      ['teacher'],
+    );
+    onTestFinished(async () => {
+      await db
+        .update(class_subjects)
+        .set({ teacher_id: null })
+        .where(eq(class_subjects.teacher_id, id));
+      await db
+        .delete(class_subjects)
+        .where(
+          and(
+            eq(class_subjects.class_id, raceClose),
+            eq(class_subjects.subject_id, algebra.id),
+          ),
+        );
+      await deleteUsersByIds(db, [id]);
+    });
+    const before = await getClassSubjectRows(raceClose);
+    const [, currentYearId] = yearIds;
+    const responses = await runWithLock(
+      db,
+      async (tx) => {
+        await lockAcademicYear(currentYearId)(tx);
+        await tx
+          .delete(users_roles)
+          .where(
+            and(eq(users_roles.user_id, id), eq(users_roles.role, 'teacher')),
+          );
+      },
+      [
+        createClassSubject(raceClose, {
+          subjectId: algebra.id,
+          lessonsPerWeek: 3,
+          teacherId: id,
+        }),
+        updateClassSubject(raceClose, before[0].id, { teacherId: id }),
+      ],
+    );
+    for (const response of responses) {
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        statusCode: 400,
+        message: 'Учитель не найден',
+        error: 'Bad Request',
+      });
+      expect(response.get('Set-Cookie')).toBeUndefined();
+    }
+    expect(await getClassSubjectRows(raceClose)).toEqual(before);
+  });
 
   it.each(['удаление → назначение', 'назначение → удаление'])(
     'выполняет только первую операцию в гонке «%s»',

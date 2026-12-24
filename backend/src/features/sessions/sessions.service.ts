@@ -1,5 +1,5 @@
 import { generateToken, hashToken } from '@/common/security/index.js';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { SESSION_TTL_MS, isSessionActive } from './session-policy.js';
 import type {
   CreatedSession,
@@ -27,6 +27,10 @@ export class SessionsService {
       expires_at: expiresAt,
       token_hash: hashToken(refreshToken),
     });
+
+    if (session === undefined) {
+      throw new UnauthorizedException('Неверный логин или пароль');
+    }
 
     return {
       sessionId: session.id,

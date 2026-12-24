@@ -2,12 +2,19 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AcademicYearCopyModule } from './features/academic-year-copy/index.js';
 import { AcademicYearsModule } from './features/academic-years/index.js';
+import { AccountBlocksModule } from './features/account-blocks/index.js';
+import { AdministratorsModule } from './features/administrators/index.js';
 import { AuthModule } from './features/auth/index.js';
 import { BellTimesModule } from './features/bell-times/index.js';
+import { ClassStudentsModule } from './features/class-students/index.js';
 import { ClassSubjectsModule } from './features/class-subjects/index.js';
 import { ClassesModule } from './features/classes/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
+import { ParentStudentsModule } from './features/parent-students/index.js';
 import { SchoolBreaksModule } from './features/school-breaks/index.js';
+import { StaffDismissalsModule } from './features/staff-dismissals/index.js';
+import { StudentArchiveModule } from './features/student-archive/index.js';
+import { StudentWithdrawalsModule } from './features/student-withdrawals/index.js';
 import { SubjectsModule } from './features/subjects/index.js';
 import { TeacherWorkingDaysModule } from './features/teacher-working-days/index.js';
 import { TermsModule } from './features/terms/index.js';
@@ -19,10 +26,17 @@ import { DbModule } from './infrastructure/db/index.js';
     ScheduleModule.forRoot(),
     DbModule,
     UsersModule,
+    ParentStudentsModule,
     AuthModule,
     AcademicYearsModule,
     AcademicYearCopyModule,
     ClassesModule,
+    ClassStudentsModule,
+    StudentWithdrawalsModule,
+    StudentArchiveModule,
+    AccountBlocksModule,
+    AdministratorsModule,
+    StaffDismissalsModule,
     ClassSubjectsModule,
     SubjectsModule,
     GradeTypesModule,
