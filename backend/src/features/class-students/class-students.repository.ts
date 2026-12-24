@@ -1,3 +1,4 @@
+import { academicYearStateFields } from '@/features/academic-years/utils/index.js';
 import {
   activeStudentCondition,
   userNameFields,
@@ -29,7 +30,7 @@ import {
   ne,
   or,
 } from 'drizzle-orm';
-import { CLASS_STUDENT_EDITORS } from './class-student-editors.js';
+import type { validateEnrollment } from './utils/index.js';
 
 @Injectable()
 export class ClassStudentsRepository {
@@ -60,42 +61,31 @@ export class ClassStudentsRepository {
 
   async create(
     data: Pick<NewClassStudent, 'class_id' | 'student_id' | 'start_date'>,
-    academicYearId: number,
-    yearEndDate: string,
     actorId: string,
+    validate: typeof validateEnrollment,
   ) {
     return this.db.transaction(async (tx) => {
       const [year] = await tx
-        .select({ status: academic_years.status })
+        .select({ id: academic_years.id, ...academicYearStateFields })
         .from(academic_years)
         .innerJoin(classes, eq(classes.academic_year_id, academic_years.id))
-        .where(
-          and(
-            eq(academic_years.id, academicYearId),
-            eq(classes.id, data.class_id),
-          ),
-        )
+        .where(eq(classes.id, data.class_id))
         .for('share', { of: [academic_years, classes] });
       if (year === undefined) {
         return 'class-not-found' as const;
       }
-      if (year.status === 'closed') {
-        return 'year-closed' as const;
-      }
 
-      const accountError = await this.lockAccountsForEnrollment(
-        tx,
-        actorId,
-        data.student_id,
-      );
-      if (accountError !== undefined) {
-        return accountError;
+      const { actorRoles, studentExists } =
+        await this.lockAccountsForEnrollment(tx, actorId, data.student_id);
+      const yearEndDate = validate(year, actorRoles, data.start_date);
+      if (!studentExists) {
+        return 'student-not-found' as const;
       }
 
       const student = await this.findStudentWithEnrollmentConflict(
         tx,
         data.student_id,
-        academicYearId,
+        year.id,
         data.start_date,
         yearEndDate,
       );
@@ -133,7 +123,7 @@ export class ClassStudentsRepository {
       .for('update');
     const lockedIds = accounts.map(({ id }) => id);
     if (!lockedIds.includes(actorId)) {
-      return 'forbidden' as const;
+      return { actorRoles: [], studentExists: false };
     }
 
     // FOR UPDATE на аккаунтах блокирует добавление ролей по FK.
@@ -145,17 +135,12 @@ export class ClassStudentsRepository {
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
 
-    const canEnroll = roles.some(
-      ({ user_id, role }) =>
-        user_id === actorId &&
-        CLASS_STUDENT_EDITORS.some((allowed) => allowed === role),
-    );
-    if (!canEnroll) {
-      return 'forbidden' as const;
-    }
-    if (!lockedIds.includes(studentId)) {
-      return 'student-not-found' as const;
-    }
+    return {
+      actorRoles: roles
+        .filter(({ user_id }) => user_id === actorId)
+        .map(({ role }) => role),
+      studentExists: lockedIds.includes(studentId),
+    };
   }
 
   private async findStudentWithEnrollmentConflict(

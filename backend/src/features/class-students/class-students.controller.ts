@@ -9,7 +9,6 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { CLASS_STUDENT_EDITORS } from './class-student-editors.js';
 import { ClassStudentsService } from './class-students.service.js';
 import {
   CreateClassStudentDto,
@@ -19,13 +18,17 @@ import type {
   ClassRosterEntryResponse,
   ClassStudentResponse,
 } from './interfaces/index.js';
+import {
+  CLASS_ENROLLMENT_ROLES,
+  CLASS_ROSTER_MANAGERS,
+} from './utils/index.js';
 
 @Controller('classes/:classId/students')
-@Roles(...CLASS_STUDENT_EDITORS)
 export class ClassStudentsController {
   constructor(private readonly classStudentsService: ClassStudentsService) {}
 
   @Get()
+  @Roles(...CLASS_ROSTER_MANAGERS)
   async getByClassId(
     @Param('classId', ParseUUIDPipe) classId: string,
     @StrictQuery(GetClassStudentsQueryDto) { date }: GetClassStudentsQueryDto,
@@ -34,6 +37,7 @@ export class ClassStudentsController {
   }
 
   @Post()
+  @Roles(...CLASS_ENROLLMENT_ROLES)
   async create(
     @Param('classId', ParseUUIDPipe) classId: string,
     @Body() dto: CreateClassStudentDto,

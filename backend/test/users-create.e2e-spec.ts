@@ -1,14 +1,20 @@
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
+  academic_years,
+  class_students,
+  classes,
+  parent_students,
   type Role,
   teacher_working_days,
   users,
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { onTestFinished } from 'vitest';
 import {
   createTestApp,
   createTestUsers,
@@ -16,6 +22,7 @@ import {
   deleteUsersByIds,
   lockTable,
   login,
+  rejectTableWrites,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -30,6 +37,8 @@ const logins = {
   afterRace: 'voronov.i2',
   denied: 'denied.users.create',
   invalid: 'invalid.users.create',
+  mixedDeputy: 'mixed.deputy.users.create',
+  mixedDirector: 'mixed.director.users.create',
 };
 const emails = {
   parent: 'users-create-new-parent@school.test',
@@ -43,8 +52,19 @@ const suggestPath = '/users/students/suggest-login';
 const studentsPath = '/users/students';
 const adultsPath = '/users/adults';
 const password = 'example-password';
+const classId = randomUUID();
+const januaryClassId = randomUUID();
+const draftClassId = randomUUID();
+const closedClassId = randomUUID();
+const missingClassId = '00000000-0000-4000-8000-000000000000';
+const admission = { classId, startDate: '2027-01-15' };
 const validationName = { name: 'Елена', lastName: 'Борисова' };
-const studentForm = { ...validationName, password, login: logins.invalid };
+const studentForm = {
+  ...validationName,
+  ...admission,
+  password,
+  login: logins.invalid,
+};
 const adultForm = {
   ...validationName,
   password,
@@ -56,6 +76,7 @@ describe('Создание пользователей (e2e)', () => {
   let app: INestApplication<App>;
   let db: Database;
   let actors: TestUsers;
+  let yearIds: number[];
 
   const post = (path: string, body: object, role?: Role) => {
     const pending = request(app.getHttpServer()).post(path).send(body);
@@ -71,46 +92,106 @@ describe('Создание пользователей (e2e)', () => {
       .leftJoin(users_roles, eq(users_roles.user_id, users.id))
       .where(or(inArray(users.login, values), inArray(users.email, values)));
 
+  const getPeriods = (filter?: SQL) =>
+    db
+      .select({
+        id: class_students.id,
+        classId: class_students.class_id,
+        studentId: class_students.student_id,
+        startDate: class_students.start_date,
+        endDate: class_students.end_date,
+      })
+      .from(class_students)
+      .where(filter)
+      .orderBy(class_students.start_date, class_students.id);
+
+  const getCreationState = () =>
+    Promise.all([db.$count(users), db.$count(users_roles), getPeriods()]);
+
   beforeAll(async () => {
     app = await createTestApp();
     db = app.get<Database>(DB);
     actors = await createTestUsers(app, 'users-create');
+
+    const [closed, current, draft] = await db
+      .insert(academic_years)
+      .values([
+        { start_year: 2025, status: 'closed' },
+        { start_year: 2026, status: 'current' },
+        { start_year: 2027, status: 'draft' },
+      ])
+      .returning({ id: academic_years.id });
+    yearIds = [closed.id, current.id, draft.id];
+    await db.insert(classes).values([
+      { id: classId, academic_year_id: current.id, class_number: 1 },
+      { id: januaryClassId, academic_year_id: current.id, class_number: 2 },
+      { id: draftClassId, academic_year_id: draft.id, class_number: 1 },
+      { id: closedClassId, academic_year_id: closed.id, class_number: 1 },
+    ]);
   });
 
   afterAll(async () => {
-    const accounts = await getAccounts(
-      ...Object.values(logins),
-      ...Object.values(emails),
-    );
-    await deleteUsersByIds(
-      db,
-      accounts.map(({ id }) => id),
-    );
-    await deleteTestUsers(db, actors);
-    await app.close();
+    try {
+      const classIds = [classId, januaryClassId, draftClassId, closedClassId];
+      await db
+        .delete(class_students)
+        .where(inArray(class_students.class_id, classIds));
+      await db.delete(classes).where(inArray(classes.id, classIds));
+      await db
+        .delete(academic_years)
+        .where(inArray(academic_years.id, yearIds));
+      const accounts = await getAccounts(
+        ...Object.values(logins),
+        ...Object.values(emails),
+      );
+      const accountIds = accounts.map(({ id }) => id);
+      await db
+        .delete(parent_students)
+        .where(inArray(parent_students.student_id, accountIds));
+      await deleteUsersByIds(db, accountIds);
+      await deleteTestUsers(db, actors);
+    } finally {
+      await app.close();
+    }
   });
 
-  it('подбирает логин, создаёт ученика без родителя и открывает его профиль после входа', async () => {
+  it('подбирает логин, создаёт ученика без родителя с зачислением с 15 января и открывает его профиль после входа', async () => {
     const studentName = { name: ' Михаил ', lastName: ' Орлов ' };
     const password = ' Ab12!z ';
+    const { startDate } = admission;
+    const roster = (date: string) =>
+      request(app.getHttpServer())
+        .get(`/classes/${januaryClassId}/students`)
+        .query({ date })
+        .set('Authorization', `Bearer ${actors.deputy.accessToken}`);
 
     await post(suggestPath, studentName, 'deputy').expect(200, {
       login: logins.student,
     });
+    await roster(startDate).expect(200, []);
 
     const created = await post(
       studentsPath,
-      { ...studentName, login: logins.student, password },
+      {
+        ...studentName,
+        login: logins.student,
+        password,
+        classId: januaryClassId,
+        startDate,
+      },
       'deputy',
-    ).expect(201);
+    )
+      .expect('Content-Type', /json/)
+      .expect(201);
     expect(created.get('Set-Cookie')).toBeUndefined();
 
     const students = await getAccounts(logins.student);
     expect(students).toEqual([
       { id: expect.any(String), name: 'Михаил', role: 'student' },
     ]);
+    const [{ id: studentId }] = students;
     const profile = {
-      id: students[0].id,
+      id: studentId,
       email: null,
       login: logins.student,
       name: 'Михаил',
@@ -120,6 +201,37 @@ describe('Создание пользователей (e2e)', () => {
     };
     const body: unknown = created.body;
     expect(body).toEqual(profile);
+
+    const periods = await getPeriods(eq(class_students.student_id, studentId));
+    expect(periods).toEqual([
+      {
+        id: expect.any(String),
+        classId: januaryClassId,
+        studentId,
+        startDate,
+        endDate: null,
+      },
+    ]);
+    const [{ id: periodId }] = periods;
+    expect(
+      await db
+        .select({ parentId: parent_students.parent_id })
+        .from(parent_students)
+        .where(eq(parent_students.student_id, studentId)),
+    ).toEqual([]);
+
+    await roster('2027-01-14').expect(200, []);
+    await roster(startDate).expect(200, [
+      {
+        id: periodId,
+        studentId,
+        name: profile.name,
+        lastName: profile.lastName,
+        middleName: profile.middleName,
+        startDate,
+        endDate: null,
+      },
+    ]);
 
     const { accessToken } = await login(app, logins.student, password);
     await request(app.getHttpServer())
@@ -151,7 +263,7 @@ describe('Создание пользователей (e2e)', () => {
 
     const created = await post(
       studentsPath,
-      { ...name, password, login: logins.manual },
+      { ...name, ...admission, password, login: logins.manual },
       'admin',
     ).expect(201);
     const accounts = await getAccounts(logins.manual);
@@ -282,10 +394,11 @@ describe('Создание пользователей (e2e)', () => {
   });
 
   it('для всех трёх маршрутов требует входа и разрешённой роли', async () => {
+    const before = await getCreationState();
     const name = { name: 'Ольга', lastName: 'Петрова' };
     const attempts = [
       [suggestPath, name],
-      [studentsPath, { ...name, password, login: logins.denied }],
+      [studentsPath, { ...name, ...admission, password, login: logins.denied }],
       [adultsPath, { ...name, password, email: emails.denied, role: 'parent' }],
     ] as const;
     for (const [path, body] of attempts) {
@@ -302,7 +415,7 @@ describe('Создание пользователей (e2e)', () => {
       expect(unauthorized.get('Set-Cookie')).toBeUndefined();
       expect(forbidden.get('Set-Cookie')).toBeUndefined();
     }
-    expect(await getAccounts(logins.denied, emails.denied)).toEqual([]);
+    expect(await getCreationState()).toEqual(before);
   });
 
   it.each([
@@ -343,12 +456,46 @@ describe('Создание пользователей (e2e)', () => {
       ['password must be longer than or equal to 8 characters'],
     ],
     [
-      'поля класса и родителя',
+      'отсутствующий класс',
       studentsPath,
-      { ...studentForm, classId: 'class', parentId: 'parent' },
+      { ...studentForm, classId: undefined },
+      ['classId must be a UUID'],
+    ],
+    [
+      'отсутствующую дату зачисления',
+      studentsPath,
+      { ...studentForm, startDate: undefined },
       [
-        'property classId should not exist',
+        String.raw`startDate must match /^\d{4}-\d{2}-\d{2}$/ regular expression`,
+        'startDate must be a string',
+      ],
+    ],
+    [
+      'пустые поля зачисления',
+      studentsPath,
+      { ...studentForm, classId: null, startDate: null },
+      [
+        'classId must be a UUID',
+        String.raw`startDate must match /^\d{4}-\d{2}-\d{2}$/ regular expression`,
+        'startDate must be a string',
+      ],
+    ],
+    [
+      'неверный формат класса и даты',
+      studentsPath,
+      { ...studentForm, classId: 'class', startDate: '2027-01-15T00:00:00Z' },
+      [
+        'classId must be a UUID',
+        String.raw`startDate must match /^\d{4}-\d{2}-\d{2}$/ regular expression`,
+      ],
+    ],
+    [
+      'поля родителя и учебного года',
+      studentsPath,
+      { ...studentForm, parentId: 'parent', academicYearId: 1 },
+      [
         'property parentId should not exist',
+        'property academicYearId should not exist',
       ],
     ],
     [
@@ -378,20 +525,147 @@ describe('Создание пользователей (e2e)', () => {
   ] as const)(
     'отклоняет %s без создания учётной записи',
     async (_label, path, body, messages) => {
+      const before = await getCreationState();
       const denied = await post(path, body, 'deputy').expect(400, {
         statusCode: 400,
         message: [...messages],
         error: 'Bad Request',
       });
       expect(denied.get('Set-Cookie')).toBeUndefined();
-      expect(
-        await getAccounts(logins.invalid, emails.invalid, emails.malformed),
-      ).toEqual([]);
+      expect(await getCreationState()).toEqual(before);
     },
   );
 
-  it('при двух одновременных запросах на один логин создаёт одного ученика с одной ролью', async () => {
-    const attempts = ['Илья', 'Иван'].map((name) => ({
+  it('запрещает администратору набор в черновик и архив до проверки границ года', async () => {
+    const before = await getCreationState();
+    for (const target of [draftClassId, closedClassId]) {
+      await post(
+        studentsPath,
+        { ...studentForm, classId: target },
+        'admin',
+      ).expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      });
+    }
+    expect(await getCreationState()).toEqual(before);
+  });
+
+  it.each([
+    ['deputy', logins.mixedDeputy],
+    ['director', logins.mixedDirector],
+  ] as const)(
+    'разрешает набор в черновик администратору с ролью %s',
+    async (role, login) => {
+      const userId = actors[role].id;
+      await db.insert(users_roles).values({ user_id: userId, role: 'admin' });
+      onTestFinished(async () => {
+        await db
+          .delete(users_roles)
+          .where(
+            and(eq(users_roles.user_id, userId), eq(users_roles.role, 'admin')),
+          );
+      });
+
+      const startDate = '2027-09-01';
+      await post(
+        studentsPath,
+        { ...studentForm, login, classId: draftClassId, startDate },
+        role,
+      ).expect(201);
+      const accounts = await getAccounts(login);
+      expect(accounts).toEqual([
+        { id: expect.any(String), name: studentForm.name, role: 'student' },
+      ]);
+      const [{ id: studentId }] = accounts;
+      expect(
+        await getPeriods(eq(class_students.student_id, studentId)),
+      ).toEqual([
+        {
+          id: expect.any(String),
+          classId: draftClassId,
+          studentId,
+          startDate,
+          endDate: null,
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    [
+      'класс отсутствует',
+      { classId: missingClassId },
+      404,
+      'Класс не найден',
+      'Not Found',
+    ],
+    [
+      'год закрыт',
+      { classId: closedClassId, startDate: '2025-09-01' },
+      409,
+      'Нельзя зачислять учеников в закрытом учебном году',
+      'Conflict',
+    ],
+    [
+      'дата не существует',
+      { startDate: '2027-02-29' },
+      400,
+      'Указана несуществующая календарная дата',
+      'Bad Request',
+    ],
+    [
+      'дата раньше начала года',
+      { startDate: '2026-08-31' },
+      400,
+      'Дата должна входить в границы учебного года',
+      'Bad Request',
+    ],
+    [
+      'дата позже конца года',
+      { startDate: '2027-09-01' },
+      400,
+      'Дата должна входить в границы учебного года',
+      'Bad Request',
+    ],
+  ] as const)(
+    'отклоняет создание ученика, если %s',
+    async (_label, fields, status, message, error) => {
+      const before = await getCreationState();
+      await post(studentsPath, { ...studentForm, ...fields }, 'deputy').expect(
+        status,
+        {
+          statusCode: status,
+          message,
+          error,
+        },
+      );
+      expect(await getCreationState()).toEqual(before);
+    },
+  );
+
+  it('откатывает аккаунт и роль при ошибке вставки периода в PostgreSQL', async () => {
+    const before = await getCreationState();
+    await rejectTableWrites(
+      db,
+      class_students,
+      'reject_student_creation_period',
+      sql`${class_students.class_id} = ${classId}`,
+    );
+    const denied = await post(studentsPath, studentForm, 'deputy').expect(400, {
+      statusCode: 400,
+      message: 'Неверные данные',
+      error: 'Bad Request',
+    });
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getCreationState()).toEqual(before);
+  });
+
+  it('при двух запросах на один логин создаёт одного ученика с одной ролью и одним периодом победителя', async () => {
+    const attempts = ['Илья', 'Иван'].map((name, index) => ({
+      ...admission,
+      startDate: index === 0 ? admission.startDate : '2027-02-01',
       name,
       lastName: 'Воронов',
       login: logins.race,
@@ -422,9 +696,10 @@ describe('Создание пользователей (e2e)', () => {
     expect(accounts).toEqual([
       { id: expect.any(String), name, role: 'student' },
     ]);
+    const [{ id: studentId }] = accounts;
     const body: unknown = responses[winner].body;
     expect(body).toEqual({
-      id: accounts[0].id,
+      id: studentId,
       email: null,
       login: logins.race,
       name,
@@ -432,6 +707,15 @@ describe('Создание пользователей (e2e)', () => {
       middleName: null,
       roles: ['student'],
     });
+    expect(await getPeriods(eq(class_students.student_id, studentId))).toEqual([
+      {
+        id: expect.any(String),
+        classId,
+        studentId,
+        startDate: attempts[winner].startDate,
+        endDate: null,
+      },
+    ]);
     await post(suggestPath, { name, lastName }, 'deputy').expect(200, {
       login: logins.afterRace,
     });

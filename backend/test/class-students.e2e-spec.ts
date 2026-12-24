@@ -30,6 +30,7 @@ import {
 
 const missingUuid = '00000000-0000-4000-8000-000000000000';
 const admissionDate = '2027-01-15';
+const waitingStudentLogin = 'class.students.waiting';
 
 describe('Состав класса (e2e)', () => {
   let app: INestApplication<App>;
@@ -57,6 +58,23 @@ describe('Состав класса (e2e)', () => {
   ) => authorize(http().get(path(id)).query(query), role);
   const enroll = (id: string, body: object, role: Role | null = 'deputy') =>
     authorize(http().post(path(id)).send(body), role);
+  const createStudent = (id: string, role: Role = 'deputy') =>
+    authorize(
+      http().post('/users/students').send({
+        name: 'Ирина',
+        lastName: 'Волкова',
+        login: waitingStudentLogin,
+        password: 'example-password',
+        classId: id,
+        startDate: admissionDate,
+      }),
+      role,
+    );
+  const getWaitingAccounts = () =>
+    db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.login, waitingStudentLogin));
   const admission = (startDate = admissionDate) => ({
     studentId: actors.student.id,
     startDate,
@@ -151,7 +169,11 @@ describe('Состав класса (e2e)', () => {
             ...extraUserIds,
           ]),
         );
-      await deleteUsersByIds(db, extraUserIds);
+      const waitingAccounts = await getWaitingAccounts();
+      await deleteUsersByIds(db, [
+        ...extraUserIds,
+        ...waitingAccounts.map(({ id }) => id),
+      ]);
       await deleteTestUsers(db, actors);
     } finally {
       await app.close();
@@ -248,7 +270,7 @@ describe('Состав класса (e2e)', () => {
     expect(await getPeriods(classId)).toEqual([]);
   });
 
-  it.each(['admin', 'teacher', 'parent', 'student'] as const)(
+  it.each(['teacher', 'parent', 'student'] as const)(
     'запрещает чтение и зачисление пользователю с ролью %s',
     async (role) => {
       for (const pending of bothRoutes(classId, role)) {
@@ -261,6 +283,40 @@ describe('Состав класса (e2e)', () => {
       expect(await getPeriods(classId)).toEqual([]);
     },
   );
+
+  it('разрешает администратору зачисление только в текущий год, сохраняя запрет на чтение состава', async () => {
+    cleanPeriodsAfterTest(classId, draftClassId, closedClassId);
+    const before = await getPeriods(classId, draftClassId, closedClassId);
+    for (const pending of [
+      roster(classId, { date: admissionDate }, 'admin'),
+      enroll(draftClassId, admission(), 'admin'),
+      enroll(closedClassId, admission(), 'admin'),
+    ]) {
+      await pending.expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      });
+    }
+    expect(await getPeriods(classId, draftClassId, closedClassId)).toEqual(
+      before,
+    );
+
+    const startDate = '2027-08-31';
+    const created = await enroll(classId, admission(startDate), 'admin').expect(
+      201,
+    );
+    const body: unknown = created.body;
+    expect(body).toEqual({
+      id: expect.any(String),
+      classId,
+      ...admission(startDate),
+      endDate: null,
+    });
+    expect(await getPeriods(classId, draftClassId, closedClassId)).toEqual([
+      body,
+    ]);
+  });
 
   it.each(['deputy', 'director'] as const)(
     'разрешает оба маршрута администратору с ролью %s',
@@ -741,7 +797,7 @@ describe('Состав класса (e2e)', () => {
     expect(await getPeriods(classId, otherClassId)).toEqual([body]);
   }, 10_000);
 
-  it('отказывает обоим ожидающим запросам после снятия роли завуча', async () => {
+  it('на обоих POST возвращает 403 при снятии роли во время ожидания и 401 при следующем запросе', async () => {
     cleanPeriodsAfterTest(classId, otherClassId);
     const userId = actors.deputy.id;
     const deputyRole = and(
@@ -766,10 +822,7 @@ describe('Состав класса (e2e)', () => {
           .for('update');
         await tx.delete(users_roles).where(deputyRole);
       },
-      [
-        enroll(classId, admission()),
-        enroll(otherClassId, admission('2027-02-01')),
-      ],
+      [enroll(classId, admission()), createStudent(otherClassId)],
     );
     for (const response of responses) {
       const body: unknown = response.body;
@@ -787,10 +840,22 @@ describe('Состав класса (e2e)', () => {
         .from(users_roles)
         .where(deputyRole),
     ).toEqual([]);
+    for (const pending of [
+      enroll(classId, admission()),
+      createStudent(otherClassId),
+    ]) {
+      const denied = await pending.expect('Content-Type', /json/).expect(401, {
+        statusCode: 401,
+        message: 'Требуется повторный вход',
+        error: 'Unauthorized',
+      });
+      expect(denied.get('Set-Cookie')).toBeUndefined();
+    }
     expect(await getPeriods(classId, otherClassId)).toEqual([]);
+    expect(await getWaitingAccounts()).toEqual([]);
   }, 10_000);
 
-  it('отклоняет оба ожидающих зачисления, если год закрыт до записи', async () => {
+  it('отклоняет оба ожидающих POST, если год закрыт до записи', async () => {
     cleanPeriodsAfterTest(classId, otherClassId);
     const year = eq(academic_years.id, currentYearId);
     onTestFinished(async () => {
@@ -802,7 +867,7 @@ describe('Состав класса (e2e)', () => {
       (tx) => tx.update(academic_years).set({ status: 'closed' }).where(year),
       [
         enroll(classId, admission(), 'deputy'),
-        enroll(otherClassId, admission('2027-02-01'), 'director'),
+        createStudent(otherClassId, 'director'),
       ],
     );
     for (const response of responses) {
@@ -822,5 +887,6 @@ describe('Состав класса (e2e)', () => {
         .where(year),
     ).toEqual([{ status: 'closed' }]);
     expect(await getPeriods(classId, otherClassId)).toEqual([]);
+    expect(await getWaitingAccounts()).toEqual([]);
   }, 10_000);
 });

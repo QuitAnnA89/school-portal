@@ -316,7 +316,7 @@ describe('Перевод при запуске учебного года (e2e)',
     await start(input, 'admin').expect(200);
   });
 
-  it('перепроверяет состав при прежней численности и требует подтверждения всех пустых классов', async () => {
+  it('учитывает предварительный набор, перепроверяет состав и требует подтверждения всех пустых классов', async () => {
     const years = await seedPair();
     const [current, draft] = years;
     const source = await addClass(current.id, 2);
@@ -325,15 +325,49 @@ describe('Перевод при запуске учебного года (e2e)',
     const fourth = await addClass(draft.id, 4);
     const fifth = await addClass(draft.id, 5);
     const replacement = await seedStudent('replacement', 'Антонов');
-    const firstGrader = await seedStudent('first', 'Белов');
-    const lateStudent = await seedStudent('late', 'Власов');
-    await db
-      .insert(class_students)
-      .values([
-        period(source, users.student.id),
-        period(first, firstGrader.studentId, nextFirstDay),
-        period(fourth, lateStudent.studentId, '2027-09-02'),
-      ]);
+    await db.insert(class_students).values(period(source, users.student.id));
+    const admitToDraft = async (
+      classId: string,
+      startDate: string,
+      login: string,
+      role: 'deputy' | 'director',
+    ) => {
+      const created = await post(
+        '/users/students',
+        {
+          classId,
+          startDate,
+          login,
+          name: 'Иван',
+          lastName: 'Белов',
+          password: 'example-password',
+        },
+        role,
+      ).expect(201);
+      const body: unknown = created.body;
+      if (
+        typeof body !== 'object' ||
+        body === null ||
+        !('id' in body) ||
+        typeof body.id !== 'string'
+      ) {
+        throw new Error('В профиле нет идентификатора ученика');
+      }
+      extraUserIds.push(body.id);
+      return body.id;
+    };
+    const firstGrader = await admitToDraft(
+      first,
+      nextFirstDay,
+      'draft.first',
+      'deputy',
+    );
+    const lateStudent = await admitToDraft(
+      fourth,
+      '2027-09-02',
+      'draft.later',
+      'director',
+    );
     const input = { currentYearId: current.id };
     const counts = [
       { id: first, classNumber: 1, studentCount: 1 },
@@ -355,6 +389,12 @@ describe('Перевод при запуске учебного года (e2e)',
     const draftRows = () =>
       Promise.all([first, third, fourth, fifth].map(getPeriods));
     const periodsBefore = await draftRows();
+    expect(periodsBefore).toEqual([
+      [openPeriod(firstGrader)],
+      [],
+      [openPeriod(lateStudent, '2027-09-02')],
+      [],
+    ]);
     const sourceBefore = await getPeriods(source);
     const updated = await getPreview(input);
     const previewToken = readPreviewToken(updated);

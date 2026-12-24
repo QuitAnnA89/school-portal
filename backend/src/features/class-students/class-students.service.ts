@@ -2,7 +2,6 @@ import { validateAcademicYearDate } from '@/features/academic-years/utils/index.
 import { ClassesService } from '@/features/classes/index.js';
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +11,7 @@ import type {
   ClassRosterEntryResponse,
   ClassStudentResponse,
 } from './interfaces/index.js';
+import { validateEnrollment } from './utils/index.js';
 
 @Injectable()
 export class ClassStudentsService {
@@ -47,34 +47,17 @@ export class ClassStudentsService {
     { studentId, startDate }: CreateClassStudentDto,
     actorId: string,
   ): Promise<ClassStudentResponse> {
-    const year = await this.classesService.getYearForClass(classId);
-    if (year.status === 'closed') {
-      throw new ConflictException(
-        'Нельзя зачислять учеников в закрытом учебном году',
-      );
-    }
-    const { maxDate } = validateAcademicYearDate(startDate, year.start_year);
-
     const created = await this.classStudentsRepository.create(
       {
         class_id: classId,
         student_id: studentId.toLowerCase(),
         start_date: startDate,
       },
-      year.id,
-      maxDate,
       actorId.toLowerCase(),
+      validateEnrollment,
     );
     if (created === 'class-not-found') {
       throw new NotFoundException('Класс не найден');
-    }
-    if (created === 'year-closed') {
-      throw new ConflictException(
-        'Нельзя зачислять учеников в закрытом учебном году',
-      );
-    }
-    if (created === 'forbidden') {
-      throw new ForbiddenException('Forbidden resource');
     }
     if (created === 'student-not-found') {
       throw new NotFoundException('Ученик не найден');

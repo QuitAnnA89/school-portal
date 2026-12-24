@@ -2,6 +2,7 @@ import { ReloginRequiredException } from '@/common/exceptions/index.js';
 import { StrictQuery } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
+import { CLASS_ENROLLMENT_ROLES } from '@/features/class-students/utils/index.js';
 import {
   Body,
   Controller,
@@ -49,9 +50,12 @@ export class UsersController {
   }
 
   @Post('students')
-  @Roles('deputy', 'director', 'admin')
-  async createStudent(@Body() dto: CreateStudentDto): Promise<ResponseUser> {
-    return this.usersService.createStudent(dto);
+  @Roles(...CLASS_ENROLLMENT_ROLES)
+  async createStudent(
+    @Body() dto: CreateStudentDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ResponseUser> {
+    return this.usersService.createStudent(dto, user.sub);
   }
 
   @Post('adults')

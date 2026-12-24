@@ -1,4 +1,5 @@
 import { hashPassword } from '@/common/security/index.js';
+import { validateEnrollment } from '@/features/class-students/utils/index.js';
 import type { Role, User } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
@@ -67,12 +68,31 @@ export class UsersService {
     return { login };
   }
 
-  async createStudent(dto: CreateStudentDto): Promise<ResponseUser> {
-    return this.createUser(dto, { login: dto.login }, 'student');
+  async createStudent(
+    dto: CreateStudentDto,
+    actorId: string,
+  ): Promise<ResponseUser> {
+    const user = await this.usersRepository.createStudentWithEnrollment(
+      { ...(await this.prepareUserData(dto)), login: dto.login },
+      { class_id: dto.classId, start_date: dto.startDate },
+      actorId.toLowerCase(),
+      validateEnrollment,
+    );
+    if (user === undefined) {
+      throw new NotFoundException('Класс не найден');
+    }
+
+    return this.toResponse(user, ['student']);
   }
 
   async createAdult(dto: CreateAdultDto): Promise<ResponseUser> {
-    return this.createUser(dto, { email: dto.email }, dto.role);
+    const roles = [dto.role];
+    const user = await this.usersRepository.createWithRoles(
+      { ...(await this.prepareUserData(dto)), email: dto.email },
+      roles,
+    );
+
+    return this.toResponse(user, roles);
   }
 
   async grantRole(
@@ -164,24 +184,18 @@ export class UsersService {
     return this.usersRepository.findCredentialsByIdentifier(field, identifier);
   }
 
-  private async createUser(
-    { name, lastName, middleName, password }: CreateUserDto,
-    identifier: { login: string } | { email: string },
-    role: Role,
-  ): Promise<ResponseUser> {
-    const roles = [role];
-    const user = await this.usersRepository.createWithRoles(
-      {
-        ...identifier,
-        name,
-        last_name: lastName,
-        middle_name: middleName,
-        password_hash: await hashPassword(password),
-      },
-      roles,
-    );
-
-    return this.toResponse(user, roles);
+  private async prepareUserData({
+    name,
+    lastName,
+    middleName,
+    password,
+  }: CreateUserDto) {
+    return {
+      name,
+      last_name: lastName,
+      middle_name: middleName,
+      password_hash: await hashPassword(password),
+    };
   }
 
   private toResponse(

@@ -1,14 +1,20 @@
+import { academicYearStateFields } from '@/features/academic-years/utils/index.js';
+import type { validateEnrollment } from '@/features/class-students/utils/index.js';
 import {
   DB,
   type Database,
   type Transaction,
 } from '@/infrastructure/db/index.js';
 import {
+  academic_years,
+  class_students,
+  classes,
   rolesEnum,
   SCHOOL_WEEKDAYS,
   teacher_working_days,
   users,
   users_roles,
+  type NewClassStudent,
   type NewUser,
   type Role,
 } from '@/infrastructure/db/schema/index.js';
@@ -105,11 +111,36 @@ export class UsersRepository {
 
   async createWithRoles(data: NewUser, roles: Role[]) {
     return this.db.transaction(async (tx) => {
-      const [user] = await tx
-        .insert(users)
-        .values(data)
-        .returning(this.getProfileFields());
-      await this.insertRolesWithWorkingDays(tx, user.id, roles);
+      return this.insertUserWithRoles(tx, data, roles);
+    });
+  }
+
+  async createStudentWithEnrollment(
+    data: NewUser,
+    enrollment: Pick<NewClassStudent, 'class_id' | 'start_date'>,
+    actorId: string,
+    validate: typeof validateEnrollment,
+  ) {
+    return this.db.transaction(async (tx) => {
+      const [year] = await tx
+        .select(academicYearStateFields)
+        .from(academic_years)
+        .innerJoin(classes, eq(classes.academic_year_id, academic_years.id))
+        .where(eq(classes.id, enrollment.class_id))
+        .for('share', { of: [academic_years, classes] });
+      if (year === undefined) {
+        return undefined;
+      }
+
+      const actorRoles = await this.lockEnrollmentActorRoles(tx, actorId);
+      validate(year, actorRoles, enrollment.start_date);
+
+      const user = await this.insertUserWithRoles(tx, data, ['student']);
+      await tx.insert(class_students).values({
+        ...enrollment,
+        student_id: user.id,
+        end_date: null,
+      });
 
       return user;
     });
@@ -217,6 +248,20 @@ export class UsersRepository {
       .for('update');
   }
 
+  private async lockEnrollmentActorRoles(tx: Transaction, actorId: string) {
+    const [actor] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, actorId), isNull(users.deleted_at)))
+      .for('update');
+    if (actor === undefined) {
+      return [];
+    }
+
+    const roles = await this.lockRolesByUserIds(tx, [actor.id]);
+    return roles.map(({ role }) => role);
+  }
+
   private async lockRolesByUserIds(tx: Transaction, userIds: string[]) {
     // Удаление роли может не блокировать строку пользователя.
     return tx
@@ -243,6 +288,20 @@ export class UsersRepository {
         })),
       );
     }
+  }
+
+  private async insertUserWithRoles(
+    tx: Transaction,
+    data: NewUser,
+    roles: Role[],
+  ) {
+    const [user] = await tx
+      .insert(users)
+      .values(data)
+      .returning(this.getProfileFields());
+    await this.insertRolesWithWorkingDays(tx, user.id, roles);
+
+    return user;
   }
 
   private getSearchExpressions(search: string) {

@@ -24,6 +24,7 @@ import type {
   TransitionSnapshot,
   TransitionYearError,
 } from './interfaces/index.js';
+import { academicYearStateFields } from './utils/index.js';
 
 @Injectable()
 export class AcademicYearsRepository {
@@ -31,11 +32,7 @@ export class AcademicYearsRepository {
 
   async findById(id: number) {
     const rows = await this.db
-      .select({
-        id: academic_years.id,
-        start_year: academic_years.start_year,
-        status: academic_years.status,
-      })
+      .select({ id: academic_years.id, ...academicYearStateFields })
       .from(academic_years)
       .where(eq(academic_years.id, id));
     return rows.at(0);
