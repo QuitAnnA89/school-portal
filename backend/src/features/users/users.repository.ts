@@ -41,10 +41,14 @@ import {
   activeRoleCondition,
   activeUserCondition,
   getUserSearchExpressions,
+  loginAllowedCondition,
+  noLoginBlockCondition,
+  orderedUserRoles,
   ROLE_GRANTORS,
   schoolToday,
   userNameFields,
   userNameOrder,
+  userProfileFields,
   userRoleFields,
   type AdultRole,
 } from './utils/index.js';
@@ -100,10 +104,8 @@ export class UsersRepository {
 
         const rows = await tx
           .select({
-            ...this.getProfileFields(),
-            roles: sql<
-              Role[]
-            >`array_agg(${users_roles.role}::text ORDER BY ${users_roles.role})`,
+            ...userProfileFields,
+            roles: orderedUserRoles,
           })
           .from(users)
           .innerJoin(
@@ -148,10 +150,7 @@ export class UsersRepository {
           .select({
             ...userNameFields,
             email: sql<string>`${users.email}`,
-            roles: sql<Role[]>`coalesce(
-              array_agg(${users_roles.role}::text ORDER BY ${users_roles.role})
-                FILTER (WHERE ${users_roles.role} IS NOT NULL), ARRAY[]::text[]
-            )`,
+            roles: orderedUserRoles,
             startDate: deputyRole.start_date,
             endDate: deputyRole.end_date,
             today: sql<string>`${schoolToday()}::text`,
@@ -281,6 +280,16 @@ export class UsersRepository {
     });
   }
 
+  async createAdult(data: NewUser, role: AdultRole, actorId: string) {
+    return this.db.transaction(async (tx) => {
+      const roles = await this.lockActorRoles(tx, actorId);
+      if (!ROLE_GRANTORS.some((allowed) => roles.includes(allowed))) {
+        return undefined;
+      }
+      return this.insertUserWithRoles(tx, data, [role]);
+    });
+  }
+
   async createStudentWithEnrollment(
     data: NewUser,
     enrollment: Pick<NewClassStudent, 'class_id' | 'start_date'>,
@@ -298,7 +307,7 @@ export class UsersRepository {
         return undefined;
       }
 
-      const actorRoles = await this.lockEnrollmentActorRoles(tx, actorId);
+      const actorRoles = await this.lockActorRoles(tx, actorId);
       validate(year, actorRoles, enrollment.start_date);
 
       const user = await this.insertUserWithRoles(tx, data, ['student']);
@@ -321,6 +330,7 @@ export class UsersRepository {
 
       const roles = await this.lockRolesByUserIds(
         tx,
+        actorId,
         profiles.map((profile) => profile.id),
       );
       const actorRoles = roles
@@ -395,14 +405,14 @@ export class UsersRepository {
         password_hash: users.password_hash,
       })
       .from(users)
-      .where(and(eq(users[field], identifier), activeUserCondition()));
+      .where(and(eq(users[field], identifier), loginAllowedCondition()));
 
     return rows.at(0);
   }
 
   async findActiveProfileById(id: string) {
     const rows = await this.db
-      .select(this.getProfileFields())
+      .select(userProfileFields)
       .from(users)
       .where(and(eq(users.id, id), activeUserCondition()));
 
@@ -421,7 +431,7 @@ export class UsersRepository {
     condition: SQL | undefined,
   ) {
     return tx
-      .select(this.getProfileFields())
+      .select(userProfileFields)
       .from(users)
       .where(and(inArray(users.id, userIds), condition))
       .orderBy(users.id);
@@ -453,9 +463,12 @@ export class UsersRepository {
       })
       .from(users_roles)
       .where(
-        inArray(
-          users_roles.user_id,
-          profiles.map(({ id }) => id),
+        and(
+          inArray(
+            users_roles.user_id,
+            profiles.map(({ id }) => id),
+          ),
+          noLoginBlockCondition(actorId),
         ),
       )
       .orderBy(users_roles.user_id, users_roles.role);
@@ -539,7 +552,7 @@ export class UsersRepository {
     );
   }
 
-  private async lockEnrollmentActorRoles(tx: Transaction, actorId: string) {
+  private async lockActorRoles(tx: Transaction, actorId: string) {
     const [actor] = await tx
       .select({ id: users.id })
       .from(users)
@@ -549,16 +562,26 @@ export class UsersRepository {
       return [];
     }
 
-    const roles = await this.lockRolesByUserIds(tx, [actor.id]);
+    const roles = await this.lockRolesByUserIds(tx, actor.id, [actor.id]);
     return roles.map(({ role }) => role);
   }
 
-  private async lockRolesByUserIds(tx: Transaction, userIds: string[]) {
+  private async lockRolesByUserIds(
+    tx: Transaction,
+    actorId: string,
+    userIds: string[],
+  ) {
     // Удаление роли может не блокировать строку пользователя.
     return tx
       .select(userRoleFields)
       .from(users_roles)
-      .where(and(inArray(users_roles.user_id, userIds), activeRoleCondition()))
+      .where(
+        and(
+          inArray(users_roles.user_id, userIds),
+          activeRoleCondition(),
+          noLoginBlockCondition(actorId),
+        ),
+      )
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
   }
@@ -595,15 +618,7 @@ export class UsersRepository {
     const [user] = await tx
       .insert(users)
       .values(data)
-      .returning(this.getProfileFields());
+      .returning(userProfileFields);
     return user;
-  }
-
-  private getProfileFields() {
-    return {
-      ...userNameFields,
-      email: users.email,
-      login: users.login,
-    };
   }
 }

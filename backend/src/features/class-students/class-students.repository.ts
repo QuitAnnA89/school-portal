@@ -2,6 +2,7 @@ import { academicYearStateFields } from '@/features/academic-years/utils/index.j
 import {
   activeRoleCondition,
   activeStudentCondition,
+  noLoginBlockCondition,
   userNameFields,
   userNameOrder,
   userRoleFields,
@@ -126,7 +127,11 @@ export class ClassStudentsRepository {
       .select(userRoleFields)
       .from(users_roles)
       .where(
-        and(inArray(users_roles.user_id, lockedIds), activeRoleCondition()),
+        and(
+          inArray(users_roles.user_id, lockedIds),
+          activeRoleCondition(),
+          noLoginBlockCondition(actorId),
+        ),
       )
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');

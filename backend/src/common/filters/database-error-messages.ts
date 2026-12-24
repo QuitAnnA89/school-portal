@@ -1,4 +1,5 @@
 export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
+  account_blocks_one_open_per_user: 'Вход уже заблокирован',
   academic_years_start_year_unique: 'Такой год уже создан',
   one_draft_year: 'Черновик учебного года уже есть, второй создать нельзя',
   one_current_year: 'Текущий учебный год уже есть',
@@ -27,10 +28,18 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
 };
 
 export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
+  account_blocks_user_id_users_id_fk: 'Пользователь не найден',
+  account_blocks_blocked_by_users_id_fk: 'Автор блокировки не найден',
+  account_blocks_unblocked_by_users_id_fk: 'Автор снятия блокировки не найден',
   class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
 };
 
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
+  account_blocks_no_self_block: 'Нельзя заблокировать собственный вход',
+  account_blocks_no_self_unblock: 'Нельзя снять собственную блокировку',
+  account_blocks_unblock_pair: 'Для снятия блокировки укажите автора и время',
+  account_blocks_chronology:
+    'Время снятия блокировки не может быть раньше времени блокировки',
   academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
   academic_years_max_class_number_range:
     'Номер выпускного класса должен быть от 1 до 11',

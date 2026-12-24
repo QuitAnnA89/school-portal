@@ -6,6 +6,8 @@ export {
 } from './active-student-condition.js';
 export {
   activeUserCondition,
+  loginAllowedCondition,
+  noLoginBlockCondition,
   unresolvedWithdrawalCondition,
 } from './active-user-condition.js';
 export {
@@ -21,12 +23,14 @@ export {
 export { PersonName } from './person-name.decorator.js';
 export { getStudentLoginBase } from './student-login.js';
 export { toUserNameResponse } from './to-user-name-response.js';
+export { toUserResponse } from './to-user-response.js';
 export { TrimmedUserText } from './trimmed-user-text.decorator.js';
 export {
   lowerUserText,
   userNameFields,
   userNameOrder,
+  userProfileFields,
 } from './user-name-fields.js';
-export { userRoleFields } from './user-role-fields.js';
+export { orderedUserRoles, userRoleFields } from './user-role-fields.js';
 export { getUserSearchExpressions } from './user-search-expressions.js';
 export { prepareUserData } from './prepare-user-data.js';

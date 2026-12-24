@@ -8,6 +8,12 @@ export const userNameFields = {
   middle_name: users.middle_name,
 };
 
+export const userProfileFields = {
+  ...userNameFields,
+  email: users.email,
+  login: users.login,
+};
+
 export function lowerUserText(value: SQLWrapper) {
   return sql`lower(${value} COLLATE pg_catalog.pg_unicode_fast)`;
 }

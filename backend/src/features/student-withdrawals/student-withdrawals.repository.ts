@@ -13,7 +13,7 @@ import {
 import {
   activeParentCondition,
   activeRoleCondition,
-  activeUserCondition,
+  loginAllowedCondition,
   studentAccountCondition,
   unresolvedWithdrawalCondition,
   userNameFields,
@@ -385,7 +385,7 @@ export class StudentWithdrawalsRepository {
     const roles = await tx
       .select({
         ...userRoleFields,
-        active: sql<boolean>`(${activeUserCondition()})`,
+        active: sql<boolean>`(${loginAllowedCondition()})`,
       })
       .from(users_roles)
       .innerJoin(users, eq(users.id, users_roles.user_id))

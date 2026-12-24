@@ -1,6 +1,7 @@
 import {
   activeRoleCondition,
   activeStudentCondition,
+  noLoginBlockCondition,
   userNameFields,
   userNameOrder,
   userRoleFields,
@@ -241,6 +242,7 @@ export class AcademicYearsRepository {
             accounts.map(({ id }) => id),
           ),
           activeRoleCondition(),
+          noLoginBlockCondition(actorId),
         ),
       )
       .orderBy(users_roles.user_id, users_roles.role)

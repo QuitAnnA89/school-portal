@@ -59,9 +59,12 @@ export class UsersController {
   }
 
   @Post('adults')
-  @Roles('deputy', 'director', 'admin')
-  async createAdult(@Body() dto: CreateAdultDto): Promise<ResponseUser> {
-    return this.usersService.createAdult(dto);
+  @Roles(...ROLE_GRANTORS)
+  async createAdult(
+    @Body() dto: CreateAdultDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ResponseUser> {
+    return this.usersService.createAdult(dto, user.sub);
   }
 
   @Post(':userId/roles')

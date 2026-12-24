@@ -1,5 +1,7 @@
 export { academic_years, MAX_ACADEMIC_START_YEAR } from './academic-years.js';
 export type { AcademicYear, NewAcademicYear } from './academic-years.js';
+export { account_blocks } from './account-blocks.js';
+export type { AccountBlock, NewAccountBlock } from './account-blocks.js';
 export { bell_blocks } from './bell-blocks.js';
 export type { BellBlock, NewBellBlock } from './bell-blocks.js';
 export { bell_schedules } from './bell-schedules.js';

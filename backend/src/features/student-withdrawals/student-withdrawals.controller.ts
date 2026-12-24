@@ -1,4 +1,5 @@
 import { StrictQuery } from '@/common/decorators/index.js';
+import { EmptyBodyPipe } from '@/common/pipes/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import type { ClassStudentResponse } from '@/features/class-students/interfaces/index.js';
@@ -25,7 +26,6 @@ import type {
   WithdrawalResponse,
 } from './interfaces/index.js';
 import { StudentWithdrawalsService } from './student-withdrawals.service.js';
-import { EmptyBodyPipe } from './utils/index.js';
 
 @Controller('student-withdrawals')
 @Roles(...CLASS_ROSTER_MANAGERS)

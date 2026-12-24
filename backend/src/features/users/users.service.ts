@@ -1,5 +1,5 @@
 import { validateEnrollment } from '@/features/class-students/utils/index.js';
-import type { Role, User } from '@/infrastructure/db/schema/index.js';
+import type { Role } from '@/infrastructure/db/schema/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -24,6 +24,7 @@ import {
   getStudentLoginBase,
   prepareUserData,
   toUserNameResponse,
+  toUserResponse,
 } from './utils/index.js';
 
 @Injectable()
@@ -43,7 +44,7 @@ export class UsersService {
       limit,
     );
     return {
-      items: rows.map((row) => this.toResponse(row, row.roles)),
+      items: rows.map((row) => toUserResponse(row, row.roles)),
       total,
       page,
       limit,
@@ -84,17 +85,22 @@ export class UsersService {
       throw new NotFoundException('Класс не найден');
     }
 
-    return this.toResponse(user, ['student']);
+    return toUserResponse(user, ['student']);
   }
 
-  async createAdult(dto: CreateAdultDto): Promise<ResponseUser> {
-    const roles = [dto.role];
-    const user = await this.usersRepository.createWithRoles(
+  async createAdult(
+    dto: CreateAdultDto,
+    actorId: string,
+  ): Promise<ResponseUser> {
+    const user = await this.usersRepository.createAdult(
       { ...(await prepareUserData(dto, dto.password)), email: dto.email },
-      roles,
+      dto.role,
+      actorId.toLowerCase(),
     );
-
-    return this.toResponse(user, roles);
+    if (user === undefined) {
+      throw new ForbiddenException('Forbidden resource');
+    }
+    return toUserResponse(user, [dto.role]);
   }
 
   async grantRole(
@@ -120,7 +126,7 @@ export class UsersService {
       throw new ConflictException('У пользователя уже есть эта роль');
     }
 
-    return this.toResponse(granted.user, granted.roles);
+    return toUserResponse(granted.user, granted.roles);
   }
 
   async getMe(
@@ -132,7 +138,7 @@ export class UsersService {
       return undefined;
     }
 
-    return this.toResponse(user, roles);
+    return toUserResponse(user, roles);
   }
 
   async getActiveUserById(userId: string): Promise<ResponseUser | undefined> {
@@ -146,7 +152,7 @@ export class UsersService {
       return undefined;
     }
 
-    return this.toResponse(user, roles);
+    return toUserResponse(user, roles);
   }
 
   async getActiveUserNameAndRoles(
@@ -181,20 +187,5 @@ export class UsersService {
   ): Promise<{ id: string; password_hash: string } | undefined> {
     const field = identifier.includes('@') ? 'email' : 'login';
     return this.usersRepository.findCredentialsByIdentifier(field, identifier);
-  }
-
-  private toResponse(
-    user: Pick<
-      User,
-      'id' | 'email' | 'login' | 'name' | 'middle_name' | 'last_name'
-    >,
-    roles: Role[],
-  ): ResponseUser {
-    return {
-      ...toUserNameResponse(user),
-      email: user.email,
-      login: user.login,
-      roles,
-    };
   }
 }

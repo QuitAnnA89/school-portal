@@ -2,6 +2,7 @@ import {
   activeParentCondition,
   activeRoleCondition,
   activeStudentCondition,
+  noLoginBlockCondition,
   userNameFields,
   userNameOrder,
   userRoleFields,
@@ -146,7 +147,11 @@ export class ParentStudentsRepository {
       .select(userRoleFields)
       .from(users_roles)
       .where(
-        and(inArray(users_roles.user_id, lockedIds), activeRoleCondition()),
+        and(
+          inArray(users_roles.user_id, lockedIds),
+          activeRoleCondition(),
+          noLoginBlockCondition(actorId),
+        ),
       )
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');

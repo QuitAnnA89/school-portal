@@ -1,6 +1,7 @@
 import {
   activeRoleCondition,
-  activeUserCondition,
+  loginAllowedCondition,
+  noLoginBlockCondition,
 } from '@/features/users/utils/index.js';
 import {
   DB,
@@ -38,7 +39,7 @@ export class SessionsRepository {
           .where(eq(users.id, data.user_id))
           .for('share');
 
-        // За время ожидания пользователь мог выбыть или лишиться последней роли.
+        // После ожидания видны новая блокировка, выбытие или потеря последней роли.
         const [active] = await tx
           .select({ id: users.id })
           .from(users)
@@ -46,7 +47,7 @@ export class SessionsRepository {
           .where(
             and(
               eq(users.id, data.user_id),
-              activeUserCondition(),
+              loginAllowedCondition(),
               activeRoleCondition(),
             ),
           )
@@ -82,7 +83,13 @@ export class SessionsRepository {
     const rows = await this.db
       .select(this.getLifetimeFields())
       .from(sessions)
-      .where(and(eq(sessions.id, sessionId), eq(sessions.user_id, userId)));
+      .where(
+        and(
+          eq(sessions.id, sessionId),
+          eq(sessions.user_id, userId),
+          noLoginBlockCondition(userId),
+        ),
+      );
     return rows.at(0);
   }
 
@@ -93,7 +100,12 @@ export class SessionsRepository {
       .select({ userId: sessions.user_id, sessionId: sessions.id })
       .from(refresh_tokens)
       .innerJoin(sessions, eq(refresh_tokens.session_id, sessions.id))
-      .where(eq(refresh_tokens.token_hash, tokenHash));
+      .where(
+        and(
+          eq(refresh_tokens.token_hash, tokenHash),
+          noLoginBlockCondition(sessions.user_id),
+        ),
+      );
     return rows.at(0);
   }
 

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AcademicYearCopyModule } from './features/academic-year-copy/index.js';
 import { AcademicYearsModule } from './features/academic-years/index.js';
+import { AccountBlocksModule } from './features/account-blocks/index.js';
 import { AuthModule } from './features/auth/index.js';
 import { BellTimesModule } from './features/bell-times/index.js';
 import { ClassStudentsModule } from './features/class-students/index.js';
@@ -31,6 +32,7 @@ import { DbModule } from './infrastructure/db/index.js';
     ClassStudentsModule,
     StudentWithdrawalsModule,
     StudentArchiveModule,
+    AccountBlocksModule,
     ClassSubjectsModule,
     SubjectsModule,
     GradeTypesModule,
