@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
+import { drive } from './http.mjs';
 import { runWrites } from './writes.mjs';
 
 const selection = (sourceYearId, mode) => ({
@@ -184,28 +185,13 @@ export function scenarios(call, data, people) {
     }
   }
 
-  async function traffic(count, duration, paced, light = false, skip = 0) {
-    const end = performance.now() + duration;
-    await Promise.all(
-      people.slice(skip, count).map(async (_, i) => {
-        const index = i + skip;
-        let state = 12345 + index * 7919;
-        const pause = () => {
-          state = (1664525 * state + 1013904223) >>> 0;
-          return state / 2 ** 32;
-        };
-        if (paced) await wait(pause() * 600);
-        for (let step = 0; performance.now() < end; step++) {
-          await browse(index, step, light);
-          if (paced)
-            await wait(
-              Math.max(
-                0,
-                Math.min(end - performance.now(), 400 + pause() * 800),
-              ),
-            );
-        }
-      }),
+  function traffic(count, duration, paced, light = false, skip = 0) {
+    return drive(
+      people.slice(skip, count),
+      duration,
+      paced,
+      (_, index, step) => browse(index, step, light),
+      skip,
     );
   }
 

@@ -24,8 +24,11 @@ export async function plans(pool, { current, archive, draft }) {
     classNumbers: [1, 2, 3, 4, 5, 6, 7],
     bellTimes: true,
   });
+  return explain(pool, statements, ['day', 'history', 'copy']);
+}
+
+export async function explain(pool, statements, names) {
   const result = {};
-  const names = ['day', 'history', 'copy'];
   assert.equal(statements.length, names.length);
   for (const [index, { query, params }] of statements.entries()) {
     const response = await pool.query(

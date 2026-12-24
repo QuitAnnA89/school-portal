@@ -1,0 +1,5410 @@
+{
+  "totals": {
+    "measured": 79936,
+    "people": 41747,
+    "statuses": {
+      "200": 79735,
+      "201": 144,
+      "204": 3,
+      "401": 3,
+      "403": 6,
+      "409": 45
+    },
+    "routes": {
+      "GET /users": 1123,
+      "GET /classes/:id/students": 293,
+      "GET /users/me/children": 38889,
+      "GET /users/me": 38189,
+      "GET /users/:id/children": 294,
+      "GET /student-archive": 291,
+      "GET /student-archive/:id": 283,
+      "GET /users/:id/parents": 271,
+      "POST /users/students/suggest-login": 36,
+      "POST /users/adults": 36,
+      "POST /users/students": 36,
+      "POST /users/:id/children": 39,
+      "DELETE /users/:id/children/:id": 3,
+      "POST /users/:id/roles": 6,
+      "POST /academic-years/start-next/preview": 6,
+      "POST /classes/:id/students": 6,
+      "PATCH /classes/:id/students/:id": 6,
+      "POST /student-withdrawals/preview": 6,
+      "POST /student-withdrawals": 6,
+      "POST /student-withdrawals/:id/cancel": 3,
+      "GET /student-withdrawals": 3,
+      "POST /student-withdrawals/:id/readmit": 3,
+      "POST /account-blocks": 6,
+      "GET /account-blocks": 6,
+      "POST /account-blocks/:id/unblock": 3,
+      "POST /deputies/preview": 3,
+      "POST /deputies": 3,
+      "GET /deputies": 3,
+      "POST /staff-dismissals/preview": 3,
+      "POST /staff-dismissals": 3,
+      "GET /staff-dismissals": 6,
+      "POST /staff-dismissals/:id/rehire": 6,
+      "POST /administrators/preview": 6,
+      "POST /administrators": 6,
+      "POST /administrators/transfers/:id/cancel": 3,
+      "GET /administrators/transfers": 9,
+      "POST /administrators/transfers/:id/accept": 3,
+      "POST /academic-years/start-next": 39
+    }
+  },
+  "runs": {
+    "1": {
+      "start": "2026-12-24T17:08:38.932Z",
+      "revision": "dbafd97",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 605,
+          "p50": 4.13,
+          "p95": 7.61,
+          "p99": 16.98,
+          "max": 28.44,
+          "bytes": 181687,
+          "seconds": 8.01,
+          "rps": 75.49,
+          "statuses": {
+            "200": 605
+          },
+          "roles": {
+            "parent": 575,
+            "deputy": 11,
+            "director": 10,
+            "admin": 9
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 289,
+              "p50": 3.76,
+              "p95": 5.86,
+              "p99": 8.96,
+              "max": 27.91,
+              "bytes": 48460
+            },
+            "GET /users/me/children": {
+              "n": 286,
+              "p50": 4.45,
+              "p95": 7.17,
+              "p99": 21.69,
+              "max": 28.17,
+              "bytes": 43272
+            },
+            "GET /users": {
+              "n": 12,
+              "p50": 8.33,
+              "p95": 16.98,
+              "p99": 16.98,
+              "max": 16.98,
+              "bytes": 27389
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 5.2,
+              "p95": 28.44,
+              "p99": 28.44,
+              "max": 28.44,
+              "bytes": 16244
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 4.29,
+              "p95": 5.09,
+              "p99": 5.09,
+              "max": 5.09,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 10.6,
+              "p95": 12.04,
+              "p99": 12.04,
+              "max": 12.04,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.56,
+              "p95": 12.2,
+              "p99": 12.2,
+              "max": 12.2,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 5.69,
+              "p95": 6.88,
+              "p99": 6.88,
+              "max": 6.88,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 301,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 280076288,
+            "cpuCores": 0.105,
+            "loopP99ms": 21.5,
+            "rss": 279519232
+          },
+          "pg": {
+            "calls": 1883,
+            "rows": 2263,
+            "execution_ms": 83.83,
+            "hits": 37772,
+            "reads": 1,
+            "temp_writes": 0,
+            "cores": 0.214,
+            "bytes": 154841088,
+            "samples": 139,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.08
+        },
+        {
+          "name": "ramp-10",
+          "gapMs": 120,
+          "n": 100,
+          "p50": 5.04,
+          "p95": 10.81,
+          "p99": 12.03,
+          "max": 13.25,
+          "bytes": 103564,
+          "seconds": 8.01,
+          "rps": 12.48,
+          "statuses": {
+            "200": 100
+          },
+          "roles": {
+            "deputy": 11,
+            "director": 10,
+            "admin": 9,
+            "parent": 70
+          },
+          "routes": {
+            "GET /users": {
+              "n": 12,
+              "p50": 9.4,
+              "p95": 13.25,
+              "p99": 13.25,
+              "max": 13.25,
+              "bytes": 27389
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 4.89,
+              "p95": 6.18,
+              "p99": 6.18,
+              "max": 6.18,
+              "bytes": 16244
+            },
+            "GET /users/me/children": {
+              "n": 35,
+              "p50": 5.23,
+              "p95": 6.24,
+              "p99": 6.66,
+              "max": 6.66,
+              "bytes": 7799
+            },
+            "GET /users/me": {
+              "n": 35,
+              "p50": 4.58,
+              "p95": 5.32,
+              "p99": 5.52,
+              "max": 5.52,
+              "bytes": 5810
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 4.64,
+              "p95": 5.81,
+              "p99": 5.81,
+              "max": 5.81,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 10.95,
+              "p95": 11.95,
+              "p99": 11.95,
+              "max": 11.95,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 7.52,
+              "p95": 9.11,
+              "p99": 9.11,
+              "max": 9.11,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 6.73,
+              "p95": 6.9,
+              "p99": 6.9,
+              "max": 6.9,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 277,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 3,
+            "peakRSS": 279646208,
+            "cpuCores": 0.029,
+            "loopP99ms": 20.69,
+            "rss": 105385984
+          },
+          "pg": {
+            "calls": 368,
+            "rows": 685,
+            "execution_ms": 39.67,
+            "hits": 21112,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.155,
+            "bytes": 147992576,
+            "samples": 134,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.037
+        },
+        {
+          "name": "ramp-30",
+          "gapMs": 161,
+          "n": 293,
+          "p50": 4.47,
+          "p95": 7.58,
+          "p99": 10.55,
+          "max": 10.89,
+          "bytes": 137719,
+          "seconds": 8.01,
+          "rps": 36.57,
+          "statuses": {
+            "200": 293
+          },
+          "roles": {
+            "parent": 263,
+            "deputy": 11,
+            "director": 10,
+            "admin": 9
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 132,
+              "p50": 4.66,
+              "p95": 6.12,
+              "p99": 6.46,
+              "max": 7.57,
+              "bytes": 25848
+            },
+            "GET /users": {
+              "n": 12,
+              "p50": 8.87,
+              "p95": 10.89,
+              "p99": 10.89,
+              "max": 10.89,
+              "bytes": 27389
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 5.01,
+              "p95": 6.53,
+              "p99": 6.53,
+              "max": 6.53,
+              "bytes": 16244
+            },
+            "GET /users/me": {
+              "n": 131,
+              "p50": 4.13,
+              "p95": 5.07,
+              "p99": 5.7,
+              "max": 5.93,
+              "bytes": 21916
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 5.19,
+              "p95": 6.59,
+              "p99": 6.59,
+              "max": 6.59,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 9.07,
+              "p95": 9.74,
+              "p99": 9.74,
+              "max": 9.74,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.75,
+              "p95": 9.21,
+              "p99": 9.21,
+              "max": 9.21,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 4.43,
+              "p95": 5.34,
+              "p99": 5.34,
+              "max": 5.34,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 291,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 3,
+            "peakRSS": 111251456,
+            "cpuCores": 0.057,
+            "loopP99ms": 21.74,
+            "rss": 110321664
+          },
+          "pg": {
+            "calls": 947,
+            "rows": 1327,
+            "execution_ms": 56.28,
+            "hits": 27798,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.182,
+            "bytes": 140537856,
+            "samples": 137,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.035
+        },
+        {
+          "name": "school",
+          "gapMs": 116,
+          "n": 2233,
+          "p50": 3.87,
+          "p95": 6.03,
+          "p99": 10.02,
+          "max": 23.23,
+          "bytes": 633795,
+          "seconds": 30.01,
+          "rps": 74.4,
+          "statuses": {
+            "200": 2233
+          },
+          "roles": {
+            "parent": 2125,
+            "deputy": 37,
+            "director": 36,
+            "admin": 35
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 1062,
+              "p50": 3.5,
+              "p95": 5.13,
+              "p99": 7.57,
+              "max": 14.26,
+              "bytes": 178076
+            },
+            "GET /users/me/children": {
+              "n": 1063,
+              "p50": 4.14,
+              "p95": 5.77,
+              "p99": 7.95,
+              "max": 20.12,
+              "bytes": 161753
+            },
+            "GET /users": {
+              "n": 48,
+              "p50": 7.92,
+              "p95": 11.66,
+              "p99": 12.16,
+              "max": 12.16,
+              "bytes": 105162
+            },
+            "GET /classes/:id/students": {
+              "n": 12,
+              "p50": 4.51,
+              "p95": 5.57,
+              "p99": 5.57,
+              "max": 5.57,
+              "bytes": 48754
+            },
+            "GET /users/:id/children": {
+              "n": 12,
+              "p50": 4.16,
+              "p95": 6.14,
+              "p99": 6.14,
+              "max": 6.14,
+              "bytes": 2146
+            },
+            "GET /student-archive": {
+              "n": 12,
+              "p50": 8.79,
+              "p95": 11.33,
+              "p99": 11.33,
+              "max": 11.33,
+              "bytes": 110772
+            },
+            "GET /student-archive/:id": {
+              "n": 12,
+              "p50": 7.56,
+              "p95": 23.23,
+              "p99": 23.23,
+              "max": 23.23,
+              "bytes": 23832
+            },
+            "GET /users/:id/parents": {
+              "n": 12,
+              "p50": 4.62,
+              "p95": 5.23,
+              "p99": 5.23,
+              "max": 5.23,
+              "bytes": 3300
+            }
+          },
+          "app": {
+            "samples": 1126,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 6,
+            "peakRSS": 121430016,
+            "cpuCores": 0.102,
+            "loopP99ms": 21.63,
+            "rss": 121430016
+          },
+          "pg": {
+            "calls": 6939,
+            "rows": 8254,
+            "execution_ms": 285.34,
+            "hits": 127717,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.212,
+            "bytes": 160374784,
+            "samples": 519,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.043
+        },
+        {
+          "name": "burst",
+          "gapMs": 103,
+          "n": 17688,
+          "p50": 66.59,
+          "p95": 83.15,
+          "p99": 97.61,
+          "max": 140.81,
+          "bytes": 3686463,
+          "seconds": 10.03,
+          "rps": 1764,
+          "statuses": {
+            "200": 17688
+          },
+          "roles": {
+            "parent": 17287,
+            "deputy": 133,
+            "admin": 135,
+            "director": 133
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 8645,
+              "p50": 66.68,
+              "p95": 82.68,
+              "p99": 96.64,
+              "max": 118.03,
+              "bytes": 1143161
+            },
+            "GET /users/me": {
+              "n": 8642,
+              "p50": 66.27,
+              "p95": 81.99,
+              "p99": 96.21,
+              "max": 117.5,
+              "bytes": 1453170
+            },
+            "GET /users": {
+              "n": 180,
+              "p50": 73.14,
+              "p95": 87.72,
+              "p99": 99.72,
+              "max": 120.4,
+              "bytes": 395456
+            },
+            "GET /classes/:id/students": {
+              "n": 45,
+              "p50": 87.21,
+              "p95": 104.29,
+              "p99": 140.81,
+              "max": 140.81,
+              "bytes": 182826
+            },
+            "GET /users/:id/children": {
+              "n": 44,
+              "p50": 66.98,
+              "p95": 86.5,
+              "p99": 111.35,
+              "max": 111.35,
+              "bytes": 6202
+            },
+            "GET /student-archive": {
+              "n": 44,
+              "p50": 76.31,
+              "p95": 96.12,
+              "p99": 98.23,
+              "max": 98.23,
+              "bytes": 406164
+            },
+            "GET /student-archive/:id": {
+              "n": 44,
+              "p50": 74.18,
+              "p95": 86.92,
+              "p99": 96.68,
+              "max": 96.68,
+              "bytes": 87384
+            },
+            "GET /users/:id/parents": {
+              "n": 44,
+              "p50": 65.44,
+              "p95": 76.37,
+              "p99": 79.82,
+              "max": 79.82,
+              "bytes": 12100
+            }
+          },
+          "app": {
+            "samples": 494,
+            "waiting": 494,
+            "maxQueue": 110,
+            "peakBusy": 10,
+            "peakRSS": 231952384,
+            "cpuCores": 1.058,
+            "loopP99ms": 12.27,
+            "rss": 231854080
+          },
+          "pg": {
+            "calls": 53957,
+            "rows": 59463,
+            "execution_ms": 1393.5,
+            "hits": 763587,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.811,
+            "bytes": 172552192,
+            "samples": 194,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.41
+        },
+        {
+          "name": "recovery",
+          "gapMs": 153,
+          "n": 894,
+          "p50": 3.53,
+          "p95": 5.33,
+          "p99": 9.22,
+          "max": 15.81,
+          "bytes": 248904,
+          "seconds": 12,
+          "rps": 74.48,
+          "statuses": {
+            "200": 894
+          },
+          "roles": {
+            "parent": 851,
+            "deputy": 15,
+            "director": 14,
+            "admin": 14
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 425,
+              "p50": 3.12,
+              "p95": 4.38,
+              "p99": 5.69,
+              "max": 15.81,
+              "bytes": 71266
+            },
+            "GET /users/me/children": {
+              "n": 426,
+              "p50": 3.84,
+              "p95": 5.18,
+              "p99": 6.04,
+              "max": 6.97,
+              "bytes": 64586
+            },
+            "GET /users": {
+              "n": 19,
+              "p50": 7.35,
+              "p95": 10.63,
+              "p99": 10.63,
+              "max": 10.63,
+              "bytes": 41352
+            },
+            "GET /classes/:id/students": {
+              "n": 6,
+              "p50": 3.53,
+              "p95": 5.69,
+              "p99": 5.69,
+              "max": 5.69,
+              "bytes": 24372
+            },
+            "GET /users/:id/children": {
+              "n": 6,
+              "p50": 4.02,
+              "p95": 5.77,
+              "p99": 5.77,
+              "max": 5.77,
+              "bytes": 1360
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 7.91,
+              "p95": 9.42,
+              "p99": 9.42,
+              "max": 9.42,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 7.16,
+              "p95": 10.19,
+              "p99": 10.19,
+              "max": 10.19,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 4,
+              "p50": 4.66,
+              "p95": 5.05,
+              "p99": 5.05,
+              "max": 5.05,
+              "bytes": 1100
+            }
+          },
+          "app": {
+            "samples": 438,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 232972288,
+            "cpuCores": 0.066,
+            "loopP99ms": 21.45,
+            "rss": 232050688
+          },
+          "pg": {
+            "calls": 2773,
+            "rows": 3303,
+            "execution_ms": 109.96,
+            "hits": 49245,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.214,
+            "bytes": 155963392,
+            "samples": 207,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.045
+        },
+        {
+          "name": "intake",
+          "gapMs": 239,
+          "n": 110,
+          "p50": 46.37,
+          "p95": 97.02,
+          "p99": 118.66,
+          "max": 119.26,
+          "bytes": 14570,
+          "seconds": 0.78,
+          "rps": 140.49,
+          "statuses": {
+            "200": 70,
+            "201": 38,
+            "204": 1,
+            "409": 1
+          },
+          "roles": {
+            "parent": 57,
+            "deputy": 20,
+            "director": 20,
+            "admin": 13
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 46.4,
+              "p95": 51.14,
+              "p99": 51.6,
+              "max": 51.6,
+              "bytes": 8680
+            },
+            "POST /users/students/suggest-login": {
+              "n": 12,
+              "p50": 5.92,
+              "p95": 48.95,
+              "p99": 48.95,
+              "max": 48.95,
+              "bytes": 244
+            },
+            "POST /users/adults": {
+              "n": 12,
+              "p50": 91.31,
+              "p95": 119.26,
+              "p99": 119.26,
+              "max": 119.26,
+              "bytes": 2080
+            },
+            "POST /users/students": {
+              "n": 12,
+              "p50": 93.22,
+              "p95": 118.66,
+              "p99": 118.66,
+              "max": 118.66,
+              "bytes": 1948
+            },
+            "POST /users/:id/children": {
+              "n": 13,
+              "p50": 16.33,
+              "p95": 22.94,
+              "p99": 22.94,
+              "max": 22.94,
+              "bytes": 1326
+            },
+            "DELETE /users/:id/children/:id": {
+              "n": 1,
+              "p50": 6.18,
+              "p95": 6.18,
+              "p99": 6.18,
+              "max": 6.18,
+              "bytes": 0
+            },
+            "GET /users/:id/children": {
+              "n": 1,
+              "p50": 7.04,
+              "p95": 7.04,
+              "p99": 7.04,
+              "max": 7.04,
+              "bytes": 2
+            },
+            "POST /users/:id/roles": {
+              "n": 2,
+              "p50": 23.99,
+              "p95": 27.05,
+              "p99": 27.05,
+              "max": 27.05,
+              "bytes": 290,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 23.99,
+                  "p95": 23.99,
+                  "p99": 23.99,
+                  "max": 23.99,
+                  "bytes": 181
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 27.05,
+                  "p95": 27.05,
+                  "p99": 27.05,
+                  "max": 27.05,
+                  "bytes": 109
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 34,
+            "waiting": 2,
+            "maxQueue": 43,
+            "peakBusy": 10,
+            "peakRSS": 500981760,
+            "cpuCores": 7.859,
+            "loopP99ms": 20,
+            "rss": 230916096
+          },
+          "pg": {
+            "calls": 563,
+            "rows": 595,
+            "execution_ms": 47.53,
+            "hits": 5758,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.542,
+            "bytes": 174403584,
+            "samples": 13,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.101
+        },
+        {
+          "name": "enrollment",
+          "gapMs": 64,
+          "n": 70,
+          "p50": 28.14,
+          "p95": 31.06,
+          "p99": 33.74,
+          "max": 33.74,
+          "bytes": 34614,
+          "seconds": 0.13,
+          "rps": 529.71,
+          "statuses": {
+            "200": 64,
+            "201": 4,
+            "403": 1,
+            "409": 1
+          },
+          "roles": {
+            "director": 5,
+            "parent": 57,
+            "admin": 2,
+            "deputy": 6
+          },
+          "routes": {
+            "POST /academic-years/start-next/preview": {
+              "n": 1,
+              "p50": 8.32,
+              "p95": 8.32,
+              "p99": 8.32,
+              "max": 8.32,
+              "bytes": 22366
+            },
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 28.51,
+              "p95": 31.06,
+              "p99": 31.16,
+              "max": 31.16,
+              "bytes": 8680
+            },
+            "POST /classes/:id/students": {
+              "n": 2,
+              "p50": 8.95,
+              "p95": 33.74,
+              "p99": 33.74,
+              "max": 33.74,
+              "bytes": 254,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 8.95,
+                  "p95": 8.95,
+                  "p99": 8.95,
+                  "max": 8.95,
+                  "bytes": 185
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 33.74,
+                  "p95": 33.74,
+                  "p99": 33.74,
+                  "max": 33.74,
+                  "bytes": 69
+                }
+              }
+            },
+            "PATCH /classes/:id/students/:id": {
+              "n": 2,
+              "p50": 10.06,
+              "p95": 12.88,
+              "p99": 12.88,
+              "max": 12.88,
+              "bytes": 320,
+              "byStatus": {
+                "200": {
+                  "n": 1,
+                  "p50": 10.06,
+                  "p95": 10.06,
+                  "p99": 10.06,
+                  "max": 10.06,
+                  "bytes": 185
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 12.88,
+                  "p95": 12.88,
+                  "p99": 12.88,
+                  "max": 12.88,
+                  "bytes": 135
+                }
+              }
+            },
+            "POST /student-withdrawals/preview": {
+              "n": 2,
+              "p50": 5.66,
+              "p95": 6.58,
+              "p99": 6.58,
+              "max": 6.58,
+              "bytes": 834
+            },
+            "POST /student-withdrawals": {
+              "n": 2,
+              "p50": 10.12,
+              "p95": 11.6,
+              "p99": 11.6,
+              "max": 11.6,
+              "bytes": 554
+            },
+            "POST /student-withdrawals/:id/cancel": {
+              "n": 1,
+              "p50": 10.01,
+              "p95": 10.01,
+              "p99": 10.01,
+              "max": 10.01,
+              "bytes": 185
+            },
+            "GET /student-withdrawals": {
+              "n": 1,
+              "p50": 3.32,
+              "p95": 3.32,
+              "p99": 3.32,
+              "max": 3.32,
+              "bytes": 689
+            },
+            "GET /student-archive": {
+              "n": 1,
+              "p50": 6.81,
+              "p95": 6.81,
+              "p99": 6.81,
+              "max": 6.81,
+              "bytes": 547
+            },
+            "POST /student-withdrawals/:id/readmit": {
+              "n": 1,
+              "p50": 9.66,
+              "p95": 9.66,
+              "p99": 9.66,
+              "max": 9.66,
+              "bytes": 185
+            }
+          },
+          "app": {
+            "samples": 6,
+            "waiting": 2,
+            "maxQueue": 48,
+            "peakBusy": 10,
+            "peakRSS": 233467904,
+            "cpuCores": 0.831,
+            "loopP99ms": 10.72,
+            "rss": 233467904
+          },
+          "pg": {
+            "calls": 296,
+            "rows": 483,
+            "execution_ms": 13.52,
+            "hits": 3500,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.567,
+            "bytes": 173154304,
+            "samples": 3,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.242
+        },
+        {
+          "name": "staff",
+          "gapMs": 127,
+          "n": 81,
+          "p50": 29.32,
+          "p95": 33.88,
+          "p99": 44.11,
+          "max": 44.11,
+          "bytes": 15695,
+          "seconds": 0.19,
+          "rps": 419.2,
+          "statuses": {
+            "200": 72,
+            "201": 6,
+            "401": 1,
+            "403": 1,
+            "409": 1
+          },
+          "roles": {
+            "parent": 57,
+            "deputy": 2,
+            "director": 12,
+            "student": 1,
+            "admin": 5,
+            "teacher": 4
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 30.84,
+              "p95": 33.88,
+              "p99": 33.98,
+              "max": 33.98,
+              "bytes": 8680
+            },
+            "POST /account-blocks": {
+              "n": 2,
+              "p50": 40.56,
+              "p95": 44.11,
+              "p99": 44.11,
+              "max": 44.11,
+              "bytes": 273,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 40.56,
+                  "p95": 40.56,
+                  "p99": 40.56,
+                  "max": 40.56,
+                  "bytes": 183
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 44.11,
+                  "p95": 44.11,
+                  "p99": 44.11,
+                  "max": 44.11,
+                  "bytes": 90
+                }
+              }
+            },
+            "GET /account-blocks": {
+              "n": 2,
+              "p50": 3.57,
+              "p95": 6.2,
+              "p99": 6.2,
+              "max": 6.2,
+              "bytes": 383
+            },
+            "POST /account-blocks/:id/unblock": {
+              "n": 1,
+              "p50": 7.16,
+              "p95": 7.16,
+              "p99": 7.16,
+              "max": 7.16,
+              "bytes": 277
+            },
+            "GET /users/me": {
+              "n": 1,
+              "p50": 1.08,
+              "p95": 1.08,
+              "p99": 1.08,
+              "max": 1.08,
+              "bytes": 95,
+              "byStatus": {
+                "401": {
+                  "n": 1,
+                  "p50": 1.08,
+                  "p95": 1.08,
+                  "p99": 1.08,
+                  "max": 1.08,
+                  "bytes": 95
+                }
+              }
+            },
+            "POST /deputies/preview": {
+              "n": 1,
+              "p50": 6.36,
+              "p95": 6.36,
+              "p99": 6.36,
+              "max": 6.36,
+              "bytes": 316
+            },
+            "POST /deputies": {
+              "n": 1,
+              "p50": 7.8,
+              "p95": 7.8,
+              "p99": 7.8,
+              "max": 7.8,
+              "bytes": 234
+            },
+            "GET /deputies": {
+              "n": 1,
+              "p50": 7.38,
+              "p95": 7.38,
+              "p99": 7.38,
+              "max": 7.38,
+              "bytes": 276
+            },
+            "POST /staff-dismissals/preview": {
+              "n": 1,
+              "p50": 6.89,
+              "p95": 6.89,
+              "p99": 6.89,
+              "max": 6.89,
+              "bytes": 1747
+            },
+            "POST /staff-dismissals": {
+              "n": 1,
+              "p50": 14.72,
+              "p95": 14.72,
+              "p99": 14.72,
+              "max": 14.72,
+              "bytes": 234
+            },
+            "GET /staff-dismissals": {
+              "n": 2,
+              "p50": 4.09,
+              "p95": 9.26,
+              "p99": 9.26,
+              "max": 9.26,
+              "bytes": 378
+            },
+            "POST /staff-dismissals/:id/rehire": {
+              "n": 2,
+              "p50": 2.45,
+              "p95": 9.88,
+              "p99": 9.88,
+              "max": 9.88,
+              "bytes": 352,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 9.88,
+                  "p95": 9.88,
+                  "p99": 9.88,
+                  "max": 9.88,
+                  "bytes": 283
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 2.45,
+                  "p95": 2.45,
+                  "p99": 2.45,
+                  "max": 2.45,
+                  "bytes": 69
+                }
+              }
+            },
+            "POST /administrators/preview": {
+              "n": 2,
+              "p50": 4.36,
+              "p95": 5.24,
+              "p99": 5.24,
+              "max": 5.24,
+              "bytes": 882
+            },
+            "POST /administrators": {
+              "n": 2,
+              "p50": 6.57,
+              "p95": 7.94,
+              "p99": 7.94,
+              "max": 7.94,
+              "bytes": 488
+            },
+            "POST /administrators/transfers/:id/cancel": {
+              "n": 1,
+              "p50": 7.85,
+              "p95": 7.85,
+              "p99": 7.85,
+              "max": 7.85,
+              "bytes": 266
+            },
+            "GET /administrators/transfers": {
+              "n": 3,
+              "p50": 3.73,
+              "p95": 4.59,
+              "p99": 4.59,
+              "max": 4.59,
+              "bytes": 548
+            },
+            "POST /administrators/transfers/:id/accept": {
+              "n": 1,
+              "p50": 9.26,
+              "p95": 9.26,
+              "p99": 9.26,
+              "max": 9.26,
+              "bytes": 266
+            }
+          },
+          "app": {
+            "samples": 9,
+            "waiting": 1,
+            "maxQueue": 49,
+            "peakBusy": 10,
+            "peakRSS": 233844736,
+            "cpuCores": 0.728,
+            "loopP99ms": 11.17,
+            "rss": 233852928
+          },
+          "pg": {
+            "calls": 354,
+            "rows": 420,
+            "execution_ms": 18.98,
+            "hits": 4367,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.562,
+            "bytes": 174510080,
+            "samples": 4,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.078
+        },
+        {
+          "name": "year",
+          "gapMs": 113,
+          "n": 72,
+          "p50": 33.73,
+          "p95": 76.43,
+          "p99": 79.63,
+          "max": 79.63,
+          "bytes": 64607,
+          "seconds": 0.14,
+          "rps": 504.8,
+          "statuses": {
+            "200": 60,
+            "409": 12
+          },
+          "roles": {
+            "parent": 57,
+            "director": 8,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 33.24,
+              "p95": 36.03,
+              "p99": 36.28,
+              "max": 36.28,
+              "bytes": 8680
+            },
+            "POST /academic-years/start-next/preview": {
+              "n": 1,
+              "p50": 39.87,
+              "p95": 39.87,
+              "p99": 39.87,
+              "max": 39.87,
+              "bytes": 22525
+            },
+            "POST /academic-years/start-next": {
+              "n": 13,
+              "p50": 73.17,
+              "p95": 79.63,
+              "p99": 79.63,
+              "max": 79.63,
+              "bytes": 24119,
+              "byStatus": {
+                "200": {
+                  "n": 1,
+                  "p50": 67.54,
+                  "p95": 67.54,
+                  "p99": 67.54,
+                  "max": 67.54,
+                  "bytes": 109
+                },
+                "409": {
+                  "n": 12,
+                  "p50": 73.17,
+                  "p95": 79.63,
+                  "p99": 79.63,
+                  "max": 79.63,
+                  "bytes": 24010
+                }
+              }
+            },
+            "GET /student-archive": {
+              "n": 1,
+              "p50": 8.59,
+              "p95": 8.59,
+              "p99": 8.59,
+              "max": 8.59,
+              "bytes": 9283
+            }
+          },
+          "app": {
+            "samples": 6,
+            "waiting": 4,
+            "maxQueue": 48,
+            "peakBusy": 10,
+            "peakRSS": 235302912,
+            "cpuCores": 0.546,
+            "loopP99ms": 19.94,
+            "rss": 234557440
+          },
+          "pg": {
+            "calls": 262,
+            "rows": 1751,
+            "execution_ms": 622.77,
+            "hits": 10287,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.608,
+            "bytes": 175284224,
+            "samples": 3,
+            "locked": 1,
+            "maxLocks": 9
+          },
+          "driverCPU": 0.217
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "users": 599,
+        "periods": 995,
+        "links": 327,
+        "withdrawals": 7,
+        "expired": 3430,
+        "logins": 124
+      },
+      "sql": [
+        {
+          "routes": [
+            "GET /users/me"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /users/me/children"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 4
+        },
+        {
+          "routes": [
+            "GET /users"
+          ],
+          "role": "deputy",
+          "calls": 6,
+          "rows": 11
+        },
+        {
+          "routes": [
+            "GET /classes/:id/students"
+          ],
+          "role": "deputy",
+          "calls": 4,
+          "rows": 23
+        },
+        {
+          "routes": [
+            "GET /users/:id/children"
+          ],
+          "role": "deputy",
+          "calls": 3,
+          "rows": 4
+        },
+        {
+          "routes": [
+            "GET /student-archive"
+          ],
+          "role": "deputy",
+          "calls": 6,
+          "rows": 23
+        },
+        {
+          "routes": [
+            "GET /student-archive/:id"
+          ],
+          "role": "deputy",
+          "calls": 7,
+          "rows": 10
+        },
+        {
+          "routes": [
+            "GET /users/:id/parents"
+          ],
+          "role": "deputy",
+          "calls": 3,
+          "rows": 4
+        }
+      ],
+      "plans": {
+        "usersCount": {
+          "executionMs": 1.659,
+          "nodes": [
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 1,
+              "hits": 42,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 182,
+              "actual": 18,
+              "loops": 1,
+              "hits": 42,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 184,
+              "actual": 18,
+              "loops": 1,
+              "hits": 28,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users",
+              "estimate": 399,
+              "actual": 18,
+              "loops": 1,
+              "filtered": 581,
+              "hits": 23,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 0.97,
+              "loops": 599,
+              "filtered": 0,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 654,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 0.11,
+              "loops": 654,
+              "filtered": 2,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 654,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 654,
+              "filtered": 1,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "filtered": 323,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "hits": 14,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "hits": 14,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "class_students",
+              "estimate": 995,
+              "actual": 995,
+              "loops": 1,
+              "hits": 13,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "student_withdrawals",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "filtered": 0,
+              "hits": 1,
+              "reads": 0
+            }
+          ]
+        },
+        "usersPage": {
+          "executionMs": 1.608,
+          "nodes": [
+            {
+              "operation": "Limit",
+              "estimate": 10,
+              "actual": 8,
+              "loops": 1,
+              "hits": 852,
+              "reads": 0
+            },
+            {
+              "operation": "Sort",
+              "estimate": 182,
+              "actual": 18,
+              "loops": 1,
+              "hits": 852,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 182,
+              "actual": 18,
+              "loops": 1,
+              "hits": 852,
+              "reads": 0
+            },
+            {
+              "operation": "Merge Join",
+              "estimate": 182,
+              "actual": 18,
+              "loops": 1,
+              "hits": 852,
+              "reads": 0
+            },
+            {
+              "operation": "Sort",
+              "estimate": 184,
+              "actual": 18,
+              "loops": 1,
+              "hits": 838,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 184,
+              "actual": 18,
+              "loops": 1,
+              "hits": 838,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "hits": 10,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 599,
+              "actual": 599,
+              "loops": 1,
+              "filtered": 0,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "filtered": 323,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Index Scan",
+              "table": "users",
+              "index": "users_pkey",
+              "estimate": 1,
+              "actual": 0.07,
+              "loops": 276,
+              "filtered": 1,
+              "hits": 828,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 0.93,
+              "loops": 276,
+              "filtered": 0,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 331,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 0.22,
+              "loops": 331,
+              "filtered": 2,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 331,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 331,
+              "filtered": 1,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Sort",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "hits": 14,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "hits": 14,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "class_students",
+              "estimate": 995,
+              "actual": 995,
+              "loops": 1,
+              "hits": 13,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "student_withdrawals",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "filtered": 0,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 18,
+              "filtered": 0,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 18,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 0,
+              "loops": 18,
+              "filtered": 2,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 18,
+              "hits": 0,
+              "reads": 0
+            },
+            {
+              "operation": "Function Scan",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 18,
+              "filtered": 1,
+              "hits": 0,
+              "reads": 0
+            }
+          ]
+        },
+        "archiveCount": {
+          "executionMs": 1.74,
+          "nodes": [
+            {
+              "operation": "Aggregate",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 1,
+              "hits": 1138,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 59,
+              "actual": 120,
+              "loops": 1,
+              "hits": 1138,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 59,
+              "actual": 276,
+              "loops": 1,
+              "hits": 33,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 323,
+              "actual": 323,
+              "loops": 1,
+              "filtered": 276,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 127,
+              "actual": 276,
+              "loops": 1,
+              "hits": 28,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 127,
+              "actual": 276,
+              "loops": 1,
+              "hits": 28,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "filtered": 323,
+              "hits": 23,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "filtered": 323,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Subquery Scan",
+              "estimate": 1,
+              "actual": 0.43,
+              "loops": 276,
+              "filtered": 1,
+              "hits": 1105,
+              "reads": 0
+            },
+            {
+              "operation": "Limit",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 276,
+              "hits": 1105,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 1105,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 830,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 829,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 828,
+              "reads": 0
+            },
+            {
+              "operation": "Index Scan",
+              "table": "class_students",
+              "index": "class_students_student_id_start_date_unique",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 827,
+              "reads": 0
+            },
+            {
+              "operation": "Materialize",
+              "estimate": 56,
+              "actual": 36.73,
+              "loops": 275,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "classes",
+              "estimate": 56,
+              "actual": 50,
+              "loops": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Materialize",
+              "estimate": 8,
+              "actual": 5.5,
+              "loops": 275,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "academic_years",
+              "estimate": 8,
+              "actual": 8,
+              "loops": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Materialize",
+              "estimate": 7,
+              "actual": 5.91,
+              "loops": 275,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "academic_years",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "filtered": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Limit",
+              "estimate": 1,
+              "actual": 0.03,
+              "loops": 275,
+              "hits": 275,
+              "reads": 0
+            },
+            {
+              "operation": "Sort",
+              "estimate": 1,
+              "actual": 0.03,
+              "loops": 275,
+              "hits": 275,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "student_withdrawals",
+              "estimate": 1,
+              "actual": 0.03,
+              "loops": 275,
+              "filtered": 7,
+              "hits": 275,
+              "reads": 0
+            }
+          ]
+        },
+        "archivePage": {
+          "executionMs": 1.871,
+          "nodes": [
+            {
+              "operation": "Limit",
+              "estimate": 19,
+              "actual": 20,
+              "loops": 1,
+              "hits": 1138,
+              "reads": 0
+            },
+            {
+              "operation": "Sort",
+              "estimate": 59,
+              "actual": 60,
+              "loops": 1,
+              "hits": 1138,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 59,
+              "actual": 120,
+              "loops": 1,
+              "hits": 1138,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 59,
+              "actual": 276,
+              "loops": 1,
+              "hits": 33,
+              "reads": 0
+            },
+            {
+              "operation": "Hash Join",
+              "estimate": 127,
+              "actual": 276,
+              "loops": 1,
+              "hits": 28,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "filtered": 323,
+              "hits": 23,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 276,
+              "actual": 276,
+              "loops": 1,
+              "filtered": 323,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Hash",
+              "estimate": 323,
+              "actual": 323,
+              "loops": 1,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "users_roles",
+              "estimate": 323,
+              "actual": 323,
+              "loops": 1,
+              "filtered": 276,
+              "hits": 5,
+              "reads": 0
+            },
+            {
+              "operation": "Subquery Scan",
+              "estimate": 1,
+              "actual": 0.43,
+              "loops": 276,
+              "filtered": 1,
+              "hits": 1105,
+              "reads": 0
+            },
+            {
+              "operation": "Limit",
+              "estimate": 1,
+              "actual": 1,
+              "loops": 276,
+              "hits": 1105,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 1105,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 830,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 829,
+              "reads": 0
+            },
+            {
+              "operation": "Nested Loop",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 828,
+              "reads": 0
+            },
+            {
+              "operation": "Index Scan",
+              "table": "class_students",
+              "index": "class_students_student_id_start_date_unique",
+              "estimate": 4,
+              "actual": 1,
+              "loops": 276,
+              "hits": 827,
+              "reads": 0
+            },
+            {
+              "operation": "Materialize",
+              "estimate": 56,
+              "actual": 36.73,
+              "loops": 275,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "classes",
+              "estimate": 56,
+              "actual": 50,
+              "loops": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Materialize",
+              "estimate": 8,
+              "actual": 5.5,
+              "loops": 275,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "academic_years",
+              "estimate": 8,
+              "actual": 8,
+              "loops": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Materialize",
+              "estimate": 7,
+              "actual": 5.91,
+              "loops": 275,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "academic_years",
+              "estimate": 7,
+              "actual": 7,
+              "loops": 1,
+              "filtered": 1,
+              "hits": 1,
+              "reads": 0
+            },
+            {
+              "operation": "Limit",
+              "estimate": 1,
+              "actual": 0.03,
+              "loops": 275,
+              "hits": 275,
+              "reads": 0
+            },
+            {
+              "operation": "Sort",
+              "estimate": 1,
+              "actual": 0.03,
+              "loops": 275,
+              "hits": 275,
+              "reads": 0
+            },
+            {
+              "operation": "Seq Scan",
+              "table": "student_withdrawals",
+              "estimate": 1,
+              "actual": 0.03,
+              "loops": 275,
+              "filtered": 7,
+              "hits": 275,
+              "reads": 0
+            }
+          ]
+        }
+      },
+      "finalState": {
+        "years": [
+          {
+            "start_year": 2026,
+            "status": "closed",
+            "periods": 149,
+            "closed": 141,
+            "open": 0,
+            "starters": 0
+          },
+          {
+            "start_year": 2027,
+            "status": "current",
+            "periods": 141,
+            "closed": 0,
+            "open": 141,
+            "starters": 20
+          },
+          {
+            "start_year": 2028,
+            "status": "draft",
+            "periods": 0,
+            "closed": 0,
+            "open": 0,
+            "starters": 0
+          }
+        ],
+        "users": 623,
+        "links": 339,
+        "withdrawals": 7,
+        "open": 141,
+        "transfers": 121,
+        "graduates": 20
+      },
+      "end": "2026-12-24T17:10:05.650Z"
+    },
+    "2": {
+      "start": "2026-12-24T17:10:06.013Z",
+      "revision": "dbafd97",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 600,
+          "p50": 4.15,
+          "p95": 6.84,
+          "p99": 10.71,
+          "max": 19.35,
+          "bytes": 180900,
+          "seconds": 8.01,
+          "rps": 74.88,
+          "statuses": {
+            "200": 600
+          },
+          "roles": {
+            "deputy": 11,
+            "parent": 570,
+            "director": 10,
+            "admin": 9
+          },
+          "routes": {
+            "GET /users": {
+              "n": 12,
+              "p50": 7.22,
+              "p95": 12.5,
+              "p99": 12.5,
+              "max": 12.5,
+              "bytes": 27389
+            },
+            "GET /users/me": {
+              "n": 285,
+              "p50": 3.7,
+              "p95": 5.61,
+              "p99": 9.5,
+              "max": 12.98,
+              "bytes": 47788
+            },
+            "GET /users/me/children": {
+              "n": 285,
+              "p50": 4.38,
+              "p95": 6.21,
+              "p99": 9.78,
+              "max": 19.35,
+              "bytes": 43157
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 4.26,
+              "p95": 5.94,
+              "p99": 5.94,
+              "max": 5.94,
+              "bytes": 16244
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 4.88,
+              "p95": 5.71,
+              "p99": 5.71,
+              "max": 5.71,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 12.19,
+              "p95": 16.99,
+              "p99": 16.99,
+              "max": 16.99,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.84,
+              "p95": 8.7,
+              "p99": 8.7,
+              "max": 8.7,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 4.13,
+              "p95": 4.39,
+              "p99": 4.39,
+              "max": 4.39,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 303,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 281862144,
+            "cpuCores": 0.09,
+            "loopP99ms": 21.64,
+            "rss": 280850432
+          },
+          "pg": {
+            "calls": 1868,
+            "rows": 2248,
+            "execution_ms": 82.63,
+            "hits": 37705,
+            "reads": 1,
+            "temp_writes": 0,
+            "cores": 0.218,
+            "bytes": 150102016,
+            "samples": 140,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.035
+        },
+        {
+          "name": "ramp-10",
+          "gapMs": 155,
+          "n": 101,
+          "p50": 4.93,
+          "p95": 10.08,
+          "p99": 11.18,
+          "max": 14.1,
+          "bytes": 103730,
+          "seconds": 8.01,
+          "rps": 12.61,
+          "statuses": {
+            "200": 101
+          },
+          "roles": {
+            "deputy": 11,
+            "director": 10,
+            "admin": 9,
+            "parent": 71
+          },
+          "routes": {
+            "GET /users": {
+              "n": 12,
+              "p50": 9.41,
+              "p95": 11.18,
+              "p99": 11.18,
+              "max": 11.18,
+              "bytes": 27389
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 5.02,
+              "p95": 5.96,
+              "p99": 5.96,
+              "max": 5.96,
+              "bytes": 16244
+            },
+            "GET /users/me/children": {
+              "n": 35,
+              "p50": 4.91,
+              "p95": 6.15,
+              "p99": 6.37,
+              "max": 6.37,
+              "bytes": 7799
+            },
+            "GET /users/me": {
+              "n": 36,
+              "p50": 4.29,
+              "p95": 5.44,
+              "p99": 5.56,
+              "max": 5.56,
+              "bytes": 5976
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 5.32,
+              "p95": 5.85,
+              "p99": 5.85,
+              "max": 5.85,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 8.61,
+              "p95": 14.1,
+              "p99": 14.1,
+              "max": 14.1,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.65,
+              "p95": 9.06,
+              "p99": 9.06,
+              "max": 9.06,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 5.79,
+              "p95": 6.33,
+              "p99": 6.33,
+              "max": 6.33,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 277,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 1,
+            "peakRSS": 281223168,
+            "cpuCores": 0.064,
+            "loopP99ms": 20.63,
+            "rss": 107880448
+          },
+          "pg": {
+            "calls": 371,
+            "rows": 688,
+            "execution_ms": 37.26,
+            "hits": 21169,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.142,
+            "bytes": 143228928,
+            "samples": 133,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.023
+        },
+        {
+          "name": "ramp-30",
+          "gapMs": 102,
+          "n": 298,
+          "p50": 4.4,
+          "p95": 8.8,
+          "p99": 11.11,
+          "max": 19.47,
+          "bytes": 138725,
+          "seconds": 8.02,
+          "rps": 37.17,
+          "statuses": {
+            "200": 298
+          },
+          "roles": {
+            "parent": 267,
+            "deputy": 11,
+            "director": 11,
+            "admin": 9
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 133,
+              "p50": 4.56,
+              "p95": 6.35,
+              "p99": 7.16,
+              "max": 19.47,
+              "bytes": 26075
+            },
+            "GET /users": {
+              "n": 12,
+              "p50": 8.8,
+              "p95": 9.83,
+              "p99": 9.83,
+              "max": 9.83,
+              "bytes": 27389
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 4.4,
+              "p95": 5.29,
+              "p99": 5.29,
+              "max": 5.29,
+              "bytes": 16244
+            },
+            "GET /users/me": {
+              "n": 134,
+              "p50": 4.1,
+              "p95": 5.46,
+              "p99": 7.55,
+              "max": 16.83,
+              "bytes": 22420
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 4.2,
+              "p95": 5.58,
+              "p99": 5.58,
+              "max": 5.58,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 10.82,
+              "p95": 11.11,
+              "p99": 11.11,
+              "max": 11.11,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 8.29,
+              "p95": 9.43,
+              "p99": 9.43,
+              "max": 9.43,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 3,
+              "p50": 4.93,
+              "p95": 7.28,
+              "p99": 7.28,
+              "max": 7.28,
+              "bytes": 825
+            }
+          },
+          "app": {
+            "samples": 283,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 6,
+            "peakRSS": 113143808,
+            "cpuCores": 0.068,
+            "loopP99ms": 21.02,
+            "rss": 112967680
+          },
+          "pg": {
+            "calls": 962,
+            "rows": 1344,
+            "execution_ms": 56.31,
+            "hits": 28068,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.178,
+            "bytes": 151396352,
+            "samples": 138,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.014
+        },
+        {
+          "name": "school",
+          "gapMs": 109,
+          "n": 2226,
+          "p50": 3.92,
+          "p95": 5.96,
+          "p99": 9.78,
+          "max": 17.58,
+          "bytes": 632745,
+          "seconds": 30,
+          "rps": 74.2,
+          "statuses": {
+            "200": 2226
+          },
+          "roles": {
+            "parent": 2118,
+            "deputy": 37,
+            "director": 36,
+            "admin": 35
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 1059,
+              "p50": 3.52,
+              "p95": 5.1,
+              "p99": 6.37,
+              "max": 17.58,
+              "bytes": 177576
+            },
+            "GET /users/me/children": {
+              "n": 1059,
+              "p50": 4.2,
+              "p95": 5.72,
+              "p99": 6.83,
+              "max": 10.16,
+              "bytes": 161203
+            },
+            "GET /users": {
+              "n": 48,
+              "p50": 8,
+              "p95": 10.37,
+              "p99": 11.82,
+              "max": 11.82,
+              "bytes": 105162
+            },
+            "GET /classes/:id/students": {
+              "n": 12,
+              "p50": 4.81,
+              "p95": 5.57,
+              "p99": 5.57,
+              "max": 5.57,
+              "bytes": 48754
+            },
+            "GET /users/:id/children": {
+              "n": 12,
+              "p50": 4.48,
+              "p95": 5.65,
+              "p99": 5.65,
+              "max": 5.65,
+              "bytes": 2146
+            },
+            "GET /student-archive": {
+              "n": 12,
+              "p50": 10.23,
+              "p95": 11.75,
+              "p99": 11.75,
+              "max": 11.75,
+              "bytes": 110772
+            },
+            "GET /student-archive/:id": {
+              "n": 12,
+              "p50": 6.91,
+              "p95": 10.65,
+              "p99": 10.65,
+              "max": 10.65,
+              "bytes": 23832
+            },
+            "GET /users/:id/parents": {
+              "n": 12,
+              "p50": 4.28,
+              "p95": 6.23,
+              "p99": 6.23,
+              "max": 6.23,
+              "bytes": 3300
+            }
+          },
+          "app": {
+            "samples": 1121,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 6,
+            "peakRSS": 121290752,
+            "cpuCores": 0.087,
+            "loopP99ms": 21.51,
+            "rss": 119816192
+          },
+          "pg": {
+            "calls": 6918,
+            "rows": 8232,
+            "execution_ms": 292.3,
+            "hits": 127571,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.217,
+            "bytes": 155848704,
+            "samples": 521,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.037
+        },
+        {
+          "name": "burst",
+          "gapMs": 125,
+          "n": 18476,
+          "p50": 64.55,
+          "p95": 72.87,
+          "p99": 82.4,
+          "max": 119.43,
+          "bytes": 3851485,
+          "seconds": 10.04,
+          "rps": 1840.97,
+          "statuses": {
+            "200": 18476
+          },
+          "roles": {
+            "parent": 18057,
+            "deputy": 139,
+            "admin": 141,
+            "director": 139
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 9029,
+              "p50": 64.67,
+              "p95": 72.51,
+              "p99": 81.63,
+              "max": 119.43,
+              "bytes": 1194187
+            },
+            "GET /users/me": {
+              "n": 9028,
+              "p50": 64.23,
+              "p95": 71.89,
+              "p99": 81.34,
+              "max": 118.55,
+              "bytes": 1518086
+            },
+            "GET /users": {
+              "n": 188,
+              "p50": 70.56,
+              "p95": 79.24,
+              "p99": 83.86,
+              "max": 87.59,
+              "bytes": 412983
+            },
+            "GET /classes/:id/students": {
+              "n": 47,
+              "p50": 84.17,
+              "p95": 92.57,
+              "p99": 94.33,
+              "max": 94.33,
+              "bytes": 190947
+            },
+            "GET /users/:id/children": {
+              "n": 46,
+              "p50": 64.04,
+              "p95": 71.44,
+              "p99": 81.79,
+              "max": 81.79,
+              "bytes": 6650
+            },
+            "GET /student-archive": {
+              "n": 46,
+              "p50": 71.8,
+              "p95": 80.46,
+              "p99": 91.1,
+              "max": 91.1,
+              "bytes": 424626
+            },
+            "GET /student-archive/:id": {
+              "n": 46,
+              "p50": 71.82,
+              "p95": 80.03,
+              "p99": 84.39,
+              "max": 84.39,
+              "bytes": 91356
+            },
+            "GET /users/:id/parents": {
+              "n": 46,
+              "p50": 64.66,
+              "p95": 71.44,
+              "p99": 73.66,
+              "max": 73.66,
+              "bytes": 12650
+            }
+          },
+          "app": {
+            "samples": 496,
+            "waiting": 495,
+            "maxQueue": 110,
+            "peakBusy": 10,
+            "peakRSS": 232435712,
+            "cpuCores": 1.088,
+            "loopP99ms": 11.9,
+            "rss": 230989824
+          },
+          "pg": {
+            "calls": 56361,
+            "rows": 62114,
+            "execution_ms": 1382.39,
+            "hits": 797741,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.791,
+            "bytes": 171532288,
+            "samples": 194,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.391
+        },
+        {
+          "name": "recovery",
+          "gapMs": 139,
+          "n": 895,
+          "p50": 3.65,
+          "p95": 5.3,
+          "p99": 9.01,
+          "max": 13.36,
+          "bytes": 249131,
+          "seconds": 12.01,
+          "rps": 74.51,
+          "statuses": {
+            "200": 895
+          },
+          "roles": {
+            "parent": 852,
+            "deputy": 15,
+            "director": 14,
+            "admin": 14
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 425,
+              "p50": 3.19,
+              "p95": 4.39,
+              "p99": 4.94,
+              "max": 13.36,
+              "bytes": 71266
+            },
+            "GET /users/me/children": {
+              "n": 427,
+              "p50": 3.95,
+              "p95": 5.12,
+              "p99": 5.58,
+              "max": 12.37,
+              "bytes": 64813
+            },
+            "GET /users": {
+              "n": 19,
+              "p50": 8.16,
+              "p95": 9.82,
+              "p99": 9.82,
+              "max": 9.82,
+              "bytes": 41352
+            },
+            "GET /classes/:id/students": {
+              "n": 6,
+              "p50": 3.63,
+              "p95": 4.94,
+              "p99": 4.94,
+              "max": 4.94,
+              "bytes": 24372
+            },
+            "GET /users/:id/children": {
+              "n": 6,
+              "p50": 3.82,
+              "p95": 5.59,
+              "p99": 5.59,
+              "max": 5.59,
+              "bytes": 1360
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 9.67,
+              "p95": 10.14,
+              "p99": 10.14,
+              "max": 10.14,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.32,
+              "p95": 8.24,
+              "p99": 8.24,
+              "max": 8.24,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 4,
+              "p50": 4.18,
+              "p95": 4.62,
+              "p99": 4.62,
+              "max": 4.62,
+              "bytes": 1100
+            }
+          },
+          "app": {
+            "samples": 448,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 4,
+            "peakRSS": 231882752,
+            "cpuCores": 0.07,
+            "loopP99ms": 21.48,
+            "rss": 230617088
+          },
+          "pg": {
+            "calls": 2776,
+            "rows": 3307,
+            "execution_ms": 113.06,
+            "hits": 49296,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.217,
+            "bytes": 151867392,
+            "samples": 207,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.048
+        },
+        {
+          "name": "intake",
+          "gapMs": 164,
+          "n": 110,
+          "p50": 47.94,
+          "p95": 99.34,
+          "p99": 124.68,
+          "max": 125.74,
+          "bytes": 14570,
+          "seconds": 0.78,
+          "rps": 141.75,
+          "statuses": {
+            "200": 70,
+            "201": 38,
+            "204": 1,
+            "409": 1
+          },
+          "roles": {
+            "parent": 57,
+            "director": 20,
+            "deputy": 20,
+            "admin": 13
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 48.01,
+              "p95": 52.94,
+              "p99": 53.73,
+              "max": 53.73,
+              "bytes": 8680
+            },
+            "POST /users/students/suggest-login": {
+              "n": 12,
+              "p50": 8.7,
+              "p95": 51.28,
+              "p99": 51.28,
+              "max": 51.28,
+              "bytes": 244
+            },
+            "POST /users/adults": {
+              "n": 12,
+              "p50": 84.69,
+              "p95": 124.68,
+              "p99": 124.68,
+              "max": 124.68,
+              "bytes": 2080
+            },
+            "POST /users/students": {
+              "n": 12,
+              "p50": 84.26,
+              "p95": 125.74,
+              "p99": 125.74,
+              "max": 125.74,
+              "bytes": 1948
+            },
+            "POST /users/:id/children": {
+              "n": 13,
+              "p50": 16.04,
+              "p95": 21.42,
+              "p99": 21.42,
+              "max": 21.42,
+              "bytes": 1326
+            },
+            "DELETE /users/:id/children/:id": {
+              "n": 1,
+              "p50": 6.14,
+              "p95": 6.14,
+              "p99": 6.14,
+              "max": 6.14,
+              "bytes": 0
+            },
+            "GET /users/:id/children": {
+              "n": 1,
+              "p50": 5.23,
+              "p95": 5.23,
+              "p99": 5.23,
+              "max": 5.23,
+              "bytes": 2
+            },
+            "POST /users/:id/roles": {
+              "n": 2,
+              "p50": 23.49,
+              "p95": 31.93,
+              "p99": 31.93,
+              "max": 31.93,
+              "bytes": 290,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 23.49,
+                  "p95": 23.49,
+                  "p99": 23.49,
+                  "max": 23.49,
+                  "bytes": 181
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 31.93,
+                  "p95": 31.93,
+                  "p99": 31.93,
+                  "max": 31.93,
+                  "bytes": 109
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 34,
+            "waiting": 2,
+            "maxQueue": 49,
+            "peakBusy": 10,
+            "peakRSS": 499617792,
+            "cpuCores": 7.668,
+            "loopP99ms": 21,
+            "rss": 232448000
+          },
+          "pg": {
+            "calls": 563,
+            "rows": 595,
+            "execution_ms": 49.87,
+            "hits": 5798,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.529,
+            "bytes": 168124416,
+            "samples": 14,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.161
+        },
+        {
+          "name": "enrollment",
+          "gapMs": 142,
+          "n": 70,
+          "p50": 32.58,
+          "p95": 35.57,
+          "p99": 39.02,
+          "max": 39.02,
+          "bytes": 34614,
+          "seconds": 0.15,
+          "rps": 465.41,
+          "statuses": {
+            "200": 64,
+            "201": 4,
+            "403": 1,
+            "409": 1
+          },
+          "roles": {
+            "director": 5,
+            "parent": 57,
+            "admin": 2,
+            "deputy": 6
+          },
+          "routes": {
+            "POST /academic-years/start-next/preview": {
+              "n": 1,
+              "p50": 11.3,
+              "p95": 11.3,
+              "p99": 11.3,
+              "max": 11.3,
+              "bytes": 22366
+            },
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 33.62,
+              "p95": 35.57,
+              "p99": 35.74,
+              "max": 35.74,
+              "bytes": 8680
+            },
+            "POST /classes/:id/students": {
+              "n": 2,
+              "p50": 9.65,
+              "p95": 39.02,
+              "p99": 39.02,
+              "max": 39.02,
+              "bytes": 254,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 9.65,
+                  "p95": 9.65,
+                  "p99": 9.65,
+                  "max": 9.65,
+                  "bytes": 185
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 39.02,
+                  "p95": 39.02,
+                  "p99": 39.02,
+                  "max": 39.02,
+                  "bytes": 69
+                }
+              }
+            },
+            "PATCH /classes/:id/students/:id": {
+              "n": 2,
+              "p50": 10.54,
+              "p95": 13.88,
+              "p99": 13.88,
+              "max": 13.88,
+              "bytes": 320,
+              "byStatus": {
+                "200": {
+                  "n": 1,
+                  "p50": 10.54,
+                  "p95": 10.54,
+                  "p99": 10.54,
+                  "max": 10.54,
+                  "bytes": 185
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 13.88,
+                  "p95": 13.88,
+                  "p99": 13.88,
+                  "max": 13.88,
+                  "bytes": 135
+                }
+              }
+            },
+            "POST /student-withdrawals/preview": {
+              "n": 2,
+              "p50": 6.58,
+              "p95": 7.34,
+              "p99": 7.34,
+              "max": 7.34,
+              "bytes": 834
+            },
+            "POST /student-withdrawals": {
+              "n": 2,
+              "p50": 10.8,
+              "p95": 12.93,
+              "p99": 12.93,
+              "max": 12.93,
+              "bytes": 554
+            },
+            "POST /student-withdrawals/:id/cancel": {
+              "n": 1,
+              "p50": 10.19,
+              "p95": 10.19,
+              "p99": 10.19,
+              "max": 10.19,
+              "bytes": 185
+            },
+            "GET /student-withdrawals": {
+              "n": 1,
+              "p50": 3.96,
+              "p95": 3.96,
+              "p99": 3.96,
+              "max": 3.96,
+              "bytes": 689
+            },
+            "GET /student-archive": {
+              "n": 1,
+              "p50": 7.91,
+              "p95": 7.91,
+              "p99": 7.91,
+              "max": 7.91,
+              "bytes": 547
+            },
+            "POST /student-withdrawals/:id/readmit": {
+              "n": 1,
+              "p50": 12.13,
+              "p95": 12.13,
+              "p99": 12.13,
+              "max": 12.13,
+              "bytes": 185
+            }
+          },
+          "app": {
+            "samples": 7,
+            "waiting": 2,
+            "maxQueue": 48,
+            "peakBusy": 10,
+            "peakRSS": 234450944,
+            "cpuCores": 0.517,
+            "loopP99ms": 12.85,
+            "rss": 234459136
+          },
+          "pg": {
+            "calls": 296,
+            "rows": 483,
+            "execution_ms": 14.97,
+            "hits": 3505,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.698,
+            "bytes": 170258432,
+            "samples": 3,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.213
+        },
+        {
+          "name": "staff",
+          "gapMs": 104,
+          "n": 81,
+          "p50": 29.74,
+          "p95": 32.69,
+          "p99": 41.26,
+          "max": 41.26,
+          "bytes": 15695,
+          "seconds": 0.19,
+          "rps": 422.66,
+          "statuses": {
+            "200": 72,
+            "201": 6,
+            "401": 1,
+            "403": 1,
+            "409": 1
+          },
+          "roles": {
+            "parent": 57,
+            "director": 12,
+            "deputy": 2,
+            "student": 1,
+            "admin": 5,
+            "teacher": 4
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 30.61,
+              "p95": 32.69,
+              "p99": 32.85,
+              "max": 32.85,
+              "bytes": 8680
+            },
+            "POST /account-blocks": {
+              "n": 2,
+              "p50": 38.18,
+              "p95": 41.26,
+              "p99": 41.26,
+              "max": 41.26,
+              "bytes": 273,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 38.18,
+                  "p95": 38.18,
+                  "p99": 38.18,
+                  "max": 38.18,
+                  "bytes": 183
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 41.26,
+                  "p95": 41.26,
+                  "p99": 41.26,
+                  "max": 41.26,
+                  "bytes": 90
+                }
+              }
+            },
+            "GET /account-blocks": {
+              "n": 2,
+              "p50": 4.62,
+              "p95": 6.77,
+              "p99": 6.77,
+              "max": 6.77,
+              "bytes": 383
+            },
+            "POST /account-blocks/:id/unblock": {
+              "n": 1,
+              "p50": 7.38,
+              "p95": 7.38,
+              "p99": 7.38,
+              "max": 7.38,
+              "bytes": 277
+            },
+            "GET /users/me": {
+              "n": 1,
+              "p50": 1.36,
+              "p95": 1.36,
+              "p99": 1.36,
+              "max": 1.36,
+              "bytes": 95,
+              "byStatus": {
+                "401": {
+                  "n": 1,
+                  "p50": 1.36,
+                  "p95": 1.36,
+                  "p99": 1.36,
+                  "max": 1.36,
+                  "bytes": 95
+                }
+              }
+            },
+            "POST /deputies/preview": {
+              "n": 1,
+              "p50": 6.39,
+              "p95": 6.39,
+              "p99": 6.39,
+              "max": 6.39,
+              "bytes": 316
+            },
+            "POST /deputies": {
+              "n": 1,
+              "p50": 7.6,
+              "p95": 7.6,
+              "p99": 7.6,
+              "max": 7.6,
+              "bytes": 234
+            },
+            "GET /deputies": {
+              "n": 1,
+              "p50": 7.42,
+              "p95": 7.42,
+              "p99": 7.42,
+              "max": 7.42,
+              "bytes": 276
+            },
+            "POST /staff-dismissals/preview": {
+              "n": 1,
+              "p50": 7.08,
+              "p95": 7.08,
+              "p99": 7.08,
+              "max": 7.08,
+              "bytes": 1747
+            },
+            "POST /staff-dismissals": {
+              "n": 1,
+              "p50": 14.79,
+              "p95": 14.79,
+              "p99": 14.79,
+              "max": 14.79,
+              "bytes": 234
+            },
+            "GET /staff-dismissals": {
+              "n": 2,
+              "p50": 3.83,
+              "p95": 8.23,
+              "p99": 8.23,
+              "max": 8.23,
+              "bytes": 378
+            },
+            "POST /staff-dismissals/:id/rehire": {
+              "n": 2,
+              "p50": 2.15,
+              "p95": 9.34,
+              "p99": 9.34,
+              "max": 9.34,
+              "bytes": 352,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 9.34,
+                  "p95": 9.34,
+                  "p99": 9.34,
+                  "max": 9.34,
+                  "bytes": 283
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 2.15,
+                  "p95": 2.15,
+                  "p99": 2.15,
+                  "max": 2.15,
+                  "bytes": 69
+                }
+              }
+            },
+            "POST /administrators/preview": {
+              "n": 2,
+              "p50": 4.23,
+              "p95": 5.63,
+              "p99": 5.63,
+              "max": 5.63,
+              "bytes": 882
+            },
+            "POST /administrators": {
+              "n": 2,
+              "p50": 6.72,
+              "p95": 8.7,
+              "p99": 8.7,
+              "max": 8.7,
+              "bytes": 488
+            },
+            "POST /administrators/transfers/:id/cancel": {
+              "n": 1,
+              "p50": 7.68,
+              "p95": 7.68,
+              "p99": 7.68,
+              "max": 7.68,
+              "bytes": 266
+            },
+            "GET /administrators/transfers": {
+              "n": 3,
+              "p50": 3.49,
+              "p95": 4.54,
+              "p99": 4.54,
+              "max": 4.54,
+              "bytes": 548
+            },
+            "POST /administrators/transfers/:id/accept": {
+              "n": 1,
+              "p50": 10.02,
+              "p95": 10.02,
+              "p99": 10.02,
+              "max": 10.02,
+              "bytes": 266
+            }
+          },
+          "app": {
+            "samples": 9,
+            "waiting": 1,
+            "maxQueue": 49,
+            "peakBusy": 10,
+            "peakRSS": 234917888,
+            "cpuCores": 0.651,
+            "loopP99ms": 11.2,
+            "rss": 234917888
+          },
+          "pg": {
+            "calls": 354,
+            "rows": 420,
+            "execution_ms": 17.53,
+            "hits": 4368,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.67,
+            "bytes": 171835392,
+            "samples": 4,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.083
+        },
+        {
+          "name": "year",
+          "gapMs": 120,
+          "n": 72,
+          "p50": 32.62,
+          "p95": 71.42,
+          "p99": 74.74,
+          "max": 74.74,
+          "bytes": 64607,
+          "seconds": 0.14,
+          "rps": 523.76,
+          "statuses": {
+            "200": 60,
+            "409": 12
+          },
+          "roles": {
+            "parent": 57,
+            "director": 8,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 31.07,
+              "p95": 34.42,
+              "p99": 34.79,
+              "max": 34.79,
+              "bytes": 8680
+            },
+            "POST /academic-years/start-next/preview": {
+              "n": 1,
+              "p50": 38.72,
+              "p95": 38.72,
+              "p99": 38.72,
+              "max": 38.72,
+              "bytes": 22525
+            },
+            "POST /academic-years/start-next": {
+              "n": 13,
+              "p50": 68.21,
+              "p95": 74.74,
+              "p99": 74.74,
+              "max": 74.74,
+              "bytes": 24119,
+              "byStatus": {
+                "200": {
+                  "n": 1,
+                  "p50": 62.91,
+                  "p95": 62.91,
+                  "p99": 62.91,
+                  "max": 62.91,
+                  "bytes": 109
+                },
+                "409": {
+                  "n": 12,
+                  "p50": 68.21,
+                  "p95": 74.74,
+                  "p99": 74.74,
+                  "max": 74.74,
+                  "bytes": 24010
+                }
+              }
+            },
+            "GET /student-archive": {
+              "n": 1,
+              "p50": 8.48,
+              "p95": 8.48,
+              "p99": 8.48,
+              "max": 8.48,
+              "bytes": 9283
+            }
+          },
+          "app": {
+            "samples": 6,
+            "waiting": 4,
+            "maxQueue": 48,
+            "peakBusy": 10,
+            "peakRSS": 238129152,
+            "cpuCores": 0.682,
+            "loopP99ms": 16.31,
+            "rss": 234270720
+          },
+          "pg": {
+            "calls": 262,
+            "rows": 1751,
+            "execution_ms": 582.1,
+            "hits": 10258,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.609,
+            "bytes": 173871104,
+            "samples": 3,
+            "locked": 1,
+            "maxLocks": 9
+          },
+          "driverCPU": 0.909
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "users": 599,
+        "periods": 995,
+        "links": 327,
+        "withdrawals": 7,
+        "expired": 3430,
+        "logins": 124
+      },
+      "sql": [
+        {
+          "routes": [
+            "GET /users/me"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /users/me/children"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 4
+        },
+        {
+          "routes": [
+            "GET /users"
+          ],
+          "role": "deputy",
+          "calls": 6,
+          "rows": 11
+        },
+        {
+          "routes": [
+            "GET /classes/:id/students"
+          ],
+          "role": "deputy",
+          "calls": 4,
+          "rows": 23
+        },
+        {
+          "routes": [
+            "GET /users/:id/children"
+          ],
+          "role": "deputy",
+          "calls": 3,
+          "rows": 4
+        },
+        {
+          "routes": [
+            "GET /student-archive"
+          ],
+          "role": "deputy",
+          "calls": 6,
+          "rows": 23
+        },
+        {
+          "routes": [
+            "GET /student-archive/:id"
+          ],
+          "role": "deputy",
+          "calls": 7,
+          "rows": 10
+        },
+        {
+          "routes": [
+            "GET /users/:id/parents"
+          ],
+          "role": "deputy",
+          "calls": 3,
+          "rows": 4
+        }
+      ],
+      "finalState": {
+        "years": [
+          {
+            "start_year": 2026,
+            "status": "closed",
+            "periods": 149,
+            "closed": 141,
+            "open": 0,
+            "starters": 0
+          },
+          {
+            "start_year": 2027,
+            "status": "current",
+            "periods": 141,
+            "closed": 0,
+            "open": 141,
+            "starters": 20
+          },
+          {
+            "start_year": 2028,
+            "status": "draft",
+            "periods": 0,
+            "closed": 0,
+            "open": 0,
+            "starters": 0
+          }
+        ],
+        "users": 623,
+        "links": 339,
+        "withdrawals": 7,
+        "open": 141,
+        "transfers": 121,
+        "graduates": 20
+      },
+      "end": "2026-12-24T17:11:31.148Z"
+    },
+    "3": {
+      "start": "2026-12-24T17:11:31.512Z",
+      "revision": "dbafd97",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 599,
+          "p50": 4.01,
+          "p95": 6.47,
+          "p99": 14.34,
+          "max": 19.55,
+          "bytes": 180741,
+          "seconds": 8,
+          "rps": 74.83,
+          "statuses": {
+            "200": 599
+          },
+          "roles": {
+            "parent": 569,
+            "deputy": 11,
+            "director": 10,
+            "admin": 9
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 284,
+              "p50": 3.57,
+              "p95": 5.48,
+              "p99": 14.34,
+              "max": 17.95,
+              "bytes": 47622
+            },
+            "GET /users/me/children": {
+              "n": 285,
+              "p50": 4.29,
+              "p95": 5.97,
+              "p99": 8.93,
+              "max": 19.55,
+              "bytes": 43157
+            },
+            "GET /users": {
+              "n": 12,
+              "p50": 8.39,
+              "p95": 13.52,
+              "p99": 13.52,
+              "max": 13.52,
+              "bytes": 27396
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 4.72,
+              "p95": 6.02,
+              "p99": 6.02,
+              "max": 6.02,
+              "bytes": 16244
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 3.56,
+              "p95": 3.81,
+              "p99": 3.81,
+              "max": 3.81,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 10.14,
+              "p95": 12.5,
+              "p99": 12.5,
+              "max": 12.5,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 8.95,
+              "p95": 14.4,
+              "p99": 14.4,
+              "max": 14.4,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 5.43,
+              "p95": 5.54,
+              "p99": 5.54,
+              "max": 5.54,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 298,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 281128960,
+            "cpuCores": 0.09,
+            "loopP99ms": 21.81,
+            "rss": 112132096
+          },
+          "pg": {
+            "calls": 1865,
+            "rows": 2245,
+            "execution_ms": 80.38,
+            "hits": 37696,
+            "reads": 1,
+            "temp_writes": 0,
+            "cores": 0.21,
+            "bytes": 157937664,
+            "samples": 141,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.045
+        },
+        {
+          "name": "ramp-10",
+          "gapMs": 154,
+          "n": 103,
+          "p50": 4.9,
+          "p95": 10.87,
+          "p99": 12.16,
+          "max": 12.52,
+          "bytes": 105271,
+          "seconds": 8.01,
+          "rps": 12.85,
+          "statuses": {
+            "200": 103
+          },
+          "roles": {
+            "deputy": 11,
+            "director": 10,
+            "admin": 10,
+            "parent": 72
+          },
+          "routes": {
+            "GET /users": {
+              "n": 13,
+              "p50": 9.51,
+              "p95": 12.52,
+              "p99": 12.52,
+              "max": 12.52,
+              "bytes": 28764
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 5.93,
+              "p95": 6.4,
+              "p99": 6.4,
+              "max": 6.4,
+              "bytes": 16244
+            },
+            "GET /users/me/children": {
+              "n": 35,
+              "p50": 4.93,
+              "p95": 6.29,
+              "p99": 6.47,
+              "max": 6.47,
+              "bytes": 7799
+            },
+            "GET /users/me": {
+              "n": 37,
+              "p50": 4.5,
+              "p95": 5.06,
+              "p99": 5.13,
+              "max": 5.13,
+              "bytes": 6142
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 5.64,
+              "p95": 6.22,
+              "p99": 6.22,
+              "max": 6.22,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 8.84,
+              "p95": 11.72,
+              "p99": 11.72,
+              "max": 11.72,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 7.62,
+              "p95": 9.93,
+              "p99": 9.93,
+              "max": 9.93,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 5.01,
+              "p95": 5.14,
+              "p99": 5.14,
+              "max": 5.14,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 274,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 3,
+            "peakRSS": 113868800,
+            "cpuCores": 0.027,
+            "loopP99ms": 21.54,
+            "rss": 113373184
+          },
+          "pg": {
+            "calls": 380,
+            "rows": 702,
+            "execution_ms": 42.56,
+            "hits": 22284,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.152,
+            "bytes": 140238848,
+            "samples": 133,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.019
+        },
+        {
+          "name": "ramp-30",
+          "gapMs": 99,
+          "n": 297,
+          "p50": 4.55,
+          "p95": 8.72,
+          "p99": 11.61,
+          "max": 17.92,
+          "bytes": 139663,
+          "seconds": 8.01,
+          "rps": 37.06,
+          "statuses": {
+            "200": 297
+          },
+          "roles": {
+            "parent": 266,
+            "deputy": 11,
+            "director": 10,
+            "admin": 10
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 135,
+              "p50": 4.66,
+              "p95": 6.37,
+              "p99": 7.48,
+              "max": 17.92,
+              "bytes": 26417
+            },
+            "GET /users": {
+              "n": 13,
+              "p50": 9.59,
+              "p95": 11.61,
+              "p99": 11.61,
+              "max": 11.61,
+              "bytes": 28764
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 5.05,
+              "p95": 5.19,
+              "p99": 5.19,
+              "max": 5.19,
+              "bytes": 16244
+            },
+            "GET /users/me": {
+              "n": 131,
+              "p50": 4.06,
+              "p95": 5.61,
+              "p99": 7.35,
+              "max": 14.98,
+              "bytes": 21916
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 4.54,
+              "p95": 4.81,
+              "p99": 4.81,
+              "max": 4.81,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 9.64,
+              "p95": 10.89,
+              "p99": 10.89,
+              "max": 10.89,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 7.98,
+              "p95": 10.77,
+              "p99": 10.77,
+              "max": 10.77,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 4.78,
+              "p95": 5.3,
+              "p99": 5.3,
+              "max": 5.3,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 284,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 114118656,
+            "cpuCores": 0.029,
+            "loopP99ms": 21.46,
+            "rss": 113291264
+          },
+          "pg": {
+            "calls": 962,
+            "rows": 1349,
+            "execution_ms": 59.97,
+            "hits": 29197,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.175,
+            "bytes": 150757376,
+            "samples": 137,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.019
+        },
+        {
+          "name": "school",
+          "gapMs": 96,
+          "n": 2237,
+          "p50": 3.92,
+          "p95": 6.09,
+          "p99": 9.97,
+          "max": 18.21,
+          "bytes": 634560,
+          "seconds": 30.02,
+          "rps": 74.51,
+          "statuses": {
+            "200": 2237
+          },
+          "roles": {
+            "deputy": 37,
+            "parent": 2129,
+            "director": 36,
+            "admin": 35
+          },
+          "routes": {
+            "GET /users": {
+              "n": 48,
+              "p50": 8.09,
+              "p95": 11.36,
+              "p99": 18.21,
+              "max": 18.21,
+              "bytes": 105192
+            },
+            "GET /users/me": {
+              "n": 1065,
+              "p50": 3.57,
+              "p95": 5.08,
+              "p99": 6.62,
+              "max": 16.23,
+              "bytes": 178580
+            },
+            "GET /users/me/children": {
+              "n": 1064,
+              "p50": 4.18,
+              "p95": 5.83,
+              "p99": 6.75,
+              "max": 9.2,
+              "bytes": 161984
+            },
+            "GET /classes/:id/students": {
+              "n": 12,
+              "p50": 4.74,
+              "p95": 6.4,
+              "p99": 6.4,
+              "max": 6.4,
+              "bytes": 48754
+            },
+            "GET /users/:id/children": {
+              "n": 12,
+              "p50": 3.82,
+              "p95": 5.61,
+              "p99": 5.61,
+              "max": 5.61,
+              "bytes": 2146
+            },
+            "GET /student-archive": {
+              "n": 12,
+              "p50": 9.97,
+              "p95": 11.06,
+              "p99": 11.06,
+              "max": 11.06,
+              "bytes": 110772
+            },
+            "GET /student-archive/:id": {
+              "n": 12,
+              "p50": 6.86,
+              "p95": 7.72,
+              "p99": 7.72,
+              "max": 7.72,
+              "bytes": 23832
+            },
+            "GET /users/:id/parents": {
+              "n": 12,
+              "p50": 4.01,
+              "p95": 6.51,
+              "p99": 6.51,
+              "max": 6.51,
+              "bytes": 3300
+            }
+          },
+          "app": {
+            "samples": 1119,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 122425344,
+            "cpuCores": 0.106,
+            "loopP99ms": 21.58,
+            "rss": 121565184
+          },
+          "pg": {
+            "calls": 6951,
+            "rows": 8267,
+            "execution_ms": 290.54,
+            "hits": 127933,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.215,
+            "bytes": 162054144,
+            "samples": 518,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.043
+        },
+        {
+          "name": "burst",
+          "gapMs": 134,
+          "n": 18827,
+          "p50": 63.05,
+          "p95": 72.82,
+          "p99": 94.93,
+          "max": 133.02,
+          "bytes": 3934260,
+          "seconds": 10.04,
+          "rps": 1875.67,
+          "statuses": {
+            "200": 18827
+          },
+          "roles": {
+            "parent": 18399,
+            "admin": 144,
+            "deputy": 142,
+            "director": 142
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 9198,
+              "p50": 62.75,
+              "p95": 71.59,
+              "p99": 94.53,
+              "max": 130.87,
+              "bytes": 1546670
+            },
+            "GET /users/me/children": {
+              "n": 9201,
+              "p50": 63.21,
+              "p95": 71.75,
+              "p99": 94.84,
+              "max": 133.02,
+              "bytes": 1217220
+            },
+            "GET /users": {
+              "n": 191,
+              "p50": 69.39,
+              "p95": 78.54,
+              "p99": 102.01,
+              "max": 107.85,
+              "bytes": 419400
+            },
+            "GET /classes/:id/students": {
+              "n": 48,
+              "p50": 82.66,
+              "p95": 94.93,
+              "p99": 114.06,
+              "max": 114.06,
+              "bytes": 195012
+            },
+            "GET /users/:id/children": {
+              "n": 48,
+              "p50": 63.32,
+              "p95": 73.76,
+              "p99": 90.41,
+              "max": 90.41,
+              "bytes": 6878
+            },
+            "GET /student-archive": {
+              "n": 48,
+              "p50": 70.02,
+              "p95": 79.8,
+              "p99": 104.91,
+              "max": 104.91,
+              "bytes": 443088
+            },
+            "GET /student-archive/:id": {
+              "n": 47,
+              "p50": 68.89,
+              "p95": 77.14,
+              "p99": 101.79,
+              "max": 101.79,
+              "bytes": 93342
+            },
+            "GET /users/:id/parents": {
+              "n": 46,
+              "p50": 62.33,
+              "p95": 69.81,
+              "p99": 82.49,
+              "max": 82.49,
+              "bytes": 12650
+            }
+          },
+          "app": {
+            "samples": 496,
+            "waiting": 494,
+            "maxQueue": 110,
+            "peakBusy": 10,
+            "peakRSS": 231985152,
+            "cpuCores": 1.044,
+            "loopP99ms": 12.35,
+            "rss": 231018496
+          },
+          "pg": {
+            "calls": 57434,
+            "rows": 63313,
+            "execution_ms": 1405.92,
+            "hits": 815231,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.825,
+            "bytes": 172515328,
+            "samples": 194,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.405
+        },
+        {
+          "name": "recovery",
+          "gapMs": 129,
+          "n": 894,
+          "p50": 3.67,
+          "p95": 5.39,
+          "p99": 8.89,
+          "max": 10.57,
+          "bytes": 249028,
+          "seconds": 12,
+          "rps": 74.47,
+          "statuses": {
+            "200": 894
+          },
+          "roles": {
+            "parent": 851,
+            "deputy": 15,
+            "director": 14,
+            "admin": 14
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 425,
+              "p50": 3.29,
+              "p95": 4.53,
+              "p99": 5.43,
+              "max": 8.88,
+              "bytes": 71266
+            },
+            "GET /users/me/children": {
+              "n": 426,
+              "p50": 3.95,
+              "p95": 5.31,
+              "p99": 6.28,
+              "max": 9.12,
+              "bytes": 64698
+            },
+            "GET /users": {
+              "n": 19,
+              "p50": 7.68,
+              "p95": 10.57,
+              "p99": 10.57,
+              "max": 10.57,
+              "bytes": 41364
+            },
+            "GET /classes/:id/students": {
+              "n": 6,
+              "p50": 4.12,
+              "p95": 5.18,
+              "p99": 5.18,
+              "max": 5.18,
+              "bytes": 24372
+            },
+            "GET /users/:id/children": {
+              "n": 6,
+              "p50": 3.73,
+              "p95": 4.25,
+              "p99": 4.25,
+              "max": 4.25,
+              "bytes": 1360
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 8.44,
+              "p95": 10.14,
+              "p99": 10.14,
+              "max": 10.14,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.74,
+              "p95": 7.23,
+              "p99": 7.23,
+              "max": 7.23,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 4,
+              "p50": 3.63,
+              "p95": 4.7,
+              "p99": 4.7,
+              "max": 4.7,
+              "bytes": 1100
+            }
+          },
+          "app": {
+            "samples": 443,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 231686144,
+            "cpuCores": 0.087,
+            "loopP99ms": 21.46,
+            "rss": 231542784
+          },
+          "pg": {
+            "calls": 2773,
+            "rows": 3304,
+            "execution_ms": 111.73,
+            "hits": 49255,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.212,
+            "bytes": 159555584,
+            "samples": 206,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.077
+        },
+        {
+          "name": "intake",
+          "gapMs": 206,
+          "n": 110,
+          "p50": 42.77,
+          "p95": 110.73,
+          "p99": 121.48,
+          "max": 122.63,
+          "bytes": 14570,
+          "seconds": 0.8,
+          "rps": 137.08,
+          "statuses": {
+            "200": 70,
+            "201": 38,
+            "204": 1,
+            "409": 1
+          },
+          "roles": {
+            "parent": 57,
+            "director": 20,
+            "deputy": 20,
+            "admin": 13
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 42.91,
+              "p95": 47.75,
+              "p99": 47.84,
+              "max": 47.84,
+              "bytes": 8680
+            },
+            "POST /users/students/suggest-login": {
+              "n": 12,
+              "p50": 3.88,
+              "p95": 46.29,
+              "p99": 46.29,
+              "max": 46.29,
+              "bytes": 244
+            },
+            "POST /users/adults": {
+              "n": 12,
+              "p50": 102.98,
+              "p95": 122.63,
+              "p99": 122.63,
+              "max": 122.63,
+              "bytes": 2080
+            },
+            "POST /users/students": {
+              "n": 12,
+              "p50": 104.98,
+              "p95": 121.48,
+              "p99": 121.48,
+              "max": 121.48,
+              "bytes": 1948
+            },
+            "POST /users/:id/children": {
+              "n": 13,
+              "p50": 8.21,
+              "p95": 17.58,
+              "p99": 17.58,
+              "max": 17.58,
+              "bytes": 1326
+            },
+            "DELETE /users/:id/children/:id": {
+              "n": 1,
+              "p50": 5.19,
+              "p95": 5.19,
+              "p99": 5.19,
+              "max": 5.19,
+              "bytes": 0
+            },
+            "GET /users/:id/children": {
+              "n": 1,
+              "p50": 4.01,
+              "p95": 4.01,
+              "p99": 4.01,
+              "max": 4.01,
+              "bytes": 2
+            },
+            "POST /users/:id/roles": {
+              "n": 2,
+              "p50": 27.22,
+              "p95": 34.83,
+              "p99": 34.83,
+              "max": 34.83,
+              "bytes": 290,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 27.22,
+                  "p95": 27.22,
+                  "p99": 27.22,
+                  "max": 27.22,
+                  "bytes": 181
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 34.83,
+                  "p95": 34.83,
+                  "p99": 34.83,
+                  "max": 34.83,
+                  "bytes": 109
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 32,
+            "waiting": 2,
+            "maxQueue": 49,
+            "peakBusy": 10,
+            "peakRSS": 501133312,
+            "cpuCores": 8.194,
+            "loopP99ms": 17.43,
+            "rss": 232415232
+          },
+          "pg": {
+            "calls": 563,
+            "rows": 595,
+            "execution_ms": 44.92,
+            "hits": 5695,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.511,
+            "bytes": 172249088,
+            "samples": 14,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.019
+        },
+        {
+          "name": "enrollment",
+          "gapMs": 65,
+          "n": 70,
+          "p50": 31.12,
+          "p95": 34.57,
+          "p99": 37.8,
+          "max": 37.8,
+          "bytes": 34614,
+          "seconds": 0.13,
+          "rps": 534.57,
+          "statuses": {
+            "200": 64,
+            "201": 4,
+            "403": 1,
+            "409": 1
+          },
+          "roles": {
+            "director": 5,
+            "parent": 57,
+            "admin": 2,
+            "deputy": 6
+          },
+          "routes": {
+            "POST /academic-years/start-next/preview": {
+              "n": 1,
+              "p50": 8.46,
+              "p95": 8.46,
+              "p99": 8.46,
+              "max": 8.46,
+              "bytes": 22366
+            },
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 31.7,
+              "p95": 34.57,
+              "p99": 34.74,
+              "max": 34.74,
+              "bytes": 8680
+            },
+            "POST /classes/:id/students": {
+              "n": 2,
+              "p50": 8.75,
+              "p95": 37.8,
+              "p99": 37.8,
+              "max": 37.8,
+              "bytes": 254,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 8.75,
+                  "p95": 8.75,
+                  "p99": 8.75,
+                  "max": 8.75,
+                  "bytes": 185
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 37.8,
+                  "p95": 37.8,
+                  "p99": 37.8,
+                  "max": 37.8,
+                  "bytes": 69
+                }
+              }
+            },
+            "PATCH /classes/:id/students/:id": {
+              "n": 2,
+              "p50": 8.81,
+              "p95": 11.53,
+              "p99": 11.53,
+              "max": 11.53,
+              "bytes": 320,
+              "byStatus": {
+                "200": {
+                  "n": 1,
+                  "p50": 8.81,
+                  "p95": 8.81,
+                  "p99": 8.81,
+                  "max": 8.81,
+                  "bytes": 185
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 11.53,
+                  "p95": 11.53,
+                  "p99": 11.53,
+                  "max": 11.53,
+                  "bytes": 135
+                }
+              }
+            },
+            "POST /student-withdrawals/preview": {
+              "n": 2,
+              "p50": 5.52,
+              "p95": 6.4,
+              "p99": 6.4,
+              "max": 6.4,
+              "bytes": 834
+            },
+            "POST /student-withdrawals": {
+              "n": 2,
+              "p50": 9.84,
+              "p95": 11.32,
+              "p99": 11.32,
+              "max": 11.32,
+              "bytes": 554
+            },
+            "POST /student-withdrawals/:id/cancel": {
+              "n": 1,
+              "p50": 8.54,
+              "p95": 8.54,
+              "p99": 8.54,
+              "max": 8.54,
+              "bytes": 185
+            },
+            "GET /student-withdrawals": {
+              "n": 1,
+              "p50": 3.14,
+              "p95": 3.14,
+              "p99": 3.14,
+              "max": 3.14,
+              "bytes": 689
+            },
+            "GET /student-archive": {
+              "n": 1,
+              "p50": 6.99,
+              "p95": 6.99,
+              "p99": 6.99,
+              "max": 6.99,
+              "bytes": 547
+            },
+            "POST /student-withdrawals/:id/readmit": {
+              "n": 1,
+              "p50": 9.31,
+              "p95": 9.31,
+              "p99": 9.31,
+              "max": 9.31,
+              "bytes": 185
+            }
+          },
+          "app": {
+            "samples": 6,
+            "waiting": 2,
+            "maxQueue": 48,
+            "peakBusy": 10,
+            "peakRSS": 234528768,
+            "cpuCores": 0.48,
+            "loopP99ms": 10.56,
+            "rss": 234528768
+          },
+          "pg": {
+            "calls": 296,
+            "rows": 483,
+            "execution_ms": 12.67,
+            "hits": 3533,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.562,
+            "bytes": 170434560,
+            "samples": 3,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0
+        },
+        {
+          "name": "staff",
+          "gapMs": 88,
+          "n": 81,
+          "p50": 31.27,
+          "p95": 36.08,
+          "p99": 46.33,
+          "max": 46.33,
+          "bytes": 15695,
+          "seconds": 0.19,
+          "rps": 428.01,
+          "statuses": {
+            "200": 72,
+            "201": 6,
+            "401": 1,
+            "403": 1,
+            "409": 1
+          },
+          "roles": {
+            "parent": 57,
+            "deputy": 2,
+            "director": 12,
+            "student": 1,
+            "admin": 5,
+            "teacher": 4
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 32.51,
+              "p95": 36.08,
+              "p99": 36.17,
+              "max": 36.17,
+              "bytes": 8680
+            },
+            "POST /account-blocks": {
+              "n": 2,
+              "p50": 43.11,
+              "p95": 46.33,
+              "p99": 46.33,
+              "max": 46.33,
+              "bytes": 273,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 43.11,
+                  "p95": 43.11,
+                  "p99": 43.11,
+                  "max": 43.11,
+                  "bytes": 183
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 46.33,
+                  "p95": 46.33,
+                  "p99": 46.33,
+                  "max": 46.33,
+                  "bytes": 90
+                }
+              }
+            },
+            "GET /account-blocks": {
+              "n": 2,
+              "p50": 3.72,
+              "p95": 6.59,
+              "p99": 6.59,
+              "max": 6.59,
+              "bytes": 383
+            },
+            "POST /account-blocks/:id/unblock": {
+              "n": 1,
+              "p50": 7.23,
+              "p95": 7.23,
+              "p99": 7.23,
+              "max": 7.23,
+              "bytes": 277
+            },
+            "GET /users/me": {
+              "n": 1,
+              "p50": 1.16,
+              "p95": 1.16,
+              "p99": 1.16,
+              "max": 1.16,
+              "bytes": 95,
+              "byStatus": {
+                "401": {
+                  "n": 1,
+                  "p50": 1.16,
+                  "p95": 1.16,
+                  "p99": 1.16,
+                  "max": 1.16,
+                  "bytes": 95
+                }
+              }
+            },
+            "POST /deputies/preview": {
+              "n": 1,
+              "p50": 6.3,
+              "p95": 6.3,
+              "p99": 6.3,
+              "max": 6.3,
+              "bytes": 316
+            },
+            "POST /deputies": {
+              "n": 1,
+              "p50": 7.57,
+              "p95": 7.57,
+              "p99": 7.57,
+              "max": 7.57,
+              "bytes": 234
+            },
+            "GET /deputies": {
+              "n": 1,
+              "p50": 7.4,
+              "p95": 7.4,
+              "p99": 7.4,
+              "max": 7.4,
+              "bytes": 276
+            },
+            "POST /staff-dismissals/preview": {
+              "n": 1,
+              "p50": 7.34,
+              "p95": 7.34,
+              "p99": 7.34,
+              "max": 7.34,
+              "bytes": 1747
+            },
+            "POST /staff-dismissals": {
+              "n": 1,
+              "p50": 14.41,
+              "p95": 14.41,
+              "p99": 14.41,
+              "max": 14.41,
+              "bytes": 234
+            },
+            "GET /staff-dismissals": {
+              "n": 2,
+              "p50": 3.73,
+              "p95": 8.01,
+              "p99": 8.01,
+              "max": 8.01,
+              "bytes": 378
+            },
+            "POST /staff-dismissals/:id/rehire": {
+              "n": 2,
+              "p50": 1.94,
+              "p95": 9.13,
+              "p99": 9.13,
+              "max": 9.13,
+              "bytes": 352,
+              "byStatus": {
+                "201": {
+                  "n": 1,
+                  "p50": 9.13,
+                  "p95": 9.13,
+                  "p99": 9.13,
+                  "max": 9.13,
+                  "bytes": 283
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 1.94,
+                  "p95": 1.94,
+                  "p99": 1.94,
+                  "max": 1.94,
+                  "bytes": 69
+                }
+              }
+            },
+            "POST /administrators/preview": {
+              "n": 2,
+              "p50": 4.16,
+              "p95": 4.56,
+              "p99": 4.56,
+              "max": 4.56,
+              "bytes": 882
+            },
+            "POST /administrators": {
+              "n": 2,
+              "p50": 6.71,
+              "p95": 6.79,
+              "p99": 6.79,
+              "max": 6.79,
+              "bytes": 488
+            },
+            "POST /administrators/transfers/:id/cancel": {
+              "n": 1,
+              "p50": 7.27,
+              "p95": 7.27,
+              "p99": 7.27,
+              "max": 7.27,
+              "bytes": 266
+            },
+            "GET /administrators/transfers": {
+              "n": 3,
+              "p50": 3.34,
+              "p95": 4.82,
+              "p99": 4.82,
+              "max": 4.82,
+              "bytes": 548
+            },
+            "POST /administrators/transfers/:id/accept": {
+              "n": 1,
+              "p50": 9.55,
+              "p95": 9.55,
+              "p99": 9.55,
+              "max": 9.55,
+              "bytes": 266
+            }
+          },
+          "app": {
+            "samples": 9,
+            "waiting": 1,
+            "maxQueue": 49,
+            "peakBusy": 10,
+            "peakRSS": 235151360,
+            "cpuCores": 0.496,
+            "loopP99ms": 10.4,
+            "rss": 235151360
+          },
+          "pg": {
+            "calls": 354,
+            "rows": 420,
+            "execution_ms": 18.38,
+            "hits": 4340,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.668,
+            "bytes": 173060096,
+            "samples": 4,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.497
+        },
+        {
+          "name": "year",
+          "gapMs": 146,
+          "n": 72,
+          "p50": 30.44,
+          "p95": 69.92,
+          "p99": 73.19,
+          "max": 73.19,
+          "bytes": 64607,
+          "seconds": 0.13,
+          "rps": 543.6,
+          "statuses": {
+            "200": 60,
+            "409": 12
+          },
+          "roles": {
+            "parent": 57,
+            "director": 8,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me/children": {
+              "n": 57,
+              "p50": 29.96,
+              "p95": 32.93,
+              "p99": 33.01,
+              "max": 33.01,
+              "bytes": 8680
+            },
+            "POST /academic-years/start-next/preview": {
+              "n": 1,
+              "p50": 36.83,
+              "p95": 36.83,
+              "p99": 36.83,
+              "max": 36.83,
+              "bytes": 22525
+            },
+            "POST /academic-years/start-next": {
+              "n": 13,
+              "p50": 66.29,
+              "p95": 73.19,
+              "p99": 73.19,
+              "max": 73.19,
+              "bytes": 24119,
+              "byStatus": {
+                "200": {
+                  "n": 1,
+                  "p50": 60.8,
+                  "p95": 60.8,
+                  "p99": 60.8,
+                  "max": 60.8,
+                  "bytes": 109
+                },
+                "409": {
+                  "n": 12,
+                  "p50": 66.29,
+                  "p95": 73.19,
+                  "p99": 73.19,
+                  "max": 73.19,
+                  "bytes": 24010
+                }
+              }
+            },
+            "GET /student-archive": {
+              "n": 1,
+              "p50": 8.43,
+              "p95": 8.43,
+              "p99": 8.43,
+              "max": 8.43,
+              "bytes": 9283
+            }
+          },
+          "app": {
+            "samples": 5,
+            "waiting": 3,
+            "maxQueue": 48,
+            "peakBusy": 10,
+            "peakRSS": 237817856,
+            "cpuCores": 0.354,
+            "loopP99ms": 18.4,
+            "rss": 235925504
+          },
+          "pg": {
+            "calls": 262,
+            "rows": 1751,
+            "execution_ms": 565.86,
+            "hits": 10260,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.682,
+            "bytes": 173727744,
+            "samples": 3,
+            "locked": 2,
+            "maxLocks": 9
+          },
+          "driverCPU": 0.113
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "users": 599,
+        "periods": 995,
+        "links": 327,
+        "withdrawals": 7,
+        "expired": 3430,
+        "logins": 124
+      },
+      "sql": [
+        {
+          "routes": [
+            "GET /users/me"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /users/me/children"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 4
+        },
+        {
+          "routes": [
+            "GET /users"
+          ],
+          "role": "deputy",
+          "calls": 6,
+          "rows": 11
+        },
+        {
+          "routes": [
+            "GET /classes/:id/students"
+          ],
+          "role": "deputy",
+          "calls": 4,
+          "rows": 23
+        },
+        {
+          "routes": [
+            "GET /users/:id/children"
+          ],
+          "role": "deputy",
+          "calls": 3,
+          "rows": 4
+        },
+        {
+          "routes": [
+            "GET /student-archive"
+          ],
+          "role": "deputy",
+          "calls": 6,
+          "rows": 23
+        },
+        {
+          "routes": [
+            "GET /student-archive/:id"
+          ],
+          "role": "deputy",
+          "calls": 7,
+          "rows": 10
+        },
+        {
+          "routes": [
+            "GET /users/:id/parents"
+          ],
+          "role": "deputy",
+          "calls": 3,
+          "rows": 4
+        }
+      ],
+      "finalState": {
+        "years": [
+          {
+            "start_year": 2026,
+            "status": "closed",
+            "periods": 149,
+            "closed": 141,
+            "open": 0,
+            "starters": 0
+          },
+          {
+            "start_year": 2027,
+            "status": "current",
+            "periods": 141,
+            "closed": 0,
+            "open": 141,
+            "starters": 20
+          },
+          {
+            "start_year": 2028,
+            "status": "draft",
+            "periods": 0,
+            "closed": 0,
+            "open": 0,
+            "starters": 0
+          }
+        ],
+        "users": 623,
+        "links": 339,
+        "withdrawals": 7,
+        "open": 141,
+        "transfers": 121,
+        "graduates": 20
+      },
+      "end": "2026-12-24T17:12:56.705Z"
+    },
+    "steady": {
+      "start": "2026-12-24T17:12:58.336Z",
+      "revision": "dbafd97",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 599,
+          "p50": 4.43,
+          "p95": 7.18,
+          "p99": 10.31,
+          "max": 14.18,
+          "bytes": 180727,
+          "seconds": 8.01,
+          "rps": 74.83,
+          "statuses": {
+            "200": 599
+          },
+          "roles": {
+            "parent": 569,
+            "deputy": 11,
+            "director": 10,
+            "admin": 9
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 284,
+              "p50": 3.98,
+              "p95": 5.8,
+              "p99": 7.07,
+              "max": 8.33,
+              "bytes": 47622
+            },
+            "GET /users/me/children": {
+              "n": 285,
+              "p50": 4.74,
+              "p95": 6.87,
+              "p99": 9.21,
+              "max": 13.63,
+              "bytes": 43157
+            },
+            "GET /users": {
+              "n": 12,
+              "p50": 8.86,
+              "p95": 14.18,
+              "p99": 14.18,
+              "max": 14.18,
+              "bytes": 27382
+            },
+            "GET /classes/:id/students": {
+              "n": 4,
+              "p50": 5.15,
+              "p95": 8.11,
+              "p99": 8.11,
+              "max": 8.11,
+              "bytes": 16244
+            },
+            "GET /users/:id/children": {
+              "n": 4,
+              "p50": 5.04,
+              "p95": 5.95,
+              "p99": 5.95,
+              "max": 5.95,
+              "bytes": 904
+            },
+            "GET /student-archive": {
+              "n": 4,
+              "p50": 10.18,
+              "p95": 10.38,
+              "p99": 10.38,
+              "max": 10.38,
+              "bytes": 36924
+            },
+            "GET /student-archive/:id": {
+              "n": 4,
+              "p50": 6.8,
+              "p95": 8.56,
+              "p99": 8.56,
+              "max": 8.56,
+              "bytes": 7944
+            },
+            "GET /users/:id/parents": {
+              "n": 2,
+              "p50": 5.5,
+              "p95": 6.97,
+              "p99": 6.97,
+              "max": 6.97,
+              "bytes": 550
+            }
+          },
+          "app": {
+            "samples": 301,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 280297472,
+            "cpuCores": 0.119,
+            "loopP99ms": 21.53,
+            "rss": 279298048
+          },
+          "pg": {
+            "calls": 1865,
+            "rows": 2245,
+            "execution_ms": 82.38,
+            "hits": 36907,
+            "reads": 1,
+            "temp_writes": 0,
+            "cores": 0.218,
+            "bytes": 146694144,
+            "samples": 138,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.088
+        },
+        {
+          "name": "steady",
+          "gapMs": 145,
+          "n": 13375,
+          "p50": 3.87,
+          "p95": 5.72,
+          "p99": 9.69,
+          "max": 25.32,
+          "bytes": 3838348,
+          "seconds": 180.01,
+          "rps": 74.3,
+          "statuses": {
+            "200": 13375
+          },
+          "roles": {
+            "parent": 12713,
+            "deputy": 220,
+            "director": 228,
+            "admin": 214
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 6353,
+              "p50": 3.46,
+              "p95": 4.87,
+              "p99": 5.76,
+              "max": 18.48,
+              "bytes": 1065294
+            },
+            "GET /users/me/children": {
+              "n": 6360,
+              "p50": 4.15,
+              "p95": 5.48,
+              "p99": 6.36,
+              "max": 20.17,
+              "bytes": 968827
+            },
+            "GET /users": {
+              "n": 289,
+              "p50": 8.12,
+              "p95": 11.04,
+              "p99": 14.02,
+              "max": 25.32,
+              "bytes": 629960
+            },
+            "GET /classes/:id/students": {
+              "n": 75,
+              "p50": 4.68,
+              "p95": 6,
+              "p99": 7.12,
+              "max": 7.12,
+              "bytes": 304707
+            },
+            "GET /users/:id/children": {
+              "n": 75,
+              "p50": 4.27,
+              "p95": 5.63,
+              "p99": 7.44,
+              "max": 7.44,
+              "bytes": 9921
+            },
+            "GET /student-archive": {
+              "n": 75,
+              "p50": 9.87,
+              "p95": 12.06,
+              "p99": 12.88,
+              "max": 12.88,
+              "bytes": 692325
+            },
+            "GET /student-archive/:id": {
+              "n": 74,
+              "p50": 7.07,
+              "p95": 8.65,
+              "p99": 9.55,
+              "max": 9.55,
+              "bytes": 146964
+            },
+            "GET /users/:id/parents": {
+              "n": 74,
+              "p50": 4.07,
+              "p95": 5.04,
+              "p99": 5.74,
+              "max": 5.74,
+              "bytes": 20350
+            }
+          },
+          "minutes": [
+            {
+              "n": 4471,
+              "p50": 3.93,
+              "p95": 5.83,
+              "p99": 9.93,
+              "max": 20.17,
+              "bytes": 1283361
+            },
+            {
+              "n": 4451,
+              "p50": 3.81,
+              "p95": 5.64,
+              "p99": 9.09,
+              "max": 19.55,
+              "bytes": 1277667
+            },
+            {
+              "n": 4453,
+              "p50": 3.88,
+              "p95": 5.64,
+              "p99": 10.06,
+              "max": 25.32,
+              "bytes": 1277320
+            }
+          ],
+          "app": {
+            "samples": 6691,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 7,
+            "peakRSS": 280543232,
+            "cpuCores": 0.096,
+            "loopP99ms": 21.59,
+            "rss": 118886400
+          },
+          "pg": {
+            "calls": 41588,
+            "rows": 49564,
+            "execution_ms": 1772.26,
+            "hits": 776001,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.216,
+            "bytes": 153264128,
+            "samples": 3111,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.045
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "users": 599,
+        "periods": 995,
+        "links": 327,
+        "withdrawals": 7,
+        "expired": 3430,
+        "logins": 124
+      },
+      "end": "2026-12-24T17:16:13.443Z"
+    }
+  }
+}
