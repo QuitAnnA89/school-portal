@@ -1,5 +1,9 @@
 import { IsEmail, IsIn } from 'class-validator';
-import { NormalizeIdentifier } from '../utils/index.js';
+import {
+  ADULT_ROLES,
+  NormalizeIdentifier,
+  type AdultRole,
+} from '../utils/index.js';
 import { CreateUserDto } from './create-user.dto.js';
 
 export class CreateAdultDto extends CreateUserDto {
@@ -7,6 +11,6 @@ export class CreateAdultDto extends CreateUserDto {
   @IsEmail()
   email: string;
 
-  @IsIn(['parent', 'teacher'])
-  role: 'parent' | 'teacher';
+  @IsIn(ADULT_ROLES)
+  role: AdultRole;
 }

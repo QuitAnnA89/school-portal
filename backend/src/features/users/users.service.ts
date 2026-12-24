@@ -1,11 +1,18 @@
 import { hashPassword } from '@/common/security/index.js';
 import type { Role, User } from '@/infrastructure/db/schema/index.js';
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type {
   CreateAdultDto,
   CreateStudentDto,
   CreateUserDto,
   GetUsersQueryDto,
+  GrantRoleDto,
   SuggestStudentLoginDto,
 } from './dto/index.js';
 import type {
@@ -66,6 +73,32 @@ export class UsersService {
 
   async createAdult(dto: CreateAdultDto): Promise<ResponseUser> {
     return this.createUser(dto, { email: dto.email }, dto.role);
+  }
+
+  async grantRole(
+    userId: string,
+    { role }: GrantRoleDto,
+    actorId: string,
+  ): Promise<ResponseUser> {
+    const granted = await this.usersRepository.grantRole(
+      userId.toLowerCase(),
+      actorId.toLowerCase(),
+      role,
+    );
+    if (granted === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
+    if (granted === undefined) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+    if (granted === 'not-adult') {
+      throw new BadRequestException('Роль можно добавить только взрослому');
+    }
+    if (granted === 'role-exists') {
+      throw new ConflictException('У пользователя уже есть эта роль');
+    }
+
+    return this.toResponse(granted.user, granted.roles);
   }
 
   async getMe(

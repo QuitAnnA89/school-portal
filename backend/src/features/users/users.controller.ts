@@ -7,6 +7,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
 import { UsersQuery } from './decorators/index.js';
@@ -14,6 +16,7 @@ import {
   CreateAdultDto,
   CreateStudentDto,
   GetUsersQueryDto,
+  GrantRoleDto,
   SuggestStudentLoginDto,
 } from './dto/index.js';
 import type {
@@ -22,6 +25,7 @@ import type {
   UsersListResponse,
 } from './interfaces/index.js';
 import { UsersService } from './users.service.js';
+import { ROLE_GRANTORS } from './utils/index.js';
 
 @Controller('users')
 export class UsersController {
@@ -52,6 +56,16 @@ export class UsersController {
   @Roles('deputy', 'director', 'admin')
   async createAdult(@Body() dto: CreateAdultDto): Promise<ResponseUser> {
     return this.usersService.createAdult(dto);
+  }
+
+  @Post(':userId/roles')
+  @Roles(...ROLE_GRANTORS)
+  async grantRole(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: GrantRoleDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ResponseUser> {
+    return this.usersService.grantRole(userId, dto, user.sub);
   }
 
   @Get('me')

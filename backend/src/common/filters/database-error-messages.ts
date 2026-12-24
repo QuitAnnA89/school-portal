@@ -16,6 +16,7 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
     'Триместр с таким номером в этом учебном году уже есть',
   users_email_unique: 'Пользователь с таким email уже существует',
   users_login_unique: 'Пользователь с таким логином уже существует',
+  users_roles_user_id_role_pk: 'У пользователя уже есть эта роль',
   one_director: 'Директор уже назначен',
   refresh_tokens_one_active_per_session:
     'У этой сессии уже есть действующий refresh-токен',

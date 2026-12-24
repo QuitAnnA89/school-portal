@@ -1,3 +1,5 @@
+export { ADULT_ROLES, ROLE_GRANTORS } from './adult-roles.js';
+export type { AdultRole } from './adult-roles.js';
 export {
   NormalizeIdentifier,
   STUDENT_LOGIN_PATTERN,
