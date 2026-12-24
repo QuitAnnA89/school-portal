@@ -1,4 +1,5 @@
 import {
+  activeParentCondition,
   activeStudentCondition,
   userNameFields,
   userNameOrder,
@@ -15,17 +16,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  and,
-  eq,
-  exists,
-  inArray,
-  isNotNull,
-  isNull,
-  notExists,
-  or,
-} from 'drizzle-orm';
-import { QueryBuilder } from 'drizzle-orm/pg-core';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { FAMILY_EDITORS } from './family-editors.js';
 
 @Injectable()
@@ -36,7 +27,7 @@ export class ParentStudentsRepository {
     const parent = this.db
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, parentId), this.isEligibleParent()))
+      .where(and(eq(users.id, parentId), activeParentCondition()))
       .as('parent');
 
     return this.db
@@ -63,7 +54,7 @@ export class ParentStudentsRepository {
       .leftJoin(parent_students, eq(parent_students.student_id, student.id))
       .leftJoin(
         users,
-        and(eq(users.id, parent_students.parent_id), this.isEligibleParent()),
+        and(eq(users.id, parent_students.parent_id), activeParentCondition()),
       )
       .orderBy(...userNameOrder);
   }
@@ -82,7 +73,7 @@ export class ParentStudentsRepository {
           and(
             inArray(users.id, lockedIds),
             or(
-              and(eq(users.id, parentId), this.isEligibleParent()),
+              and(eq(users.id, parentId), activeParentCondition()),
               and(eq(users.id, studentId), activeStudentCondition()),
             ),
           ),
@@ -164,26 +155,5 @@ export class ParentStudentsRepository {
     )
       ? lockedIds
       : undefined;
-  }
-
-  private isEligibleParent() {
-    const query = new QueryBuilder();
-    const roleOwner = eq(users_roles.user_id, users.id);
-    return and(
-      isNull(users.deleted_at),
-      isNotNull(users.email),
-      exists(
-        query
-          .select({ role: users_roles.role })
-          .from(users_roles)
-          .where(and(roleOwner, eq(users_roles.role, 'parent'))),
-      ),
-      notExists(
-        query
-          .select({ role: users_roles.role })
-          .from(users_roles)
-          .where(and(roleOwner, eq(users_roles.role, 'student'))),
-      ),
-    );
   }
 }

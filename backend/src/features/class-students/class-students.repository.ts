@@ -19,18 +19,11 @@ import {
   type NewClassStudent,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
+import { and, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
 import {
-  and,
-  eq,
-  exists,
-  gte,
-  inArray,
-  isNull,
-  lte,
-  ne,
-  or,
-} from 'drizzle-orm';
-import type { validateEnrollment } from './utils/index.js';
+  enrollmentConflictCondition,
+  type validateEnrollment,
+} from './utils/index.js';
 
 @Injectable()
 export class ClassStudentsRepository {
@@ -150,37 +143,15 @@ export class ClassStudentsRepository {
     startDate: string,
     yearEndDate: string,
   ) {
-    const conflictingEnrollments = tx
-      .select({ id: class_students.id })
-      .from(class_students)
-      .innerJoin(classes, eq(classes.id, class_students.class_id))
-      .innerJoin(
-        academic_years,
-        eq(academic_years.id, classes.academic_year_id),
-      )
-      .where(
-        and(
-          eq(class_students.student_id, studentId),
-          or(
-            and(
-              eq(academic_years.id, academicYearId),
-              lte(class_students.start_date, yearEndDate),
-              or(
-                isNull(class_students.end_date),
-                gte(class_students.end_date, startDate),
-              ),
-            ),
-            and(
-              ne(academic_years.id, academicYearId),
-              ne(academic_years.status, 'closed'),
-              isNull(class_students.end_date),
-            ),
-          ),
-        ),
-      );
-
     const [student] = await tx
-      .select({ hasConflict: exists(conflictingEnrollments) })
+      .select({
+        hasConflict: enrollmentConflictCondition(
+          studentId,
+          academicYearId,
+          startDate,
+          yearEndDate,
+        ),
+      })
       .from(users)
       .where(and(eq(users.id, studentId), activeStudentCondition()));
     return student;

@@ -24,12 +24,12 @@ import {
   eq,
   exists,
   inArray,
-  isNull,
   or,
   sql,
   type SQLWrapper,
 } from 'drizzle-orm';
 import {
+  activeUserCondition,
   lowerUserText,
   ROLE_GRANTORS,
   userNameFields,
@@ -60,7 +60,7 @@ export class UsersRepository {
         ),
     );
     const { matches, rank } = search ? this.getSearchExpressions(search) : {};
-    const filters = and(isNull(users.deleted_at), hasRole, matches);
+    const filters = and(activeUserCondition(), hasRole, matches);
     const offset = (page - 1) * limit;
 
     return this.db.transaction(
@@ -197,7 +197,7 @@ export class UsersRepository {
       .select({ role: users_roles.role })
       .from(users_roles)
       .innerJoin(users, eq(users_roles.user_id, users.id))
-      .where(and(eq(users.id, userId), isNull(users.deleted_at)))
+      .where(and(eq(users.id, userId), activeUserCondition()))
       .orderBy(users_roles.role);
 
     return rows.map((row) => row.role);
@@ -211,7 +211,7 @@ export class UsersRepository {
       })
       .from(users)
       .innerJoin(users_roles, eq(users_roles.user_id, users.id))
-      .where(and(eq(users.id, userId), isNull(users.deleted_at)))
+      .where(and(eq(users.id, userId), activeUserCondition()))
       .orderBy(users_roles.role);
   }
 
@@ -225,7 +225,7 @@ export class UsersRepository {
         password_hash: users.password_hash,
       })
       .from(users)
-      .where(and(eq(users[field], identifier), isNull(users.deleted_at)));
+      .where(and(eq(users[field], identifier), activeUserCondition()));
 
     return rows.at(0);
   }
@@ -234,7 +234,7 @@ export class UsersRepository {
     const rows = await this.db
       .select(this.getProfileFields())
       .from(users)
-      .where(and(eq(users.id, id), isNull(users.deleted_at)));
+      .where(and(eq(users.id, id), activeUserCondition()));
 
     return rows.at(0);
   }
@@ -243,7 +243,7 @@ export class UsersRepository {
     return tx
       .select(this.getProfileFields())
       .from(users)
-      .where(and(inArray(users.id, userIds), isNull(users.deleted_at)))
+      .where(and(inArray(users.id, userIds), activeUserCondition()))
       .orderBy(users.id)
       .for('update');
   }
@@ -252,7 +252,7 @@ export class UsersRepository {
     const [actor] = await tx
       .select({ id: users.id })
       .from(users)
-      .where(and(eq(users.id, actorId), isNull(users.deleted_at)))
+      .where(and(eq(users.id, actorId), activeUserCondition()))
       .for('update');
     if (actor === undefined) {
       return [];

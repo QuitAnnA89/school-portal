@@ -1,9 +1,14 @@
+import { activeUserCondition } from '@/features/users/utils/index.js';
 import {
   DB,
   type Database,
   type Transaction,
 } from '@/infrastructure/db/index.js';
-import { refresh_tokens, sessions } from '@/infrastructure/db/schema/index.js';
+import {
+  refresh_tokens,
+  sessions,
+  users,
+} from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type {
@@ -18,27 +23,47 @@ import { classifyRefreshToken, isSessionActive } from './session-policy.js';
 export class SessionsRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
 
-  async createSession(data: CreateSessionInput): Promise<CreateSessionResult> {
-    return this.db.transaction(async (tx) => {
-      const [session] = await tx
-        .insert(sessions)
-        .values({
-          user_id: data.user_id,
-          remember_me: data.remember_me,
-          created_at: data.created_at,
-          last_activity_at: data.created_at,
-          expires_at: data.expires_at,
-        })
-        .returning({ id: sessions.id, expires_at: sessions.expires_at });
+  async createSession(
+    data: CreateSessionInput,
+  ): Promise<CreateSessionResult | undefined> {
+    return this.db.transaction(
+      async (tx) => {
+        await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, data.user_id))
+          .for('share');
 
-      await this.insertRefreshToken(
-        tx,
-        session,
-        data.token_hash,
-        data.created_at,
-      );
-      return session;
-    });
+        // Новый снимок после ожидания блокировки видит завершившееся выбытие.
+        const [active] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.id, data.user_id), activeUserCondition()));
+        if (active === undefined) {
+          return undefined;
+        }
+
+        const [session] = await tx
+          .insert(sessions)
+          .values({
+            user_id: data.user_id,
+            remember_me: data.remember_me,
+            created_at: data.created_at,
+            last_activity_at: data.created_at,
+            expires_at: data.expires_at,
+          })
+          .returning({ id: sessions.id, expires_at: sessions.expires_at });
+
+        await this.insertRefreshToken(
+          tx,
+          session,
+          data.token_hash,
+          data.created_at,
+        );
+        return session;
+      },
+      { isolationLevel: 'read committed' },
+    );
   }
 
   async findSessionLifetime(sessionId: string, userId: string) {

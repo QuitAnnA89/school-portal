@@ -71,6 +71,13 @@
       "when": 1798113491913,
       "tag": "0009_class_students",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798118303462,
+      "tag": "0010_student_withdrawals",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,13 @@
 import { users, users_roles } from '@/infrastructure/db/schema/index.js';
-import { and, eq, exists, isNotNull, isNull, ne, notExists } from 'drizzle-orm';
+import { and, eq, exists, isNotNull, ne, notExists } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/pg-core';
+import { activeUserCondition } from './active-user-condition.js';
 
-export function activeStudentCondition() {
+export function studentAccountCondition() {
   const query = new QueryBuilder();
   const roleOwner = eq(users_roles.user_id, users.id);
 
   return and(
-    isNull(users.deleted_at),
     isNotNull(users.login),
     exists(
       query
@@ -22,4 +22,8 @@ export function activeStudentCondition() {
         .where(and(roleOwner, ne(users_roles.role, 'student'))),
     ),
   );
+}
+
+export function activeStudentCondition() {
+  return and(activeUserCondition(), studentAccountCondition());
 }

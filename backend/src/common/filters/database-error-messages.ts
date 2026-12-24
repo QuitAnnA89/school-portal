@@ -12,6 +12,8 @@ export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
   class_subjects_class_id_subject_id_unique:
     'Такой предмет уже есть в этом классе',
   class_students_student_id_start_date_unique: 'Ученик уже зачислен в класс',
+  student_withdrawals_one_unresolved_per_period:
+    'Выбытие ученика уже оформлено',
   grade_types_name_unique: 'Тип оценки с таким названием уже есть',
   terms_academic_year_id_number_unique:
     'Триместр с таким номером в этом учебном году уже есть',
@@ -35,6 +37,10 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   classes_class_number_range: 'Номер класса должен быть от 1 до 11',
   class_students_end_after_start:
     'Дата окончания не может быть раньше даты начала',
+  student_withdrawals_resolution_pair:
+    'Для разрешения выбытия укажите автора и время',
+  student_withdrawals_new_period_requires_resolution:
+    'Повторный приём требует разрешения выбытия и нового периода',
   terms_number_range: 'Номер триместра должен быть от 1 до 3',
   terms_start_date_less_than_end_date:
     'Начало триместра должно быть раньше его конца',

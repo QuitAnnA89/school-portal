@@ -18,6 +18,7 @@
 // 2026-12-22: subjects — сравнение названий без учёта регистра при любой локали базы (Drizzle и 0007).
 // 2026-12-24: parent_students — связи родителей и учеников независимо от класса (Drizzle и 0008).
 // 2026-12-24: class_students — отдельная запись для каждого периода обучения (Drizzle и 0009).
+// 2026-12-24: student_withdrawals — выбытие, отмена ошибки и повторный приём (Drizzle и 0010).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -135,6 +136,27 @@ Table class_students {
 
   checks {
     `end_date >= start_date` [name: 'class_students_end_after_start']
+  }
+}
+
+Table student_withdrawals {
+  id                   uuid        [pk, default: `gen_random_uuid()`]
+  class_student_id     uuid        [not null, ref: > class_students.id, note: 'исходный период обучения']
+  withdrawal_date      date        [not null, note: 'первый день вне школы']
+  created_by           uuid        [not null, ref: > users.id]
+  created_at           timestamptz [not null, default: `now()`]
+  resolved_by          uuid        [null, ref: > users.id]
+  resolved_at          timestamptz [null, note: 'пока выбытие действует, время и автор восстановления пусты']
+  new_class_student_id uuid        [null, ref: > class_students.id, note: 'новый период только при повторном приёме']
+
+  indexes {
+    class_student_id [name: 'student_withdrawals_class_student_id_idx']
+    class_student_id [unique, name: 'student_withdrawals_one_unresolved_per_period', note: 'partial: where resolved_at IS NULL']
+  }
+
+  checks {
+    `(resolved_at IS NULL) = (resolved_by IS NULL)` [name: 'student_withdrawals_resolution_pair']
+    `new_class_student_id IS NULL OR (resolved_at IS NOT NULL AND new_class_student_id <> class_student_id)` [name: 'student_withdrawals_new_period_requires_resolution']
   }
 }
 

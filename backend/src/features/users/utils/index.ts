@@ -1,4 +1,12 @@
-export { activeStudentCondition } from './active-student-condition.js';
+export { activeParentCondition } from './active-parent-condition.js';
+export {
+  activeStudentCondition,
+  studentAccountCondition,
+} from './active-student-condition.js';
+export {
+  activeUserCondition,
+  unresolvedWithdrawalCondition,
+} from './active-user-condition.js';
 export { ADULT_ROLES, ROLE_GRANTORS } from './adult-roles.js';
 export type { AdultRole } from './adult-roles.js';
 export {
