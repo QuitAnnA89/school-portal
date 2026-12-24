@@ -24,6 +24,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
+  enrollAlongsideHomeroomAssignment,
   runInLockQueue,
   runWithLock,
   type TestUsers,
@@ -1102,6 +1103,25 @@ describe('Состав класса (e2e)', () => {
       endDate: null,
     });
     expect(await getPeriods(classId, otherClassId)).toEqual([body]);
+  }, 10_000);
+
+  it('сохраняет назначение руководителя и зачисление при одновременных запросах одного завуча', async () => {
+    cleanPeriodsAfterTest(classId);
+    const enrolled = await enrollAlongsideHomeroomAssignment(
+      app,
+      db,
+      actors,
+      { id: classId, academicYearId: currentYearId, classNumber: 2 },
+      enroll(classId, admission(), 'deputy'),
+    );
+    const body: unknown = enrolled.body;
+    expect(body).toEqual({
+      id: expect.any(String),
+      classId,
+      ...admission(),
+      endDate: null,
+    });
+    expect(await getPeriods(classId)).toEqual([body]);
   }, 10_000);
 
   it('сохраняет первое из двух исправлений одного периода в разные классы', async () => {

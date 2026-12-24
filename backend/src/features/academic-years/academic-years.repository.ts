@@ -2,9 +2,11 @@ import {
   activeRoleCondition,
   activeStudentCondition,
   noLoginBlockCondition,
+  schoolWriteRolesForShare,
   userNameFields,
   userNameOrder,
   userRoleFields,
+  userRowsForLock,
 } from '@/features/users/utils/index.js';
 import {
   DB,
@@ -143,7 +145,11 @@ export class AcademicYearsRepository {
     );
   }
 
-  async updateMaxClassNumber(id: number, maxClassNumber: number) {
+  async updateMaxClassNumber(
+    id: number,
+    maxClassNumber: number,
+    actorId: string,
+  ) {
     return this.db.transaction(async (tx) => {
       const [year] = await tx
         .select({ status: academic_years.status })
@@ -156,6 +162,12 @@ export class AcademicYearsRepository {
       }
       if (year.status !== 'draft') {
         return 'year-not-draft' as const;
+      }
+
+      await tx.execute(userRowsForLock([actorId]));
+      const roles = await tx.execute(schoolWriteRolesForShare(actorId));
+      if (roles.rows.length === 0) {
+        return 'forbidden' as const;
       }
 
       const [classAboveLimit] = await tx

@@ -1,7 +1,7 @@
+import { StrictBody } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
-  Body,
   Controller,
   Delete,
   Get,
@@ -52,7 +52,7 @@ export class ParentStudentsController {
   @Roles(...FAMILY_EDITORS)
   async createLink(
     @Param('parentId', ParseUUIDPipe) parentId: string,
-    @Body() { studentId }: CreateParentStudentDto,
+    @StrictBody(CreateParentStudentDto) { studentId }: CreateParentStudentDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<ParentStudentResponse> {
     return this.parentStudentsService.createLink(parentId, studentId, user.sub);

@@ -1,4 +1,8 @@
 import {
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -48,11 +52,16 @@ export class SchoolBreaksRepository {
       NewSchoolBreak,
       'academic_year_id' | 'type' | 'name' | 'start_date' | 'end_date'
     >,
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, data.academic_year_id);
       if (yearError !== undefined) {
         return yearError;
+      }
+
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
       }
 
       const overlap = await this.findOverlappingBreak(
@@ -79,11 +88,16 @@ export class SchoolBreaksRepository {
     data: Partial<
       Pick<SchoolBreak, 'type' | 'name' | 'start_date' | 'end_date'>
     >,
+    actorId: string,
   ) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return this.findBreakWriteError(tx, id, academicYearId, yearError);
+      }
+
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
       }
 
       if (data.start_date !== undefined && data.end_date !== undefined) {
@@ -108,11 +122,15 @@ export class SchoolBreaksRepository {
     });
   }
 
-  async deleteSchoolBreak(id: number, academicYearId: number) {
+  async deleteSchoolBreak(id: number, academicYearId: number, actorId: string) {
     return this.db.transaction(async (tx) => {
       const yearError = await this.lockYearForWrite(tx, academicYearId);
       if (yearError !== undefined) {
         return this.findBreakWriteError(tx, id, academicYearId, yearError);
+      }
+
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
       }
 
       const [deleted] = await tx
@@ -131,6 +149,12 @@ export class SchoolBreaksRepository {
       .limit(1);
 
     return term;
+  }
+
+  private async hasActorWriteAccess(tx: Transaction, actorId: string) {
+    await tx.execute(userRowsForLock([actorId]));
+    const roles = await tx.execute(schoolWriteRolesForShare(actorId));
+    return roles.rows.length > 0;
   }
 
   private schoolBreakTarget(id: number, academicYearId: number) {

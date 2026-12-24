@@ -1,4 +1,9 @@
 import {
+  getClassAssignmentError,
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -25,10 +30,24 @@ export class TeacherWorkingDaysRepository {
     return rows.at(0);
   }
 
-  async updateTeacherWorkingDays(teacherId: string, weekdays: Weekday[]) {
+  async updateTeacherWorkingDays(
+    teacherId: string,
+    weekdays: Weekday[],
+    actorId: string,
+  ) {
     return this.db.transaction(async (tx) => {
-      const teacher = await this.lockActiveTeacher(tx, teacherId);
-      if (teacher === undefined) {
+      await tx.execute(userRowsForLock([actorId, teacherId], 'update'));
+      const roles = await tx.select().from(
+        schoolWriteRolesForShare(actorId, {
+          teacherIds: [teacherId],
+          teacherCondition: isNull(users.deleted_at),
+        }).as('working_days_roles'),
+      );
+      const accessError = getClassAssignmentError(roles, teacherId);
+      if (accessError === 'forbidden') {
+        return accessError;
+      }
+      if (accessError === 'teacher-not-found') {
         return undefined;
       }
 
@@ -77,19 +96,6 @@ export class TeacherWorkingDaysRepository {
           isNull(users.deleted_at),
         ),
       );
-    return rows.at(0);
-  }
-
-  private async lockActiveTeacher(tx: Transaction, teacherId: string) {
-    const rows = await tx
-      .select({ id: users.id })
-      .from(users)
-      .innerJoin(
-        users_roles,
-        and(eq(users_roles.user_id, users.id), eq(users_roles.role, 'teacher')),
-      )
-      .where(and(eq(users.id, teacherId), isNull(users.deleted_at)))
-      .for('update', { of: [users, users_roles] });
     return rows.at(0);
   }
 

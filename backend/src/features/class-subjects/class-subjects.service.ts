@@ -85,6 +85,9 @@ export class ClassSubjectsService {
     if (created === 'teacher-not-found') {
       throw new BadRequestException('Учитель не найден');
     }
+    if (created === 'subject-not-found') {
+      throw new BadRequestException('Предмет не найден');
+    }
     if (created === 'already-exists') {
       throw new ConflictException('Такой предмет уже есть в этом классе');
     }

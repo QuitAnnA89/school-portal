@@ -918,6 +918,94 @@ describe('Увольнение сотрудников (e2e)', () => {
     expect(await getDays(userId)).toEqual([]);
   });
 
+  it.each([
+    ['увольнение', true],
+    ['изменение выпускного класса', false],
+  ] as const)(
+    'учитывает полномочия завуча, когда первым завершилось %s',
+    async (_label, dismissFirst) => {
+      const former = await seedAdult(
+        `dismissal-max-class-${dismissFirst ? 'first' : 'last'}`,
+        ['deputy'],
+      );
+      const { accessToken } = await login(app, former.email, password);
+      const input = {
+        userId: former.id,
+        previewToken: await tokenFor(former.id),
+        ...noAssignments,
+      };
+      onTestFinished(async () => {
+        await db
+          .update(academic_years)
+          .set({
+            max_class_number: draft.max_class_number,
+            updated_at: draft.updated_at,
+          })
+          .where(eq(academic_years.id, draft.id));
+      });
+      const maxClassNumber = draft.max_class_number + 1;
+      const patchLimit = http()
+        .patch(`/academic-years/${draft.id}/max-class-number`)
+        .auth(accessToken, { type: 'bearer' })
+        .send({ maxClassNumber })
+        .expect('Content-Type', /json/);
+      const dismissal = confirm(input)
+        .expect('Content-Type', /json/)
+        .expect(201);
+      const responses = await runInLockQueue(
+        db,
+        lockAcademicYear(draft.id),
+        dismissFirst
+          ? [
+              dismissal,
+              patchLimit.expect(403, {
+                statusCode: 403,
+                message: 'Forbidden resource',
+                error: 'Forbidden',
+              }),
+            ]
+          : [
+              patchLimit.expect(200, {
+                id: draft.id,
+                startYear: draft.start_year,
+                maxClassNumber,
+              }),
+              dismissal,
+            ],
+      );
+      for (const response of responses) {
+        expect(response.get('Set-Cookie')).toBeUndefined();
+      }
+      const dismissed = responses[dismissFirst ? 0 : 1];
+      const history = await getHistory(former.id);
+      expect(history).toHaveLength(1);
+      expect(dismissed.body).toEqual({
+        id: history[0].id,
+        userId: former.id,
+        dismissedBy: actors.director.id,
+        dismissedAt: history[0].dismissed_at.toISOString(),
+        removedRoles: ['deputy'],
+        remainingRoles: [],
+      });
+      expect(await getRoles(former.id)).toEqual([]);
+      expect(
+        await db
+          .select()
+          .from(academic_years)
+          .where(eq(academic_years.id, draft.id)),
+      ).toEqual([
+        {
+          ...draft,
+          max_class_number: dismissFirst
+            ? draft.max_class_number
+            : maxClassNumber,
+          updated_at: dismissFirst ? draft.updated_at : expect.any(Date),
+        },
+      ]);
+    },
+    10_000,
+  );
+
   it('после увольнения завуча отклоняет его ожидающие назначения и позволяет снова предложить ему должность', async () => {
     const former = await seedAdult('dismissed-deputy', ['deputy']);
     const userId = former.id;

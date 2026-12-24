@@ -1,4 +1,9 @@
 import {
+  hasSchoolWriteRole,
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
+import {
   bellScheduleFields,
   bellScheduleUpdate,
 } from '@/features/bell-times/index.js';
@@ -31,6 +36,10 @@ import { and, desc, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { PreviewAcademicYearCopyDto } from './dto/index.js';
 import type { CopyPlan, CopySnapshot } from './interfaces/index.js';
 
+type SelectedRows = Omit<CopySnapshot, 'subjects'> & {
+  subjects: Omit<CopySnapshot['subjects'][number], 'teacherActive'>[];
+};
+
 @Injectable()
 export class AcademicYearCopyRepository {
   constructor(@Inject(DB) private readonly db: Database) {}
@@ -40,7 +49,15 @@ export class AcademicYearCopyRepository {
     dto: PreviewAcademicYearCopyDto,
   ): Promise<CopySnapshot> {
     return this.db.transaction(
-      (tx) => this.findSelectedRows(tx, targetId, dto, false),
+      async (tx) => {
+        const rows = await this.findSelectedRows(tx, targetId, dto, false);
+        const teacherIds = this.getSourceTeacherIds(rows, dto);
+        const activeTeacherIds = await this.findActiveTeacherIds(
+          tx,
+          teacherIds,
+        );
+        return this.toSnapshot(rows, dto.sourceYearId, activeTeacherIds);
+      },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );
   }
@@ -48,11 +65,46 @@ export class AcademicYearCopyRepository {
   async apply(
     targetId: number,
     dto: PreviewAcademicYearCopyDto,
+    actorId: string,
     buildPlan: (snapshot: CopySnapshot) => CopyPlan,
-  ): Promise<CopyPlan> {
+  ): Promise<CopyPlan | 'forbidden'> {
     return this.db.transaction(
       async (tx) => {
-        const snapshot = await this.findSelectedRows(tx, targetId, dto, true);
+        const rows = await this.findSelectedRows(tx, targetId, dto, true);
+        const teacherIds = this.getSourceTeacherIds(rows, dto);
+        // При переносе нагрузки сохраняются действующие назначения в черновике.
+        const targetTeacherIds = rows.subjects.flatMap(
+          ({ yearId, deleted, teacherId }) =>
+            yearId === targetId && !deleted && teacherId !== null
+              ? [teacherId]
+              : [],
+        );
+        await tx.execute(
+          userRowsForLock([
+            ...new Set([actorId, ...teacherIds, ...targetTeacherIds]),
+          ]),
+        );
+        const roles = await tx.select().from(
+          schoolWriteRolesForShare(actorId, {
+            deputyOnly: dto.bellTimes,
+            teacherIds,
+            teacherCondition: isNull(users.deleted_at),
+          }).as('copy_roles'),
+        );
+        if (!hasSchoolWriteRole(roles)) {
+          return 'forbidden' as const;
+        }
+
+        const activeTeacherIds = new Set(
+          roles.flatMap(({ userId, role }) =>
+            role === 'teacher' ? [userId] : [],
+          ),
+        );
+        const snapshot = this.toSnapshot(
+          rows,
+          dto.sourceYearId,
+          activeTeacherIds,
+        );
         const plan = buildPlan(snapshot);
         const targetClasses = snapshot.classes.filter(
           ({ yearId }) => yearId === targetId,
@@ -91,7 +143,7 @@ export class AcademicYearCopyRepository {
     targetId: number,
     dto: PreviewAcademicYearCopyDto,
     lockRows: boolean,
-  ): Promise<CopySnapshot> {
+  ): Promise<SelectedRows> {
     const yearIds = [dto.sourceYearId, targetId];
     const yearQuery = tx
       .select({
@@ -139,7 +191,6 @@ export class AcademicYearCopyRepository {
         dto.subjects || dto.teachers
           ? await this.findSubjects(
               tx,
-              dto,
               lockRows,
               sourceClassIds,
               targetClassIds,
@@ -183,11 +234,10 @@ export class AcademicYearCopyRepository {
 
   private async findSubjects(
     tx: Transaction,
-    dto: PreviewAcademicYearCopyDto,
     lockRows: boolean,
     sourceClassIds: string[],
     targetClassIds: string[],
-  ): Promise<CopySnapshot['subjects']> {
+  ): Promise<SelectedRows['subjects']> {
     if (sourceClassIds.length === 0 && targetClassIds.length === 0) {
       return [];
     }
@@ -215,14 +265,17 @@ export class AcademicYearCopyRepository {
         ),
       )
       .orderBy(subjects.id, classes.academic_year_id, classes.class_number);
-    const rows = await (lockRows
-      ? query.for('share', { of: subjects })
-      : query);
+    return lockRows ? query.for('share', { of: subjects }) : query;
+  }
 
-    const teacherIds = dto.teachers
+  private getSourceTeacherIds(
+    rows: SelectedRows,
+    dto: PreviewAcademicYearCopyDto,
+  ) {
+    return dto.teachers
       ? [
           ...new Set(
-            rows.flatMap(({ yearId, teacherId }) =>
+            rows.subjects.flatMap(({ yearId, teacherId }) =>
               yearId === dto.sourceYearId && teacherId !== null
                 ? [teacherId]
                 : [],
@@ -230,30 +283,31 @@ export class AcademicYearCopyRepository {
           ),
         ]
       : [];
-    const activeTeacherIds = await this.findActiveTeacherIds(
-      tx,
-      teacherIds,
-      lockRows,
-    );
-    return rows.map((row) => ({
-      ...row,
-      teacherActive:
-        row.yearId === dto.sourceYearId &&
-        row.teacherId !== null &&
-        activeTeacherIds.has(row.teacherId),
-    }));
   }
 
-  private async findActiveTeacherIds(
-    tx: Transaction,
-    teacherIds: string[],
-    lockRows: boolean,
-  ) {
+  private toSnapshot(
+    rows: SelectedRows,
+    sourceYearId: number,
+    activeTeacherIds: Set<string>,
+  ): CopySnapshot {
+    return {
+      ...rows,
+      subjects: rows.subjects.map((row) => ({
+        ...row,
+        teacherActive:
+          row.yearId === sourceYearId &&
+          row.teacherId !== null &&
+          activeTeacherIds.has(row.teacherId),
+      })),
+    };
+  }
+
+  private async findActiveTeacherIds(tx: Transaction, teacherIds: string[]) {
     if (teacherIds.length === 0) {
       return new Set<string>();
     }
 
-    const query = tx
+    const active = await tx
       .select({ id: users.id })
       .from(users)
       .innerJoin(
@@ -262,9 +316,6 @@ export class AcademicYearCopyRepository {
       )
       .where(and(inArray(users.id, teacherIds), isNull(users.deleted_at)))
       .orderBy(users.id);
-    const active = await (lockRows
-      ? query.for('share', { of: [users, users_roles] })
-      : query);
     return new Set(active.map(({ id }) => id));
   }
 

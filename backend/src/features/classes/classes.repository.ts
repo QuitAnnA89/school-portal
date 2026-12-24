@@ -1,7 +1,7 @@
 import {
-  classAssignmentRolesForShare,
-  classAssignmentUsersForShare,
   getClassAssignmentError,
+  schoolWriteRolesForShare,
+  userRowsForLock,
 } from '@/features/users/utils/index.js';
 import {
   DB,
@@ -129,10 +129,15 @@ export class ClassesRepository {
     actorId: string,
     teacherId: string | null | undefined,
   ) {
-    await tx.execute(classAssignmentUsersForShare(actorId, teacherId));
+    const teacherIds = teacherId == null ? [] : [teacherId];
+    await tx.execute(userRowsForLock([actorId, ...teacherIds]));
     const rows = await tx
       .select()
-      .from(classAssignmentRolesForShare(actorId, teacherId));
+      .from(
+        schoolWriteRolesForShare(actorId, { teacherIds }).as(
+          'assignment_roles',
+        ),
+      );
     return getClassAssignmentError(rows, teacherId);
   }
 

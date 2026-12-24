@@ -16,11 +16,12 @@ export {
   ROLE_GRANTORS,
 } from './adult-roles.js';
 export type { AdultRole } from './adult-roles.js';
+export { getClassAssignmentError } from './class-assignment-access.js';
 export {
-  classAssignmentRolesForShare,
-  classAssignmentUsersForShare,
-  getClassAssignmentError,
-} from './class-assignment-access.js';
+  hasSchoolWriteRole,
+  schoolWriteRolesForShare,
+} from './school-write-access.js';
+export { userRowsForLock } from './user-rows-for-lock.js';
 export {
   NormalizeIdentifier,
   STUDENT_LOGIN_PATTERN,

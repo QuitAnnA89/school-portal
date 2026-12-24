@@ -11,10 +11,11 @@ import {
   subjects,
   terms,
   users as userRows,
+  users_roles,
   type Weekday,
 } from '@/infrastructure/db/schema/index.js';
 import type { INestApplication } from '@nestjs/common';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { onTestFinished } from 'vitest';
@@ -25,8 +26,10 @@ import {
   deleteUsersByIds,
   lockAcademicYear,
   lockTable,
+  lockUsers,
   readPreviewToken,
   rejectTableWrites,
+  runAfterLoginBlock,
   runInLockQueue,
   type TestUsers,
 } from './utils/index.js';
@@ -899,6 +902,111 @@ describe('Копирование учебного года (e2e)', () => {
       expect(await getAssignments(target)).toEqual(before);
     },
   );
+
+  const prepareClassCopy = async () => {
+    const classNumber = 1;
+    const sourceClassId = await addClass(currentYearId, classNumber);
+    const classFilter = or(
+      eq(classes.id, sourceClassId),
+      and(
+        eq(classes.academic_year_id, targetYearId),
+        eq(classes.class_number, classNumber),
+      ),
+    );
+    onTestFinished(async () => {
+      await db
+        .delete(bell_schedules)
+        .where(
+          inArray(
+            bell_schedules.class_id,
+            db.select({ id: classes.id }).from(classes).where(classFilter),
+          ),
+        );
+      await db.delete(classes).where(classFilter);
+    });
+    const input = {
+      sourceYearId: currentYearId,
+      classNumbers: [classNumber],
+      classes: true,
+    };
+    return { sourceClassId, input };
+  };
+
+  it('сохраняет черновик, если во время ожидания копирования завучу заблокировали вход', async () => {
+    const { input } = await prepareClassCopy();
+    const previewToken = await previewTokenFor(input);
+    const before = await getClasses(targetYearId);
+    const denied = await runAfterLoginBlock(
+      db,
+      lockAcademicYear(targetYearId),
+      users.deputy.id,
+      users.director.id,
+      post({ ...input, previewToken }).expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      }),
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getClasses(targetYearId)).toEqual(before);
+  }, 10_000);
+
+  it('не копирует классы со звонками, если директор во время ожидания потерял роль завуча', async () => {
+    const { sourceClassId, input } = await prepareClassCopy();
+    await addSchedule(sourceClassId, 'monday', '2043-09-01', '08:00');
+    const actorId = users.director.id;
+    const deputyRole = and(
+      eq(users_roles.user_id, actorId),
+      eq(users_roles.role, 'deputy'),
+    );
+    await db.insert(users_roles).values({ user_id: actorId, role: 'deputy' });
+    onTestFinished(async () => {
+      await db.delete(users_roles).where(deputyRole);
+    });
+    const options = { ...input, bellTimes: true };
+    const preview = await post(options, {
+      preview: true,
+      role: 'director',
+    }).expect(200);
+    const body: unknown = preview.body;
+    expect(body).toMatchObject({
+      changes: {
+        classes: [1],
+        bellTimes: [
+          { weekday: 'monday', after: { blocks: [{ startTime: '08:00' }] } },
+        ],
+      },
+    });
+    const before = await getClasses(targetYearId);
+    const [denied] = await runInLockQueue(
+      db,
+      async (tx) => {
+        await lockAcademicYear(targetYearId)(tx);
+        await lockUsers(actorId)(tx);
+        await tx.delete(users_roles).where(deputyRole);
+      },
+      [
+        post(
+          { ...options, previewToken: readPreviewToken(body) },
+          { role: 'director' },
+        )
+          .expect('Content-Type', /json/)
+          .expect(403, {
+            statusCode: 403,
+            message: 'Forbidden resource',
+            error: 'Forbidden',
+          }),
+      ],
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getClasses(targetYearId)).toEqual(before);
+    expect(
+      await db
+        .select({ role: users_roles.role })
+        .from(users_roles)
+        .where(eq(users_roles.user_id, actorId)),
+    ).toEqual([{ role: 'director' }]);
+  }, 10_000);
 
   it('применяет план один раз при двух запросах с одним токеном', async () => {
     await addClass(sourceYearId, 2);

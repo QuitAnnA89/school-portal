@@ -55,6 +55,7 @@ export class SchoolBreaksService {
   async createSchoolBreak(
     { academicYearId, type, name, startDate, endDate }: CreateSchoolBreakDto,
     roles: Role[],
+    actorId: string,
   ): Promise<SchoolBreakResponse> {
     if (!canManageCalendar(roles)) {
       throw new ForbiddenException(
@@ -71,13 +72,19 @@ export class SchoolBreaksService {
 
     this.validateDates(year.start_year, startDate, endDate);
 
-    const created = await this.schoolBreaksRepository.createSchoolBreak({
-      academic_year_id: academicYearId,
-      type,
-      name,
-      start_date: startDate,
-      end_date: endDate,
-    });
+    const created = await this.schoolBreaksRepository.createSchoolBreak(
+      {
+        academic_year_id: academicYearId,
+        type,
+        name,
+        start_date: startDate,
+        end_date: endDate,
+      },
+      actorId,
+    );
+    if (created === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (created === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
@@ -99,6 +106,7 @@ export class SchoolBreaksService {
     id: number,
     { type, name, startDate, endDate }: UpdateSchoolBreakDto,
     roles: Role[],
+    actorId: string,
   ): Promise<SchoolBreakResponse> {
     if (!canManageCalendar(roles)) {
       throw new ForbiddenException(
@@ -140,7 +148,11 @@ export class SchoolBreaksService {
         start_date: startDate,
         end_date: endDate,
       },
+      actorId,
     );
+    if (updated === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (updated === undefined) {
       throw new NotFoundException('Период не найден');
     }
@@ -161,7 +173,11 @@ export class SchoolBreaksService {
     return this.toResponse(updated);
   }
 
-  async deleteSchoolBreak(id: number, roles: Role[]): Promise<void> {
+  async deleteSchoolBreak(
+    id: number,
+    roles: Role[],
+    actorId: string,
+  ): Promise<void> {
     if (!canManageCalendar(roles)) {
       throw new ForbiddenException(
         'Изменять календарь могут только завуч и директор',
@@ -181,7 +197,11 @@ export class SchoolBreaksService {
     const deleted = await this.schoolBreaksRepository.deleteSchoolBreak(
       id,
       year.id,
+      actorId,
     );
+    if (deleted === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (deleted === undefined) {
       throw new NotFoundException('Период не найден');
     }

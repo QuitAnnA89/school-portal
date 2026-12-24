@@ -34,7 +34,7 @@ export class SubjectsController {
     @Body() dto: CreateSubjectDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<SubjectResponse> {
-    return this.subjectsService.create(dto, user.roles);
+    return this.subjectsService.create(dto, user.roles, user.sub);
   }
 
   @Patch(':id')
@@ -44,13 +44,16 @@ export class SubjectsController {
     @Body() dto: UpdateSubjectDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<SubjectResponse> {
-    return this.subjectsService.update(id, dto, user.roles);
+    return this.subjectsService.update(id, dto, user.roles, user.sub);
   }
 
   @Delete(':id')
   @HttpCode(204)
   @Roles('director', 'deputy')
-  async delete(@Param() { id }: SubjectIdParamsDto): Promise<void> {
-    await this.subjectsService.delete(id);
+  async delete(
+    @Param() { id }: SubjectIdParamsDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<void> {
+    await this.subjectsService.delete(id, user.sub);
   }
 }

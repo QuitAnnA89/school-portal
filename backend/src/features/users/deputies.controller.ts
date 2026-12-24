@@ -1,14 +1,7 @@
-import { StrictQuery } from '@/common/decorators/index.js';
+import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Post,
-} from '@nestjs/common';
+import { Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { DeputiesService } from './deputies.service.js';
 import {
   CreateDeputyDto,
@@ -37,7 +30,7 @@ export class DeputiesController {
   @Post('preview')
   @HttpCode(HttpStatus.OK)
   async preview(
-    @Body() dto: PreviewDeputyDto,
+    @StrictBody(PreviewDeputyDto) dto: PreviewDeputyDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<DeputyPreviewResponse> {
     return this.deputiesService.preview(dto, user.sub);
@@ -45,7 +38,7 @@ export class DeputiesController {
 
   @Post()
   async create(
-    @Body() dto: CreateDeputyDto,
+    @StrictBody(CreateDeputyDto) dto: CreateDeputyDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<DeputyResponse> {
     return this.deputiesService.create(dto, user.sub);

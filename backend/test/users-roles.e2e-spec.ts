@@ -334,6 +334,12 @@ describe('Выдача ролей пользователям (e2e)', () => {
       { role: 'teacher', roles: ['admin'] },
       ['property roles should not exist'],
     ],
+    [
+      'лишний constructor',
+      undefined,
+      { role: 'teacher', constructor: 'extra' },
+      ['property constructor should not exist'],
+    ],
   ] as const)('отклоняет %s', async (_label, id, body, message) => {
     const before = await getAssignments(refusalTargetId);
     await post(id ?? refusalTargetId, body, auth('deputy')).expect(400, {

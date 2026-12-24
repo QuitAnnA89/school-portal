@@ -20,6 +20,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
+  enrollAlongsideHomeroomAssignment,
   lockTable,
   login,
   rejectTableWrites,
@@ -34,6 +35,7 @@ const logins = {
   gap: 'belov.p2',
   third: 'belov.p3',
   race: 'voronov.i',
+  assignmentRace: 'borisova.race',
   afterRace: 'voronov.i2',
   denied: 'denied.users.create',
   invalid: 'invalid.users.create',
@@ -644,6 +646,65 @@ describe('Создание пользователей (e2e)', () => {
       expect(await getCreationState()).toEqual(before);
     },
   );
+
+  it('отклоняет лишний constructor при создании ученика', async () => {
+    const before = await getCreationState();
+    await post(studentsPath, { ...studentForm, constructor: 'extra' }, 'deputy')
+      .expect('Content-Type', /json/)
+      .expect(400, {
+        statusCode: 400,
+        message: ['property constructor should not exist'],
+        error: 'Bad Request',
+      });
+    expect(await getCreationState()).toEqual(before);
+  });
+
+  it('сохраняет назначение руководителя и создание ученика при одновременных запросах одного завуча', async () => {
+    const input = {
+      ...studentForm,
+      classId: januaryClassId,
+      login: logins.assignmentRace,
+    };
+    onTestFinished(async () => {
+      const accounts = await getAccounts(input.login);
+      const ids = accounts.map(({ id }) => id);
+      await db
+        .delete(class_students)
+        .where(inArray(class_students.student_id, ids));
+      await deleteUsersByIds(db, ids);
+    });
+    const created = await enrollAlongsideHomeroomAssignment(
+      app,
+      db,
+      actors,
+      { id: januaryClassId, academicYearId: yearIds[1], classNumber: 2 },
+      post(studentsPath, input, 'deputy'),
+    );
+    const accounts = await getAccounts(input.login);
+    expect(accounts).toEqual([
+      { id: expect.any(String), name: input.name, role: 'student' },
+    ]);
+    const [{ id: studentId }] = accounts;
+    const body: unknown = created.body;
+    expect(body).toEqual({
+      id: studentId,
+      email: null,
+      login: input.login,
+      name: input.name,
+      lastName: input.lastName,
+      middleName: null,
+      roles: ['student'],
+    });
+    expect(await getPeriods(eq(class_students.student_id, studentId))).toEqual([
+      {
+        id: expect.any(String),
+        classId: input.classId,
+        studentId,
+        startDate: input.startDate,
+        endDate: null,
+      },
+    ]);
+  }, 10_000);
 
   it('откатывает аккаунт и роль при ошибке вставки периода в PostgreSQL', async () => {
     const before = await getCreationState();

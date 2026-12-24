@@ -1,10 +1,9 @@
 import { ReloginRequiredException } from '@/common/exceptions/index.js';
-import { StrictQuery } from '@/common/decorators/index.js';
+import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import { CLASS_ENROLLMENT_ROLES } from '@/features/class-students/utils/index.js';
 import {
-  Body,
   Controller,
   Get,
   HttpCode,
@@ -44,7 +43,7 @@ export class UsersController {
   @HttpCode(HttpStatus.OK)
   @Roles('deputy', 'director', 'admin')
   async suggestStudentLogin(
-    @Body() dto: SuggestStudentLoginDto,
+    @StrictBody(SuggestStudentLoginDto) dto: SuggestStudentLoginDto,
   ): Promise<StudentLoginResponse> {
     return this.usersService.getSuggestedStudentLogin(dto);
   }
@@ -52,7 +51,7 @@ export class UsersController {
   @Post('students')
   @Roles(...CLASS_ENROLLMENT_ROLES)
   async createStudent(
-    @Body() dto: CreateStudentDto,
+    @StrictBody(CreateStudentDto) dto: CreateStudentDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<ResponseUser> {
     return this.usersService.createStudent(dto, user.sub);
@@ -61,7 +60,7 @@ export class UsersController {
   @Post('adults')
   @Roles(...ROLE_GRANTORS)
   async createAdult(
-    @Body() dto: CreateAdultDto,
+    @StrictBody(CreateAdultDto) dto: CreateAdultDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<ResponseUser> {
     return this.usersService.createAdult(dto, user.sub);
@@ -71,7 +70,7 @@ export class UsersController {
   @Roles(...ROLE_GRANTORS)
   async grantRole(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body() dto: GrantRoleDto,
+    @StrictBody(GrantRoleDto) dto: GrantRoleDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<ResponseUser> {
     return this.usersService.grantRole(userId, dto, user.sub);

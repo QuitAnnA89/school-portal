@@ -1,4 +1,4 @@
-import { StrictQuery } from '@/common/decorators/index.js';
+import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { EmptyBodyPipe } from '@/common/pipes/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
@@ -32,7 +32,7 @@ export class AdministratorsController {
   @Roles('admin')
   @HttpCode(HttpStatus.OK)
   async preview(
-    @Body() dto: PreviewAdminChangeDto,
+    @StrictBody(PreviewAdminChangeDto) dto: PreviewAdminChangeDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<AdminChangePreviewResponse> {
     return this.administratorsService.preview(dto, user.sub);
@@ -41,7 +41,7 @@ export class AdministratorsController {
   @Post()
   @Roles('admin')
   async create(
-    @Body() dto: CreateAdminChangeDto,
+    @StrictBody(CreateAdminChangeDto) dto: CreateAdminChangeDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<AdminChangeResponse> {
     return this.administratorsService.create(dto, user.sub);

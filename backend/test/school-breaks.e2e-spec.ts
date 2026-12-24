@@ -19,6 +19,7 @@ import {
   deleteTestUsers,
   lockAcademicYear,
   lockTable,
+  runAfterLoginBlock,
   runInLockQueue,
   runWithLock,
   type TestUsers,
@@ -486,6 +487,24 @@ describe('Каникулы и праздники (e2e)', () => {
       expect(await getSchoolBreakRows(currentYearId)).toEqual([]);
     },
   );
+
+  it('не создаёт праздник, если во время ожидания записи завучу заблокировали вход', async () => {
+    onTestFinished(removeCurrentBreaks);
+    const before = await getSchoolBreakRows(currentYearId);
+    const denied = await runAfterLoginBlock(
+      db,
+      lockAcademicYear(currentYearId),
+      users.deputy.id,
+      users.director.id,
+      createSchoolBreak(holiday(currentYearId, '2083-11-04')).expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      }),
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getSchoolBreakRows(currentYearId)).toEqual(before);
+  }, 10_000);
 
   it('при конкурентном создании сохраняет один из пересекающихся периодов', async () => {
     onTestFinished(removeCurrentBreaks);

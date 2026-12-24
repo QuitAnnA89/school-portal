@@ -29,6 +29,7 @@ export class SubjectsService {
   async create(
     { name, additionalGradeTypeIds }: CreateSubjectDto,
     roles: Role[],
+    actorId: string,
   ): Promise<SubjectResponse> {
     if (
       additionalGradeTypeIds !== undefined &&
@@ -42,8 +43,12 @@ export class SubjectsService {
 
     const created = await this.subjectsRepository.create(
       { name },
+      actorId,
       additionalGradeTypeIds,
     );
+    if (created === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (created === 'invalid-grade-types') {
       throw new BadRequestException('Недопустимый дополнительный тип работы');
     }
@@ -54,6 +59,7 @@ export class SubjectsService {
     id: number,
     { name, additionalGradeTypeIds }: UpdateSubjectDto,
     roles: Role[],
+    actorId: string,
   ): Promise<SubjectResponse> {
     if (name === undefined && additionalGradeTypeIds === undefined) {
       throw new BadRequestException(
@@ -73,8 +79,12 @@ export class SubjectsService {
     const updated = await this.subjectsRepository.update(
       id,
       name,
+      actorId,
       additionalGradeTypeIds,
     );
+    if (updated === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (updated === 'invalid-grade-types') {
       throw new BadRequestException('Недопустимый дополнительный тип работы');
     }
@@ -85,8 +95,11 @@ export class SubjectsService {
     return { id: updated.id, name: updated.name };
   }
 
-  async delete(id: number): Promise<void> {
-    const deleted = await this.subjectsRepository.delete(id);
+  async delete(id: number, actorId: string): Promise<void> {
+    const deleted = await this.subjectsRepository.delete(id, actorId);
+    if (deleted === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (deleted === undefined) {
       throw new NotFoundException('Предмет не найден');
     }

@@ -1,3 +1,4 @@
+import { StrictBody } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
@@ -46,7 +47,7 @@ export class AcademicYearsController {
   @HttpCode(200)
   @Roles('director', 'deputy')
   async previewNextYear(
-    @Body() { currentYearId }: PreviewNextYearDto,
+    @StrictBody(PreviewNextYearDto) { currentYearId }: PreviewNextYearDto,
   ): Promise<NextYearPreviewResponse> {
     return this.academicYearsService.previewNextYear(currentYearId);
   }
@@ -55,7 +56,7 @@ export class AcademicYearsController {
   @HttpCode(200)
   @Roles('director', 'deputy')
   async startNextYear(
-    @Body() dto: StartNextYearDto,
+    @StrictBody(StartNextYearDto) dto: StartNextYearDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<AcademicYearsResponse> {
     return this.academicYearsService.startNextYear(dto, user.sub);
@@ -72,6 +73,7 @@ export class AcademicYearsController {
       id,
       maxClassNumber,
       user.roles,
+      user.sub,
     );
   }
 }

@@ -60,6 +60,7 @@ export class BellTimesService {
   async saveBellTimes(
     { academicYearId, days }: SaveBellTimesDto,
     roles: Role[],
+    actorId: string,
   ): Promise<BellScheduleResponse[]> {
     if (!roles.includes('deputy')) {
       throw new ForbiddenException('Настраивать звонки может только завуч');
@@ -96,7 +97,11 @@ export class BellTimesService {
     const saved = await this.bellTimesRepository.saveSchedules(
       academicYearId,
       schedules,
+      actorId,
     );
+    if (saved === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (saved === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }
@@ -212,12 +217,22 @@ export class BellTimesService {
     return { academicYearId, days };
   }
 
-  async deleteBellSchedule(id: number, roles: Role[]): Promise<void> {
+  async deleteBellSchedule(
+    id: number,
+    roles: Role[],
+    actorId: string,
+  ): Promise<void> {
     if (!roles.includes('deputy')) {
       throw new ForbiddenException('Настраивать звонки может только завуч');
     }
 
-    const deleted = await this.bellTimesRepository.deleteBellSchedule(id);
+    const deleted = await this.bellTimesRepository.deleteBellSchedule(
+      id,
+      actorId,
+    );
+    if (deleted === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (deleted === 'not-found') {
       throw new NotFoundException('Расписание звонков не найдено');
     }

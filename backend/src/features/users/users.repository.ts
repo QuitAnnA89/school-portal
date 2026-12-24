@@ -1,3 +1,4 @@
+import { classesInYearForKeyShare } from '@/features/classes/utils/index.js';
 import { academicYearStateFields } from '@/features/academic-years/utils/index.js';
 import type { validateEnrollment } from '@/features/class-students/utils/index.js';
 import {
@@ -299,16 +300,22 @@ export class UsersRepository {
   ) {
     return this.db.transaction(async (tx) => {
       const [year] = await tx
-        .select(academicYearStateFields)
+        .select({ id: academic_years.id, ...academicYearStateFields })
         .from(academic_years)
         .innerJoin(classes, eq(classes.academic_year_id, academic_years.id))
         .where(eq(classes.id, enrollment.class_id))
-        .for('share', { of: [academic_years, classes] });
+        .for('share', { of: academic_years });
       if (year === undefined) {
         return undefined;
       }
 
       const actorRoles = await this.lockActorRoles(tx, actorId);
+      const lockedClasses = await tx.execute(
+        classesInYearForKeyShare(year.id, [enrollment.class_id]),
+      );
+      if (lockedClasses.rows.length === 0) {
+        return undefined;
+      }
       validate(year, actorRoles, enrollment.start_date);
 
       const user = await this.insertUserWithRoles(tx, data, ['student']);
@@ -487,11 +494,17 @@ export class UsersRepository {
               total: tx.$count(this.findDeputyHistory().as('deputy_history')),
             })
             .from(users)
-            .where(inArray(users.id, participants))
+            .where(
+              and(
+                inArray(users.id, participants),
+                noLoginBlockCondition(users.id),
+              ),
+            )
         : [];
-    const account = (id: string | undefined) => {
+    const account = (id: string | undefined, participant: boolean) => {
       const profile = profiles.find((row) => row.id === id);
-      if (profile === undefined) {
+      const entry = history.find((row) => row.userId === id);
+      if (profile === undefined || (participant && entry === undefined)) {
         return undefined;
       }
       return {
@@ -505,14 +518,14 @@ export class UsersRepository {
             endDate,
             createdAt,
           })),
-        historyCount: history.find((row) => row.userId === id)?.total ?? 0,
+        historyCount: entry?.total ?? 0,
       };
     };
 
     return {
-      actor: account(actorId),
-      previous: account(previousUserId),
-      successor: account(userId),
+      actor: account(actorId, false),
+      previous: account(previousUserId, true),
+      successor: account(userId, true),
       today: roles.at(0)?.today,
     };
   }

@@ -1,6 +1,6 @@
 import type { Database, Transaction } from '@/infrastructure/db/index.js';
-import { academic_years } from '@/infrastructure/db/schema/index.js';
-import { eq, sql } from 'drizzle-orm';
+import { academic_years, users } from '@/infrastructure/db/schema/index.js';
+import { eq, inArray, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { Test } from 'supertest';
 import { vi } from 'vitest';
@@ -17,6 +17,16 @@ export function lockAcademicYear(id: number): AcquireLock {
       .select({ id: academic_years.id })
       .from(academic_years)
       .where(eq(academic_years.id, id))
+      .for('update');
+}
+
+export function lockUsers(...ids: string[]): AcquireLock {
+  return (tx) =>
+    tx
+      .select({ id: users.id })
+      .from(users)
+      .where(inArray(users.id, ids))
+      .orderBy(users.id)
       .for('update');
 }
 

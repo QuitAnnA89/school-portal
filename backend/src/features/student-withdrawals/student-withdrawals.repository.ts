@@ -1,3 +1,4 @@
+import { classesInYearForKeyShare } from '@/features/classes/utils/index.js';
 import {
   academicYearStateFields,
   getAcademicYearBounds,
@@ -169,26 +170,22 @@ export class StudentWithdrawalsRepository {
         .where(inArray(academic_years.id, [origin.yearId, targetYearId]))
         .orderBy(academic_years.id)
         .for('share');
+      const accounts = await this.lockAccounts(
+        tx,
+        actorId,
+        origin.studentId,
+        false,
+      );
       if (readmission !== undefined) {
-        const [target] = await tx
-          .select({ id: classes.id })
-          .from(classes)
-          .where(
-            and(
-              eq(classes.id, readmission.classId),
-              eq(classes.academic_year_id, targetYearId),
-            ),
-          )
-          .for('share');
-        if (target === undefined) {
+        const lockedClasses = await tx.execute(
+          classesInYearForKeyShare(targetYearId, [readmission.classId]),
+        );
+        if (lockedClasses.rows.length === 0) {
           return 'class-not-found' as const;
         }
       }
 
-      if (
-        (await this.lockAccounts(tx, actorId, origin.studentId, false)) ===
-        undefined
-      ) {
+      if (accounts === undefined) {
         return 'forbidden' as const;
       }
 

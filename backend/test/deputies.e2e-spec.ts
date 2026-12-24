@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword } from '@/common/security/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
+  account_blocks,
   deputy_appointments,
   refresh_tokens,
   type Role,
@@ -164,6 +165,9 @@ describe('Назначение завучей (e2e)', () => {
             inArray(deputy_appointments.previous_user_id, ids),
           ),
         );
+      await db
+        .delete(account_blocks)
+        .where(inArray(account_blocks.user_id, extras));
       await deleteUsersByIds(db, extras);
       await deleteTestUsers(db, actors);
     } finally {
@@ -680,6 +684,14 @@ describe('Назначение завучей (e2e)', () => {
         { userId, password: 'password' },
         ['property password should not exist'],
       ],
+      [
+        { userId, constructor: 'extra' },
+        ['property constructor should not exist'],
+      ],
+      [
+        { newUser: { ...newUser, constructor: 'extra' } },
+        ['newUser.property constructor should not exist'],
+      ],
       [{ userId, startDate: today }, 'Укажите обе даты временного назначения'],
       [
         { userId, startDate: null, endDate: today },
@@ -734,7 +746,47 @@ describe('Назначение завучей (e2e)', () => {
     });
     expect(await getRoles(userId)).toEqual(before);
     expect(await getHistory(userId)).toEqual([]);
+    expect(await db.$count(users, eq(users.email, newUser.email))).toBe(0);
   });
+
+  it.each([
+    ['преемника', 'successor', 'Пользователь не найден'],
+    ['прежнего завуча', 'previous', 'Прежний завуч не найден'],
+  ] as const)(
+    'отклоняет новый предпросмотр и старое подтверждение после блокировки %s',
+    async (_label, participant, message) => {
+      const previous = await seedAdult(`blocked-${participant}-previous`, [
+        'deputy',
+        'teacher',
+      ]);
+      const successor = await seedAdult(`blocked-${participant}-successor`, [
+        'teacher',
+      ]);
+      await login(app, previous.email, 'password');
+      const input = { userId: successor.id, previousUserId: previous.id };
+      const token = await tokenFor(input);
+      const userId = participant === 'previous' ? previous.id : successor.id;
+      await post('/account-blocks', { userId }).expect(201);
+
+      const ids = [previous.id, successor.id];
+      const roles = await getRoles(...ids);
+      const history = await getHistory(...ids);
+      const signIns = await getSignIns(previous.id);
+      await preview(input).expect(404, {
+        statusCode: 404,
+        message,
+        error: 'Not Found',
+      });
+      await confirm(input, token).expect(404, {
+        statusCode: 404,
+        message,
+        error: 'Not Found',
+      });
+      expect(await getRoles(...ids)).toEqual(roles);
+      expect(await getHistory(...ids)).toEqual(history);
+      expect(await getSignIns(previous.id)).toEqual(signIns);
+    },
+  );
 
   it('отклоняет ученика, отсутствующего, удалённого и взрослого без ролей и истории', async () => {
     const deleted = await seedAdult('deleted', ['parent']);

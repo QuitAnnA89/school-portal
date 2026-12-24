@@ -2,7 +2,6 @@ import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
-  Body,
   Controller,
   Get,
   Param,
@@ -42,7 +41,7 @@ export class ClassStudentsController {
   @Roles(...CLASS_ENROLLMENT_ROLES)
   async create(
     @Param('classId', ParseUUIDPipe) classId: string,
-    @Body() dto: CreateClassStudentDto,
+    @StrictBody(CreateClassStudentDto) dto: CreateClassStudentDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<ClassStudentResponse> {
     return this.classStudentsService.create(classId, dto, user.sub);

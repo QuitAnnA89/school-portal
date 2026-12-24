@@ -50,20 +50,29 @@ export class AcademicYearCopyService {
     targetId: number,
     dto: CopyAcademicYearDto,
     roles: Role[],
+    actorId: string,
   ): Promise<AcademicYearCopyResponse> {
     this.checkSelection(targetId, dto, roles);
-    const changes = await this.repository.apply(targetId, dto, (snapshot) => {
-      if (dto.previewToken !== getPreviewToken(targetId, dto, snapshot)) {
-        throw new ConflictException(
-          'Данные изменились. Повторите предварительный просмотр',
-        );
-      }
-      const plan = this.plan(targetId, dto, snapshot);
-      if (plan.conflicts.length > 0) {
-        throw new ConflictException('Устраните конфликты перед копированием');
-      }
-      return plan;
-    });
+    const changes = await this.repository.apply(
+      targetId,
+      dto,
+      actorId,
+      (snapshot) => {
+        if (dto.previewToken !== getPreviewToken(targetId, dto, snapshot)) {
+          throw new ConflictException(
+            'Данные изменились. Повторите предварительный просмотр',
+          );
+        }
+        const plan = this.plan(targetId, dto, snapshot);
+        if (plan.conflicts.length > 0) {
+          throw new ConflictException('Устраните конфликты перед копированием');
+        }
+        return plan;
+      },
+    );
+    if (changes === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     return {
       sourceYearId: dto.sourceYearId,
       targetYearId: targetId,

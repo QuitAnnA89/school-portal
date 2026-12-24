@@ -1,4 +1,8 @@
 import {
+  schoolWriteRolesForShare,
+  userRowsForLock,
+} from '@/features/users/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -33,51 +37,66 @@ export class SubjectsRepository {
     return rows.at(0);
   }
 
-  async create(data: Pick<NewSubject, 'name'>, gradeTypeIds: number[] = []) {
-    if (gradeTypeIds.length === 0) {
-      return this.insertSubject(data);
-    }
-
+  async create(
+    data: Pick<NewSubject, 'name'>,
+    actorId: string,
+    gradeTypeIds: number[] = [],
+  ) {
     return this.db.transaction(async (tx) => {
-      if (!(await this.lockAndCheckAdditionalGradeTypes(tx, gradeTypeIds))) {
+      const validGradeTypes =
+        gradeTypeIds.length === 0 ||
+        (await this.lockAndCheckAdditionalGradeTypes(tx, gradeTypeIds));
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
+      }
+
+      if (!validGradeTypes) {
         return 'invalid-grade-types' as const;
       }
 
-      const created = await this.insertSubject(data, tx);
-      await this.insertGradeTypeLinks(tx, created.id, gradeTypeIds);
+      const [created] = await tx
+        .insert(subjects)
+        .values(data)
+        .returning(this.getSubjectFields());
+      if (gradeTypeIds.length > 0) {
+        await this.insertGradeTypeLinks(tx, created.id, gradeTypeIds);
+      }
       return created;
     });
   }
 
-  async update(id: number, name: string | undefined, gradeTypeIds?: number[]) {
-    if (gradeTypeIds === undefined) {
-      const rows = await this.db
-        .update(subjects)
-        .set({ name })
-        .where(eq(subjects.id, id))
-        .returning(this.getSubjectFields());
-      return rows.at(0);
-    }
-
+  async update(
+    id: number,
+    name: string | undefined,
+    actorId: string,
+    gradeTypeIds?: number[],
+  ) {
     return this.db.transaction(async (tx) => {
       const [subject] = await tx
         .select(this.getSubjectFields())
         .from(subjects)
         .where(eq(subjects.id, id))
-        .for('update');
+        .for('no key update');
+      const validGradeTypes =
+        subject === undefined ||
+        !gradeTypeIds?.length ||
+        (await this.lockAndCheckAdditionalGradeTypes(tx, gradeTypeIds));
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
+      }
+
       if (subject === undefined) {
         return undefined;
       }
-
-      if (
-        gradeTypeIds.length > 0 &&
-        !(await this.lockAndCheckAdditionalGradeTypes(tx, gradeTypeIds))
-      ) {
+      if (!validGradeTypes) {
         return 'invalid-grade-types' as const;
       }
 
       if (name !== undefined) {
         await tx.update(subjects).set({ name }).where(eq(subjects.id, id));
+      }
+      if (gradeTypeIds === undefined) {
+        return { id: subject.id, name: name ?? subject.name };
       }
       await tx
         .delete(grade_type_subjects)
@@ -90,29 +109,37 @@ export class SubjectsRepository {
     });
   }
 
-  async delete(id: number) {
-    const rows = await this.db
-      .delete(subjects)
-      .where(eq(subjects.id, id))
-      .returning({ id: subjects.id });
+  async delete(id: number, actorId: string) {
+    return this.db.transaction(async (tx) => {
+      const [subject] = await tx
+        .select({ id: subjects.id })
+        .from(subjects)
+        .where(eq(subjects.id, id))
+        .for('update');
+      if (!(await this.hasActorWriteAccess(tx, actorId))) {
+        return 'forbidden' as const;
+      }
 
-    return rows.at(0);
+      if (subject === undefined) {
+        return undefined;
+      }
+
+      const [deleted] = await tx
+        .delete(subjects)
+        .where(eq(subjects.id, subject.id))
+        .returning({ id: subjects.id });
+      return deleted;
+    });
+  }
+
+  private async hasActorWriteAccess(tx: Transaction, actorId: string) {
+    await tx.execute(userRowsForLock([actorId]));
+    const roles = await tx.execute(schoolWriteRolesForShare(actorId));
+    return roles.rows.length > 0;
   }
 
   private getSubjectFields() {
     return { id: subjects.id, name: subjects.name };
-  }
-
-  private async insertSubject(
-    data: Pick<NewSubject, 'name'>,
-    tx?: Transaction,
-  ) {
-    const db = tx ?? this.db;
-    const [created] = await db
-      .insert(subjects)
-      .values(data)
-      .returning(this.getSubjectFields());
-    return created;
   }
 
   private async lockAndCheckAdditionalGradeTypes(

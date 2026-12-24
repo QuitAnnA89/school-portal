@@ -6,10 +6,15 @@ export { rejectTableWrites } from './reject-table-writes.js';
 export {
   lockAcademicYear,
   lockTable,
+  lockUsers,
   runInLockQueue,
   runOperationsWithLock,
   runWithLock,
 } from './run-with-lock.js';
+export {
+  enrollAlongsideHomeroomAssignment,
+  runAfterLoginBlock,
+} from './school-write-races.js';
 export {
   createTestUsers,
   deleteTestUsers,

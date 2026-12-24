@@ -155,6 +155,7 @@ export class AcademicYearsService {
     id: number,
     maxClassNumber: number,
     userRoles: Role[],
+    actorId: string,
   ): Promise<AcademicYearResponse> {
     if (!userRoles.includes('director') && !userRoles.includes('deputy')) {
       throw new ForbiddenException(
@@ -165,7 +166,11 @@ export class AcademicYearsService {
     const updated = await this.academicYearsRepository.updateMaxClassNumber(
       id,
       maxClassNumber,
+      actorId,
     );
+    if (updated === 'forbidden') {
+      throw new ForbiddenException('Forbidden resource');
+    }
     if (updated === 'year-not-found') {
       throw new NotFoundException('Учебный год не найден');
     }

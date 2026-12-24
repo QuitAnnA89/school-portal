@@ -28,6 +28,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   deleteUsersByIds,
+  enrollAlongsideHomeroomAssignment,
   lockAcademicYear,
   login,
   readPreviewToken,
@@ -991,6 +992,41 @@ describe('Выбытие учеников (e2e)', () => {
     expect(await getPeriods(student.id)).toEqual(before);
     expect(await getWithdrawals(period.id)).toEqual([withdrawal]);
   });
+
+  it('сохраняет назначение руководителя и повторное зачисление при одновременных запросах одного завуча', async () => {
+    const { student } = await seedStudent('assignment.race');
+    const { period, withdrawal } = await seedWithdrawal(student.id);
+    const readmission = { classId, startDate: readmissionDate };
+    const [closed] = await getPeriods(student.id);
+    const readmitted = await enrollAlongsideHomeroomAssignment(
+      app,
+      db,
+      actors,
+      { id: classId, academicYearId: yearId, classNumber },
+      post(`${path}/${withdrawal.id}/readmit`, readmission),
+    );
+    const periods = await getPeriods(student.id);
+    expect(periods).toEqual([
+      closed,
+      {
+        id: expect.any(String),
+        ...readmission,
+        studentId: student.id,
+        endDate: null,
+      },
+    ]);
+    const [, newPeriod] = periods;
+    const body: unknown = readmitted.body;
+    expect(body).toEqual(newPeriod);
+    expect(await getWithdrawals(period.id)).toEqual([
+      {
+        ...withdrawal,
+        new_class_student_id: newPeriod.id,
+        resolved_by: actors.deputy.id,
+        resolved_at: expect.any(Date),
+      },
+    ]);
+  }, 10_000);
 
   it('разрешает выбытие один раз, когда приём и отмена ожидают одну блокировку', async () => {
     const { student } = await seedStudent('completion.race');

@@ -1,3 +1,4 @@
+import { classesInYearForKeyShare } from '@/features/classes/utils/index.js';
 import { academicYearStateFields } from '@/features/academic-years/utils/index.js';
 import {
   activeRoleCondition,
@@ -70,7 +71,7 @@ export class ClassStudentsRepository {
         .from(academic_years)
         .innerJoin(classes, eq(classes.academic_year_id, academic_years.id))
         .where(eq(classes.id, data.class_id))
-        .for('share', { of: [academic_years, classes] });
+        .for('share', { of: academic_years });
       if (year === undefined) {
         return 'class-not-found' as const;
       }
@@ -80,6 +81,12 @@ export class ClassStudentsRepository {
         actorId,
         data.student_id,
       );
+      const lockedClasses = await tx.execute(
+        classesInYearForKeyShare(year.id, [data.class_id]),
+      );
+      if (lockedClasses.rows.length === 0) {
+        return 'class-not-found' as const;
+      }
       const actorRoles = await this.lockEnrollmentRoles(tx, actorId, lockedIds);
       const yearEndDate = validate(year, actorRoles, data.start_date);
       if (!lockedIds.includes(data.student_id)) {
@@ -148,9 +155,10 @@ export class ClassStudentsRepository {
           actorId,
           studentId,
         );
-        if (
-          !(await this.lockClassesInYear(tx, year.id, classId, targetClassId))
-        ) {
+        const lockedClasses = await tx.execute(
+          classesInYearForKeyShare(year.id, [classId, targetClassId]),
+        );
+        if (lockedClasses.rows.length !== 2) {
           return 'class-not-found' as const;
         }
 
@@ -241,28 +249,6 @@ export class ClassStudentsRepository {
       .where(eq(classes.id, classId))
       .for('share', { of: academic_years });
     return year;
-  }
-
-  private async lockClassesInYear(
-    tx: Transaction,
-    yearId: number,
-    classId: string,
-    targetClassId: string,
-  ) {
-    // KEY SHARE защищает ключи классов до записи периода.
-    // Как при смене руководителя, аккаунты блокируются раньше классов.
-    const lockedClasses = await tx
-      .select({ id: classes.id })
-      .from(classes)
-      .where(
-        and(
-          eq(classes.academic_year_id, yearId),
-          inArray(classes.id, [classId, targetClassId]),
-        ),
-      )
-      .orderBy(classes.id)
-      .for('key share');
-    return lockedClasses.length === 2;
   }
 
   private async lockAccountsForEnrollment(

@@ -68,8 +68,9 @@ describe('TermsService', () => {
     service = module.get(TermsService);
   });
 
+  const actorId = '00000000-0000-4000-8000-000000000001';
   const saveTerms = (terms: TermInput[], academicYearId = 1) =>
-    service.save({ academicYearId, terms });
+    service.save({ academicYearId, terms }, actorId);
 
   describe('save', () => {
     it.each([
@@ -217,11 +218,15 @@ describe('TermsService', () => {
 
       const result = await saveTerms([terms[2], terms[0], terms[1]], 7);
 
-      expect(repository.save).toHaveBeenCalledWith(7, [
-        { number: 1, start_date: '2027-09-01', end_date: '2027-09-30' },
-        { number: 2, start_date: '2027-10-15', end_date: '2028-02-29' },
-        { number: 3, start_date: '2028-03-01', end_date: '2028-08-31' },
-      ]);
+      expect(repository.save).toHaveBeenCalledWith(
+        7,
+        [
+          { number: 1, start_date: '2027-09-01', end_date: '2027-09-30' },
+          { number: 2, start_date: '2027-10-15', end_date: '2028-02-29' },
+          { number: 3, start_date: '2028-03-01', end_date: '2028-08-31' },
+        ],
+        actorId,
+      );
       expect(result).toEqual([
         { id: 11, academicYearId: 7, ...terms[0] },
         { id: 12, academicYearId: 7, ...terms[1] },

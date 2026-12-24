@@ -17,6 +17,7 @@ import {
   createTestUsers,
   deleteTestUsers,
   lockTable,
+  runAfterLoginBlock,
   runWithLock,
   type TestUsers,
 } from './utils/index.js';
@@ -175,6 +176,24 @@ describe('Предметы (e2e)', () => {
     await deleteSubject(row.id, 'deputy').expect(204, '');
     expect(await getSubjectRows()).toEqual([keep]);
   });
+
+  it('сохраняет предмет, если во время ожидания переименования директору заблокировали вход', async () => {
+    const [subject] = await seedSubjects('Биология');
+    const before = await getSubjectRows();
+    const denied = await runAfterLoginBlock(
+      db,
+      lockTable(subjects),
+      users.director.id,
+      users.admin.id,
+      updateSubject(subject.id, { name: 'Ботаника' }, 'director').expect(403, {
+        statusCode: 403,
+        message: 'Forbidden resource',
+        error: 'Forbidden',
+      }),
+    );
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getSubjectRows()).toEqual(before);
+  }, 10_000);
 
   it('отклоняет неверные поля и сохраняет исходный предмет', async () => {
     const [subject] = await seedSubjects('Исходный');

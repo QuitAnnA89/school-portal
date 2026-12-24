@@ -1,4 +1,4 @@
-import { StrictQuery } from '@/common/decorators/index.js';
+import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { EmptyBodyPipe } from '@/common/pipes/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
@@ -35,14 +35,14 @@ export class StudentWithdrawalsController {
   @Post('preview')
   @HttpCode(HttpStatus.OK)
   async preview(
-    @Body() dto: PreviewWithdrawalDto,
+    @StrictBody(PreviewWithdrawalDto) dto: PreviewWithdrawalDto,
   ): Promise<WithdrawalPreviewResponse> {
     return this.withdrawalsService.preview(dto);
   }
 
   @Post()
   async create(
-    @Body() dto: CreateWithdrawalDto,
+    @StrictBody(CreateWithdrawalDto) dto: CreateWithdrawalDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<WithdrawalResponse> {
     return this.withdrawalsService.create(dto, user.sub);
@@ -68,7 +68,7 @@ export class StudentWithdrawalsController {
   @Post(':id/readmit')
   async readmit(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReadmitStudentDto,
+    @StrictBody(ReadmitStudentDto) dto: ReadmitStudentDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<ClassStudentResponse> {
     return this.withdrawalsService.readmit(id, dto, user.sub);

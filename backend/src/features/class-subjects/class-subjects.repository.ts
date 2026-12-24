@@ -1,7 +1,7 @@
 import {
-  classAssignmentRolesForShare,
-  classAssignmentUsersForShare,
   getClassAssignmentError,
+  schoolWriteRolesForShare,
+  userRowsForLock,
 } from '@/features/users/utils/index.js';
 import {
   DB,
@@ -57,6 +57,13 @@ export class ClassSubjectsRepository {
       if (yearError !== undefined) {
         return yearError;
       }
+      // Вставка ссылается на предмет по FK. Берём эту блокировку до пользователей,
+      // в том же порядке, что при удалении и копировании предметов.
+      const [subject] = await tx
+        .select({ id: subjects.id })
+        .from(subjects)
+        .where(eq(subjects.id, data.subject_id))
+        .for('key share');
       const assignmentError = await this.checkAssignmentAccess(
         tx,
         actorId,
@@ -64,6 +71,10 @@ export class ClassSubjectsRepository {
       );
       if (assignmentError !== undefined) {
         return assignmentError;
+      }
+
+      if (subject === undefined) {
+        return 'subject-not-found' as const;
       }
 
       const [created] = await tx
@@ -158,10 +169,15 @@ export class ClassSubjectsRepository {
     actorId: string,
     teacherId: string | null | undefined,
   ) {
-    await tx.execute(classAssignmentUsersForShare(actorId, teacherId));
+    const teacherIds = teacherId == null ? [] : [teacherId];
+    await tx.execute(userRowsForLock([actorId, ...teacherIds]));
     const rows = await tx
       .select()
-      .from(classAssignmentRolesForShare(actorId, teacherId));
+      .from(
+        schoolWriteRolesForShare(actorId, { teacherIds }).as(
+          'assignment_roles',
+        ),
+      );
     return getClassAssignmentError(rows, teacherId);
   }
 

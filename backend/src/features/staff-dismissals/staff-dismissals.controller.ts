@@ -1,6 +1,7 @@
+import { StrictBody } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import {
   CreateStaffDismissalDto,
   PreviewStaffDismissalDto,
@@ -21,7 +22,7 @@ export class StaffDismissalsController {
   @Post('preview')
   @HttpCode(HttpStatus.OK)
   async preview(
-    @Body() dto: PreviewStaffDismissalDto,
+    @StrictBody(PreviewStaffDismissalDto) dto: PreviewStaffDismissalDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<StaffDismissalPreviewResponse> {
     return this.staffDismissalsService.preview(dto, user.sub);
@@ -29,7 +30,7 @@ export class StaffDismissalsController {
 
   @Post()
   async create(
-    @Body() dto: CreateStaffDismissalDto,
+    @StrictBody(CreateStaffDismissalDto) dto: CreateStaffDismissalDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<StaffDismissalResponse> {
     return this.staffDismissalsService.create(dto, user.sub);
