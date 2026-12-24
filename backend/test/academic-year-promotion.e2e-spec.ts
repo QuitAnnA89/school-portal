@@ -65,13 +65,26 @@ describe('Перевод при запуске учебного года (e2e)',
     post('/academic-years/start-next/preview', body, role);
   const start = (body: object, role: Role = 'director') =>
     post('/academic-years/start-next', body, role);
+  const correctEnrollment = (
+    classId: string,
+    enrollmentId: string,
+    targetClassId: string,
+    expectedYearStatus: 'current' | 'draft',
+  ) =>
+    http()
+      .patch(`/classes/${classId}/students/${enrollmentId}`)
+      .set('Authorization', auth('deputy'))
+      .send({ targetClassId, expectedYearStatus })
+      .expect('Content-Type', /json/);
   const getRoster = (classId: string, date: string) =>
     http()
       .get(`/classes/${classId}/students`)
       .query({ date })
       .set('Authorization', auth('deputy'));
   const getPreview = async (input: { currentYearId: number }) => {
-    const { body }: { body: unknown } = await preview(input).expect(200);
+    const { body }: { body: unknown } = await preview(input)
+      .expect('Content-Type', /json/)
+      .expect(200);
     return body;
   };
 
@@ -86,6 +99,26 @@ describe('Перевод при запуске учебного года (e2e)',
       .from(academic_years)
       .where(inArray(academic_years.start_year, startYears))
       .orderBy(academic_years.start_year);
+
+  const expectStartedYear = async (
+    [current, draft]: Awaited<ReturnType<typeof getYears>>,
+    body: unknown,
+  ) => {
+    const years = await getYears();
+    expect(years).toEqual([
+      { ...current, status: 'closed' },
+      { ...draft, status: 'current' },
+      {
+        id: expect.any(Number),
+        startYear: draft.startYear + 1,
+        maxClassNumber: draft.maxClassNumber,
+        status: 'draft',
+      },
+    ]);
+    const { status: _currentStatus, ...startedYear } = years[1];
+    const { status: _draftStatus, ...newDraft } = years[2];
+    expect(body).toEqual({ current: startedYear, draft: newDraft });
+  };
 
   const seedPair = async (currentLimit = 7, draftLimit = 7) => {
     await db.insert(academic_years).values([
@@ -184,11 +217,14 @@ describe('Перевод при запуске учебного года (e2e)',
     }
   });
 
-  it('показывает завучу перевод обоих учеников и запускает год директором с сохранением архива', async () => {
+  it('после исправления отклоняет старый предпросмотр и переводит обоих учеников из второго класса в третий', async () => {
     const [current, draft] = await seedPair();
     const secondClassId = await addClass(current.id, 2);
+    const wrongClassId = await addClass(current.id, 3);
     const thirdClassId = await addClass(draft.id, 3);
+    const fourthClassId = await addClass(draft.id, 4);
     const septemberStudent = await seedStudent('september', 'Яковлев', 'Ильич');
+    const draftStudent = await seedStudent('draft', 'Иванов');
     const januaryStudent = {
       studentId: users.student.id,
       name: 'Максим',
@@ -199,21 +235,52 @@ describe('Перевод при запуске учебного года (e2e)',
       .insert(class_students)
       .values([
         period(secondClassId, septemberStudent.studentId),
-        period(secondClassId, januaryStudent.studentId, '2027-01-15'),
+        period(wrongClassId, januaryStudent.studentId, '2027-01-15'),
+        period(fourthClassId, draftStudent.studentId, nextFirstDay),
       ]);
-    const [septemberPeriod, januaryPeriod] = await getPeriods(secondClassId);
+    const [septemberPeriod] = await getPeriods(secondClassId);
+    const [januaryPeriod] = await getPeriods(wrongClassId);
+    const fourthBefore = await getPeriods(fourthClassId);
 
     const input = { currentYearId: current.id };
-    const previewResponse = await preview(input)
-      .expect('Content-Type', /json/)
-      .expect(200);
-    const previewBody: unknown = previewResponse.body;
+    const oldPreview = await getPreview(input);
+    const oldToken = readPreviewToken(oldPreview);
+    expect(oldPreview).toMatchObject({
+      classes: [
+        { id: thirdClassId, classNumber: 3, studentCount: 1 },
+        { id: fourthClassId, classNumber: 4, studentCount: 2 },
+      ],
+      transfers: [
+        { ...septemberStudent, fromClassNumber: 2, toClassNumber: 3 },
+        { ...januaryStudent, fromClassNumber: 3, toClassNumber: 4 },
+      ],
+    });
+    const [, staleStart] = await runInLockQueue(
+      db,
+      lockAcademicYear(current.id),
+      [
+        correctEnrollment(
+          wrongClassId,
+          januaryPeriod.id,
+          secondClassId,
+          'current',
+        ).expect(200, { ...januaryPeriod, classId: secondClassId }),
+        start({ ...input, previewToken: oldToken })
+          .expect('Content-Type', /json/)
+          .expect(409),
+      ],
+    );
+    const previewBody = await getPreview(input);
     const previewToken = readPreviewToken(previewBody);
+    expect(previewToken).not.toBe(oldToken);
     expect(previewBody).toEqual({
       ...input,
       draftYearId: draft.id,
       previewToken,
-      classes: [{ id: thirdClassId, classNumber: 3, studentCount: 2 }],
+      classes: [
+        { id: thirdClassId, classNumber: 3, studentCount: 2 },
+        { id: fourthClassId, classNumber: 4, studentCount: 1 },
+      ],
       transfers: [
         { ...januaryStudent, fromClassNumber: 2, toClassNumber: 3 },
         { ...septemberStudent, fromClassNumber: 2, toClassNumber: 3 },
@@ -221,31 +288,29 @@ describe('Перевод при запуске учебного года (e2e)',
       graduates: [],
       unassigned: [],
     });
+    const staleBody: unknown = staleStart.body;
+    expect(staleBody).toEqual({
+      statusCode: 409,
+      message: 'Подтвердите актуальный состав классов',
+      error: 'Conflict',
+      preview: previewBody,
+    });
     expect(await getYears()).toEqual([current, draft]);
     expect(await getPeriods(secondClassId)).toEqual([
       septemberPeriod,
       januaryPeriod,
     ]);
+    expect(await getPeriods(wrongClassId)).toEqual([]);
     expect(await getPeriods(thirdClassId)).toEqual([]);
+    expect(await getPeriods(fourthClassId)).toEqual(fourthBefore);
 
-    const started = await start({ ...input, previewToken })
+    const { body: startedBody }: { body: unknown } = await start({
+      ...input,
+      previewToken,
+    })
       .expect('Content-Type', /json/)
       .expect(200);
-    const years = await getYears();
-    expect(years).toEqual([
-      { ...current, status: 'closed' },
-      { ...draft, status: 'current' },
-      {
-        id: expect.any(Number),
-        startYear: startYears[2],
-        maxClassNumber: draft.maxClassNumber,
-        status: 'draft',
-      },
-    ]);
-    const { status: _currentStatus, ...startedYear } = years[1];
-    const { status: _draftStatus, ...newDraft } = years[2];
-    const startedBody: unknown = started.body;
-    expect(startedBody).toEqual({ current: startedYear, draft: newDraft });
+    await expectStartedYear([current, draft], startedBody);
 
     const endDate = lastDay;
     expect(await getPeriods(secondClassId)).toEqual([
@@ -260,6 +325,7 @@ describe('Перевод при запуске учебного года (e2e)',
         openPeriod(januaryStudent.studentId),
       ]),
     );
+    expect(await getPeriods(fourthClassId)).toEqual(fourthBefore);
     await getRoster(secondClassId, endDate).expect(200, [
       { ...januaryStudent, ...januaryPeriod, endDate },
       { ...septemberStudent, ...septemberPeriod, endDate },
@@ -270,7 +336,34 @@ describe('Перевод при запуске учебного года (e2e)',
       expect.objectContaining({ studentId: januaryStudent.studentId }),
       expect.objectContaining({ studentId: septemberStudent.studentId }),
     ]);
-  });
+  }, 15_000);
+
+  it('отклоняет исправление из формы черновика после запуска этого года', async () => {
+    const [current, draft] = await seedPair();
+    const from = await addClass(draft.id, 2);
+    const to = await addClass(draft.id, 3);
+    await db
+      .insert(class_students)
+      .values(period(from, users.student.id, nextFirstDay));
+    const before = await getPeriods(from);
+    const [enrollment] = before;
+    const input = { currentYearId: current.id };
+    const previewToken = readPreviewToken(await getPreview(input));
+    const [started] = await runInLockQueue(db, lockAcademicYear(draft.id), [
+      start({ ...input, previewToken, confirmedEmptyClassIds: [to] })
+        .expect('Content-Type', /json/)
+        .expect(200),
+      correctEnrollment(from, enrollment.id, to, 'draft').expect(409, {
+        statusCode: 409,
+        message: 'Зачисление изменилось. Обновите состав класса',
+        error: 'Conflict',
+      }),
+    ]);
+    const startedBody: unknown = started.body;
+    await expectStartedYear([current, draft], startedBody);
+    expect(await getPeriods(from)).toEqual(before);
+    expect(await getPeriods(to)).toEqual([]);
+  }, 15_000);
 
   it('проверяет доступ к просмотру и отклоняет неверные поля запуска', async () => {
     const years = await seedPair();

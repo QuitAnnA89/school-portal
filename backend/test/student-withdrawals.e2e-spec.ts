@@ -55,6 +55,7 @@ describe('Выбытие учеников (e2e)', () => {
   let archiveYearId: number;
   let passwordHash: string;
   const classId = randomUUID();
+  const otherClassId = randomUUID();
   const archiveClassId = randomUUID();
   const siblingEnrollmentId = randomUUID();
   const sibling = {
@@ -231,6 +232,11 @@ describe('Выбытие учеников (e2e)', () => {
     await db.insert(classes).values([
       { id: classId, academic_year_id: yearId, class_number: classNumber },
       {
+        id: otherClassId,
+        academic_year_id: yearId,
+        class_number: classNumber + 1,
+      },
+      {
         id: archiveClassId,
         academic_year_id: archiveYearId,
         class_number: classNumber,
@@ -257,7 +263,7 @@ describe('Выбытие учеников (e2e)', () => {
         .where(eq(class_students.id, siblingEnrollmentId));
       await db
         .delete(classes)
-        .where(inArray(classes.id, [classId, archiveClassId]));
+        .where(inArray(classes.id, [classId, otherClassId, archiveClassId]));
       await db
         .delete(academic_years)
         .where(inArray(academic_years.id, [yearId, archiveYearId]));
@@ -1036,6 +1042,88 @@ describe('Выбытие учеников (e2e)', () => {
       },
     ]);
   });
+
+  it.each(['исправление', 'выбытие'] as const)(
+    'отклоняет второй запрос, когда первым завершилось %s',
+    async (first) => {
+      const {
+        student: { id: studentId },
+      } = await seedStudent('correction.race');
+      const { id } = await seedPeriod(studentId);
+      const previewToken = await previewTokenFor(studentId);
+      const correct = http()
+        .patch(`/classes/${classId}/students/${id}`)
+        .set('Authorization', auth('deputy'))
+        .send({ targetClassId: otherClassId, expectedYearStatus: 'current' })
+        .expect('Content-Type', /json/);
+      const withdraw = post(path, {
+        studentId,
+        withdrawalDate,
+        previewToken,
+      }).expect('Content-Type', /json/);
+      const before = { id, classId, studentId, startDate, endDate: null };
+
+      if (first === 'исправление') {
+        const corrected = { ...before, classId: otherClassId };
+        await runInLockQueue(db, lockStudent(studentId), [
+          correct.expect(200, corrected),
+          withdraw.expect(409, {
+            statusCode: 409,
+            message: 'Предварительный просмотр устарел',
+            error: 'Conflict',
+          }),
+        ]);
+        const { body }: { body: unknown } = await post(`${path}/preview`, {
+          studentId,
+          withdrawalDate,
+        }).expect(200);
+        expect(body).toMatchObject({
+          enrollmentId: id,
+          classId: otherClassId,
+          classNumber: classNumber + 1,
+        });
+        expect(readPreviewToken(body)).not.toBe(previewToken);
+        expect(await getPeriods(studentId)).toEqual([corrected]);
+        expect(await getWithdrawals(id)).toEqual([]);
+        return;
+      }
+
+      const [created] = await runInLockQueue(db, lockStudent(studentId), [
+        withdraw.expect(201),
+        correct.expect(409, {
+          statusCode: 409,
+          message: 'Зачисление изменилось. Обновите состав класса',
+          error: 'Conflict',
+        }),
+      ]);
+      const closed = { ...before, endDate };
+      expect(await getPeriods(studentId)).toEqual([closed]);
+      const withdrawals = await getWithdrawals(id);
+      expect(withdrawals).toEqual([
+        {
+          id: expect.any(String),
+          class_student_id: id,
+          withdrawal_date: withdrawalDate,
+          created_by: actors.deputy.id,
+          created_at: expect.any(Date),
+          resolved_by: null,
+          resolved_at: null,
+          new_class_student_id: null,
+        },
+      ]);
+      const body: unknown = created.body;
+      expect(body).toEqual({
+        id: withdrawals[0].id,
+        enrollmentId: id,
+        classId,
+        studentId,
+        startDate,
+        endDate,
+        withdrawalDate,
+      });
+    },
+    10_000,
+  );
 
   it('откатывает закрытие периода и отзыв сессии, если PostgreSQL отклонил отзыв refresh-токена', async () => {
     const { student, identifier } = await seedStudent('withdrawal.rollback');

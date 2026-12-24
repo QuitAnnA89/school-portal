@@ -1,4 +1,4 @@
-import { StrictQuery } from '@/common/decorators/index.js';
+import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { EmptyBodyPipe } from '@/common/pipes/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
@@ -22,7 +22,6 @@ import type {
   AccountBlocksListResponse,
   UnblockedAccountResponse,
 } from './interfaces/index.js';
-import { AccountBlockBody } from './utils/index.js';
 
 @Controller('account-blocks')
 @Roles('deputy', 'director', 'admin')
@@ -31,7 +30,7 @@ export class AccountBlocksController {
 
   @Post()
   async create(
-    @AccountBlockBody() dto: CreateAccountBlockDto,
+    @StrictBody(CreateAccountBlockDto) dto: CreateAccountBlockDto,
     @CurrentUser() user: JwtPayload,
   ): Promise<AccountBlockResponse> {
     return this.accountBlocksService.create(dto, user.sub);

@@ -1,6 +1,7 @@
 import { UsersRepository } from '@/features/users/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
+  account_blocks,
   academic_years,
   class_students,
   classes,
@@ -40,7 +41,9 @@ describe('Состав класса (e2e)', () => {
   let currentYearId: number;
   const classId = randomUUID();
   const otherClassId = randomUUID();
+  const thirdClassId = randomUUID();
   const draftClassId = randomUUID();
+  const otherDraftClassId = randomUUID();
   const closedClassId = randomUUID();
   let septemberStudentId: string;
   const extraUserIds: string[] = [];
@@ -58,6 +61,15 @@ describe('Состав класса (e2e)', () => {
   ) => authorize(http().get(path(id)).query(query), role);
   const enroll = (id: string, body: object, role: Role | null = 'deputy') =>
     authorize(http().post(path(id)).send(body), role);
+  const correctEnrollment = (
+    sourceClassId: string,
+    enrollmentId: string,
+    body: object,
+    role: Role | null = 'deputy',
+  ) => {
+    const url = `${path(sourceClassId)}/${enrollmentId}`;
+    return authorize(http().patch(url).send(body), role);
+  };
   const createStudent = (id: string, role: Role = 'deputy') =>
     authorize(
       http().post('/users/students').send({
@@ -79,6 +91,10 @@ describe('Состав класса (e2e)', () => {
     studentId: actors.student.id,
     startDate,
   });
+  const correction = (targetClassId: string = otherClassId) => ({
+    targetClassId,
+    expectedYearStatus: 'current',
+  });
   const bothRoutes = (id: string, role?: Role | null, date = admissionDate) => [
     roster(id, { date }, role),
     enroll(id, admission(date), role),
@@ -97,6 +113,21 @@ describe('Состав класса (e2e)', () => {
       .where(inArray(class_students.class_id, ids))
       .orderBy(class_students.start_date, class_students.id);
 
+  const getStudentState = (studentId: string) =>
+    Promise.all([
+      db.select().from(users).where(eq(users.id, studentId)),
+      db.select().from(users_roles).where(eq(users_roles.user_id, studentId)),
+      db
+        .select()
+        .from(parent_students)
+        .where(eq(parent_students.student_id, studentId)),
+      db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.user_id, studentId))
+        .orderBy(sessions.id),
+    ]);
+
   const cleanPeriods = (...ids: string[]) =>
     db.delete(class_students).where(inArray(class_students.class_id, ids));
 
@@ -108,6 +139,15 @@ describe('Состав класса (e2e)', () => {
 
   const seedPeriods = (...rows: NewClassStudent[]) =>
     db.insert(class_students).values(rows).returning({ id: class_students.id });
+
+  const seedOpenPeriod = async (studentId = actors.student.id) => {
+    const [{ id: enrollmentId }] = await seedPeriods({
+      class_id: classId,
+      student_id: studentId,
+      start_date: admissionDate,
+    });
+    return enrollmentId;
+  };
 
   const seedUser = async (
     label: string,
@@ -147,7 +187,9 @@ describe('Состав класса (e2e)', () => {
     await db.insert(classes).values([
       { id: classId, academic_year_id: current.id, class_number: 2 },
       { id: otherClassId, academic_year_id: current.id, class_number: 3 },
+      { id: thirdClassId, academic_year_id: current.id, class_number: 4 },
       { id: draftClassId, academic_year_id: draft.id, class_number: 2 },
+      { id: otherDraftClassId, academic_year_id: draft.id, class_number: 3 },
       { id: closedClassId, academic_year_id: closed.id, class_number: 2 },
     ]);
     septemberStudentId = await seedUser('september', { middle_name: 'Ильич' });
@@ -155,7 +197,14 @@ describe('Состав класса (e2e)', () => {
 
   afterAll(async () => {
     try {
-      const classIds = [classId, otherClassId, draftClassId, closedClassId];
+      const classIds = [
+        classId,
+        otherClassId,
+        thirdClassId,
+        draftClassId,
+        otherDraftClassId,
+        closedClassId,
+      ];
       await cleanPeriods(...classIds);
       await db.delete(classes).where(inArray(classes.id, classIds));
       await db
@@ -191,21 +240,7 @@ describe('Состав класса (e2e)', () => {
 
     const studentId = actors.student.id;
     const startDate = admissionDate;
-    const getStudentState = () =>
-      Promise.all([
-        db.select().from(users).where(eq(users.id, studentId)),
-        db.select().from(users_roles).where(eq(users_roles.user_id, studentId)),
-        db
-          .select()
-          .from(parent_students)
-          .where(eq(parent_students.student_id, studentId)),
-        db
-          .select()
-          .from(sessions)
-          .where(eq(sessions.user_id, studentId))
-          .orderBy(sessions.id),
-      ]);
-    const before = await getStudentState();
+    const before = await getStudentState(studentId);
     const [, , parentLinks] = before;
     expect(parentLinks).toEqual([]);
 
@@ -228,7 +263,7 @@ describe('Состав класса (e2e)', () => {
     const [, newPeriod] = periods;
     const body: unknown = created.body;
     expect(body).toEqual({ id: newPeriod.id, ...admitted });
-    expect(await getStudentState()).toEqual(before);
+    expect(await getStudentState(studentId)).toEqual(before);
 
     const continuingStudent = {
       id: septemberPeriod.id,
@@ -259,8 +294,76 @@ describe('Состав класса (e2e)', () => {
     }
   });
 
-  it('требует входа для чтения и зачисления', async () => {
-    for (const pending of bothRoutes(classId, null)) {
+  it('исправляет класс с первого дня обучения и сохраняет период, историю и семью', async () => {
+    cleanPeriodsAfterTest(classId, otherClassId, closedClassId);
+    const { studentId, startDate } = admission();
+    const id = randomUUID();
+    const periodTimestamp = new Date('2026-09-01T00:00:00Z');
+    await db.insert(parent_students).values({
+      parent_id: actors.parent.id,
+      student_id: studentId,
+    });
+    onTestFinished(async () => {
+      await db
+        .delete(parent_students)
+        .where(eq(parent_students.student_id, studentId));
+    });
+    await seedPeriods(
+      {
+        class_id: closedClassId,
+        student_id: studentId,
+        start_date: '2025-09-01',
+        end_date: '2026-08-31',
+      },
+      {
+        id,
+        class_id: otherClassId,
+        student_id: studentId,
+        start_date: startDate,
+        created_at: periodTimestamp,
+        updated_at: periodTimestamp,
+      },
+    );
+    const getStudentPeriods = () =>
+      db
+        .select()
+        .from(class_students)
+        .where(eq(class_students.student_id, studentId))
+        .orderBy(class_students.start_date);
+    const [archived, current] = await getStudentPeriods();
+    const studentBefore = await getStudentState(studentId);
+    const period = { id, studentId, startDate, endDate: null };
+    const rosterEntry = {
+      ...period,
+      name: 'Максим',
+      lastName: 'Сидоров',
+      middleName: null,
+    };
+    const query = { date: startDate };
+    await roster(otherClassId, query, 'deputy').expect(200, [rosterEntry]);
+    await roster(classId, query, 'deputy').expect(200, []);
+
+    await correctEnrollment(otherClassId, id, correction(classId))
+      .expect('Content-Type', /json/)
+      .expect(200, { ...period, classId });
+
+    await roster(otherClassId, query, 'deputy').expect(200, []);
+    await roster(classId, query, 'deputy').expect(200, [rosterEntry]);
+    await roster(classId, { date: '2027-01-14' }, 'deputy').expect(200, []);
+    const periods = await getStudentPeriods();
+    expect(periods).toEqual([
+      archived,
+      { ...current, class_id: classId, updated_at: expect.any(Date) },
+    ]);
+    expect(periods[1].updated_at).not.toEqual(current.updated_at);
+    expect(await getStudentState(studentId)).toEqual(studentBefore);
+  });
+
+  it('требует входа для чтения, зачисления и исправления', async () => {
+    for (const pending of [
+      ...bothRoutes(classId, null),
+      correctEnrollment(classId, missingUuid, correction(), null),
+    ]) {
       await pending.expect(401, {
         statusCode: 401,
         message: 'Требуется авторизация',
@@ -271,9 +374,12 @@ describe('Состав класса (e2e)', () => {
   });
 
   it.each(['teacher', 'parent', 'student'] as const)(
-    'запрещает чтение и зачисление пользователю с ролью %s',
+    'запрещает чтение, зачисление и исправление пользователю с ролью %s',
     async (role) => {
-      for (const pending of bothRoutes(classId, role)) {
+      for (const pending of [
+        ...bothRoutes(classId, role),
+        correctEnrollment(classId, missingUuid, correction(), role),
+      ]) {
         await pending.expect(403, {
           statusCode: 403,
           message: 'Forbidden resource',
@@ -285,7 +391,7 @@ describe('Состав класса (e2e)', () => {
   );
 
   it('разрешает администратору зачисление только в текущий год, сохраняя запрет на чтение состава', async () => {
-    cleanPeriodsAfterTest(classId, draftClassId, closedClassId);
+    cleanPeriodsAfterTest(classId, otherClassId, draftClassId, closedClassId);
     const before = await getPeriods(classId, draftClassId, closedClassId);
     for (const pending of [
       roster(classId, { date: admissionDate }, 'admin'),
@@ -313,15 +419,20 @@ describe('Состав класса (e2e)', () => {
       ...admission(startDate),
       endDate: null,
     });
-    expect(await getPeriods(classId, draftClassId, closedClassId)).toEqual([
-      body,
-    ]);
+    const [period] = await getPeriods(classId);
+    await correctEnrollment(classId, period.id, correction(), 'admin').expect(
+      403,
+      { statusCode: 403, message: 'Forbidden resource', error: 'Forbidden' },
+    );
+    expect(
+      await getPeriods(classId, otherClassId, draftClassId, closedClassId),
+    ).toEqual([body]);
   });
 
   it.each(['deputy', 'director'] as const)(
-    'разрешает оба маршрута администратору с ролью %s',
+    'разрешает чтение, зачисление и исправление в черновике администратору с ролью %s',
     async (role) => {
-      cleanPeriodsAfterTest(draftClassId);
+      cleanPeriodsAfterTest(draftClassId, otherDraftClassId);
       const userId = actors[role].id;
       await db.insert(users_roles).values({ user_id: userId, role: 'admin' });
       onTestFinished(async () => {
@@ -339,6 +450,7 @@ describe('Состав класса (e2e)', () => {
         admission(startDate),
         role,
       ).expect(201);
+      const [period] = await getPeriods(draftClassId);
       const body: unknown = created.body;
       expect(body).toEqual({
         id: expect.any(String),
@@ -346,9 +458,187 @@ describe('Состав класса (e2e)', () => {
         ...admission(startDate),
         endDate: null,
       });
-      expect(await getPeriods(draftClassId)).toEqual([body]);
+      expect(period).toEqual(body);
+      const corrected = { ...period, classId: otherDraftClassId };
+      await correctEnrollment(
+        draftClassId.toUpperCase(),
+        period.id.toUpperCase(),
+        {
+          targetClassId: otherDraftClassId.toUpperCase(),
+          expectedYearStatus: 'draft',
+        },
+        role,
+      ).expect(200, corrected);
+      expect(await getPeriods(draftClassId, otherDraftClassId)).toEqual([
+        corrected,
+      ]);
     },
   );
+
+  it('проверяет UUID и обязательные поля исправления до записи', async () => {
+    cleanPeriodsAfterTest(classId, otherClassId);
+    const id = await seedOpenPeriod();
+    const before = await getPeriods(classId, otherClassId);
+    const body = correction();
+    for (const [source, enrollmentId] of [
+      ['invalid', id],
+      [classId, 'invalid'],
+    ]) {
+      await correctEnrollment(source, enrollmentId, body).expect(400, {
+        statusCode: 400,
+        message: 'Validation failed (uuid is expected)',
+        error: 'Bad Request',
+      });
+    }
+    for (const invalidTarget of [undefined, null, 'invalid']) {
+      await correctEnrollment(classId, id, {
+        ...body,
+        targetClassId: invalidTarget,
+      }).expect(400, {
+        statusCode: 400,
+        message: ['targetClassId must be a UUID'],
+        error: 'Bad Request',
+      });
+    }
+    for (const invalidStatus of [undefined, null, 'closed']) {
+      await correctEnrollment(classId, id, {
+        ...body,
+        expectedYearStatus: invalidStatus,
+      }).expect(400, {
+        statusCode: 400,
+        message: [
+          'expectedYearStatus must be one of the following values: current, draft',
+        ],
+        error: 'Bad Request',
+      });
+    }
+    expect(await getPeriods(classId, otherClassId)).toEqual(before);
+  });
+
+  it.each([
+    [
+      'лишние поля',
+      { ...correction(), startDate: admissionDate, extra: true },
+      [
+        'property startDate should not exist',
+        'property extra should not exist',
+      ],
+    ],
+    [
+      'лишний ключ constructor',
+      { ...correction(), constructor: 'extra' },
+      ['property constructor should not exist'],
+    ],
+    [
+      'массив вместо объекта',
+      [correction()],
+      'Тело запроса должно быть объектом',
+    ],
+  ])(
+    'отклоняет %s в теле исправления до записи',
+    async (_label, body, message) => {
+      cleanPeriodsAfterTest(classId, otherClassId);
+      const id = await seedOpenPeriod();
+      const before = await getPeriods(classId, otherClassId);
+      await correctEnrollment(classId, id, body).expect(400, {
+        statusCode: 400,
+        message,
+        error: 'Bad Request',
+      });
+      expect(await getPeriods(classId, otherClassId)).toEqual(before);
+    },
+  );
+
+  it('сохраняет зачисление, если класс или период отсутствует либо выбран неподходящий класс', async () => {
+    cleanPeriodsAfterTest(classId, otherClassId, draftClassId);
+    const id = await seedOpenPeriod();
+    const before = await getPeriods(classId, otherClassId, draftClassId);
+    for (const pending of [
+      correctEnrollment(missingUuid, id, correction()),
+      correctEnrollment(classId, id, correction(missingUuid)),
+    ]) {
+      await pending.expect(404, {
+        statusCode: 404,
+        message: 'Класс не найден',
+        error: 'Not Found',
+      });
+    }
+    await correctEnrollment(classId, missingUuid, correction()).expect(404, {
+      statusCode: 404,
+      message: 'Зачисление не найдено',
+      error: 'Not Found',
+    });
+    await correctEnrollment(
+      classId,
+      id,
+      correction(classId.toUpperCase()),
+    ).expect(400, {
+      statusCode: 400,
+      message: 'Выберите другой класс',
+      error: 'Bad Request',
+    });
+    await correctEnrollment(classId, id, correction(draftClassId)).expect(400, {
+      statusCode: 400,
+      message: 'Классы должны относиться к одному учебному году',
+      error: 'Bad Request',
+    });
+    expect(await getPeriods(classId, otherClassId, draftClassId)).toEqual(
+      before,
+    );
+  });
+
+  it('не исправляет завершённый период в текущем году', async () => {
+    cleanPeriodsAfterTest(classId, otherClassId);
+    const [{ id }] = await seedPeriods({
+      class_id: classId,
+      student_id: actors.student.id,
+      start_date: '2026-09-01',
+      end_date: '2027-01-14',
+    });
+    const before = await getPeriods(classId, otherClassId);
+    await correctEnrollment(classId, id, correction()).expect(409, {
+      statusCode: 409,
+      message: 'Зачисление изменилось. Обновите состав класса',
+      error: 'Conflict',
+    });
+    expect(await getPeriods(classId, otherClassId)).toEqual(before);
+  });
+
+  it('исправляет зачисление ученика с заблокированным входом и сохраняет блокировку', async () => {
+    cleanPeriodsAfterTest(classId, otherClassId);
+    const { studentId, startDate } = admission();
+    const id = await seedOpenPeriod();
+    const [block] = await db
+      .insert(account_blocks)
+      .values({
+        user_id: studentId,
+        blocked_by: actors.director.id,
+      })
+      .returning();
+    onTestFinished(async () => {
+      await db
+        .delete(account_blocks)
+        .where(eq(account_blocks.user_id, studentId));
+    });
+    const corrected = {
+      id,
+      classId: otherClassId,
+      studentId,
+      startDate,
+      endDate: null,
+    };
+    await correctEnrollment(classId, id, correction(), 'director').expect(
+      200,
+      corrected,
+    );
+    expect(await getPeriods(classId, otherClassId)).toEqual([corrected]);
+    expect(
+      await db
+        .select()
+        .from(account_blocks)
+        .where(eq(account_blocks.user_id, studentId)),
+    ).toEqual([block]);
+  });
 
   it.each([
     [
@@ -488,10 +778,11 @@ describe('Состав класса (e2e)', () => {
       () => seedUser('mixed', {}, ['student', 'parent']),
     ],
   ] as const)(
-    'отклоняет зачисление, если учётная запись %s',
+    'отклоняет запись состава, если учётная запись %s',
     async (_label, candidate) => {
+      const studentId = await candidate();
       await enroll(classId, {
-        studentId: await candidate(),
+        studentId,
         startDate: admissionDate,
       }).expect(404, {
         statusCode: 404,
@@ -499,6 +790,17 @@ describe('Состав класса (e2e)', () => {
         error: 'Not Found',
       });
       expect(await getPeriods(classId)).toEqual([]);
+      if (studentId !== missingUuid) {
+        cleanPeriodsAfterTest(classId, otherClassId);
+        const id = await seedOpenPeriod(studentId);
+        const before = await getPeriods(classId, otherClassId);
+        await correctEnrollment(classId, id, correction()).expect(404, {
+          statusCode: 404,
+          message: 'Ученик не найден',
+          error: 'Not Found',
+        });
+        expect(await getPeriods(classId, otherClassId)).toEqual(before);
+      }
     },
   );
 
@@ -540,6 +842,11 @@ describe('Состав класса (e2e)', () => {
         error: 'Conflict',
       },
     );
+    await correctEnrollment(closedClassId, id, correction()).expect(409, {
+      statusCode: 409,
+      message: 'Учебный год закрыт',
+      error: 'Conflict',
+    });
     expect(await getPeriods(closedClassId)).toEqual(before);
   });
 
@@ -797,8 +1104,51 @@ describe('Состав класса (e2e)', () => {
     expect(await getPeriods(classId, otherClassId)).toEqual([body]);
   }, 10_000);
 
-  it('на обоих POST возвращает 403 при снятии роли во время ожидания и 401 при следующем запросе', async () => {
+  it('сохраняет первое из двух исправлений одного периода в разные классы', async () => {
+    cleanPeriodsAfterTest(classId, otherClassId, thirdClassId);
+    const id = await seedOpenPeriod();
+    const { studentId, startDate } = admission();
+    const corrected = {
+      id,
+      classId: otherClassId,
+      studentId,
+      startDate,
+      endDate: null,
+    };
+    await runInLockQueue(
+      db,
+      (tx) =>
+        tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, studentId))
+          .for('update'),
+      [
+        correctEnrollment(classId, id, correction())
+          .expect('Content-Type', /json/)
+          .expect(200, corrected),
+        correctEnrollment(classId, id, correction(thirdClassId), 'director')
+          .expect('Content-Type', /json/)
+          .expect(409, {
+            statusCode: 409,
+            message: 'Зачисление изменилось. Обновите состав класса',
+            error: 'Conflict',
+          }),
+      ],
+    );
+    expect(await getPeriods(classId, otherClassId, thirdClassId)).toEqual([
+      corrected,
+    ]);
+  }, 10_000);
+
+  it('отказывает в зачислении и исправлении, если завуч потерял роль во время ожидания записи', async () => {
     cleanPeriodsAfterTest(classId, otherClassId);
+    const [{ id }] = await seedPeriods({
+      class_id: classId,
+      student_id: septemberStudentId,
+      start_date: admissionDate,
+    });
+    const before = await getPeriods(classId, otherClassId);
     const userId = actors.deputy.id;
     const deputyRole = and(
       eq(users_roles.user_id, userId),
@@ -811,7 +1161,7 @@ describe('Состав класса (e2e)', () => {
         .onConflictDoNothing();
     });
 
-    const responses = await runWithLock(
+    const [enrolled, created, corrected] = await runWithLock(
       db,
       async (tx) => {
         // Guard проходит до коммита, а запись ждёт блокировку аккаунта.
@@ -822,9 +1172,13 @@ describe('Состав класса (e2e)', () => {
           .for('update');
         await tx.delete(users_roles).where(deputyRole);
       },
-      [enroll(classId, admission()), createStudent(otherClassId)],
+      [
+        enroll(classId, admission()),
+        createStudent(otherClassId),
+        correctEnrollment(classId, id, correction()),
+      ],
     );
-    for (const response of responses) {
+    for (const response of [enrolled, created, corrected]) {
       const body: unknown = response.body;
       expect(response.status).toBe(403);
       expect(body).toEqual({
@@ -832,8 +1186,9 @@ describe('Состав класса (e2e)', () => {
         message: 'Forbidden resource',
         error: 'Forbidden',
       });
-      expect(response.get('Set-Cookie')).toBeUndefined();
     }
+    expect(enrolled.get('Set-Cookie')).toBeUndefined();
+    expect(created.get('Set-Cookie')).toBeUndefined();
     expect(
       await db
         .select({ role: users_roles.role })
@@ -851,7 +1206,7 @@ describe('Состав класса (e2e)', () => {
       });
       expect(denied.get('Set-Cookie')).toBeUndefined();
     }
-    expect(await getPeriods(classId, otherClassId)).toEqual([]);
+    expect(await getPeriods(classId, otherClassId)).toEqual(before);
     expect(await getWaitingAccounts()).toEqual([]);
   }, 10_000);
 

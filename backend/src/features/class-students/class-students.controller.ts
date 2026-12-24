@@ -1,4 +1,4 @@
-import { StrictQuery } from '@/common/decorators/index.js';
+import { StrictBody, StrictQuery } from '@/common/decorators/index.js';
 import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import {
@@ -7,12 +7,14 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { ClassStudentsService } from './class-students.service.js';
 import {
   CreateClassStudentDto,
   GetClassStudentsQueryDto,
+  UpdateClassStudentDto,
 } from './dto/index.js';
 import type {
   ClassRosterEntryResponse,
@@ -44,5 +46,21 @@ export class ClassStudentsController {
     @CurrentUser() user: JwtPayload,
   ): Promise<ClassStudentResponse> {
     return this.classStudentsService.create(classId, dto, user.sub);
+  }
+
+  @Patch(':enrollmentId')
+  @Roles(...CLASS_ROSTER_MANAGERS)
+  async updateClass(
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Param('enrollmentId', ParseUUIDPipe) enrollmentId: string,
+    @StrictBody(UpdateClassStudentDto) dto: UpdateClassStudentDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ClassStudentResponse> {
+    return this.classStudentsService.updateClass(
+      classId,
+      enrollmentId,
+      dto,
+      user.sub,
+    );
   }
 }

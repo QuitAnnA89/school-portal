@@ -1,4 +1,4 @@
 export { DecimalId, PositiveIntParam } from './decimal-id.decorator.js';
 export { OptionalIdArray } from './optional-id-array.decorator.js';
 export { ShortName } from './short-name.decorator.js';
-export { StrictQuery } from './strict-query.decorator.js';
+export { StrictBody, StrictQuery } from './strict-request.decorator.js';
