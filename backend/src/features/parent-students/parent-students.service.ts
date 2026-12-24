@@ -1,4 +1,4 @@
-import type { User } from '@/infrastructure/db/schema/index.js';
+import { toUserNameResponse } from '@/features/users/utils/index.js';
 import {
   BadRequestException,
   ForbiddenException,
@@ -25,7 +25,7 @@ export class ParentStudentsService {
     }
 
     return rows.flatMap(({ child }) =>
-      child === null ? [] : [this.toFamilyMemberResponse(child)],
+      child === null ? [] : [toUserNameResponse(child)],
     );
   }
 
@@ -38,7 +38,7 @@ export class ParentStudentsService {
     return rows.flatMap(({ parent }) =>
       parent === null || parent.email === null
         ? []
-        : [{ ...this.toFamilyMemberResponse(parent), email: parent.email }],
+        : [{ ...toUserNameResponse(parent), email: parent.email }],
     );
   }
 
@@ -101,16 +101,5 @@ export class ParentStudentsService {
       );
     }
     return ids;
-  }
-
-  private toFamilyMemberResponse(
-    user: Pick<User, 'id' | 'name' | 'last_name' | 'middle_name'>,
-  ): ChildResponse {
-    return {
-      id: user.id,
-      name: user.name,
-      lastName: user.last_name,
-      middleName: user.middle_name,
-    };
   }
 }

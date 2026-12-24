@@ -1,14 +1,12 @@
-import type { ResponseUser } from '@/features/users/interfaces/index.js';
+import type { UserNameResponse } from '@/features/users/interfaces/index.js';
 import type { WithdrawalResponse } from './withdrawal-response.dto.js';
-
-type Person = Pick<ResponseUser, 'id' | 'name' | 'lastName' | 'middleName'>;
 
 export interface WithdrawalPreviewResponse extends Omit<
   WithdrawalResponse,
   'id' | 'studentId'
 > {
-  student: Person;
+  student: UserNameResponse;
   classNumber: number;
-  parents: Person[];
+  parents: UserNameResponse[];
   previewToken: string;
 }

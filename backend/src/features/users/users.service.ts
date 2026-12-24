@@ -22,7 +22,7 @@ import type {
   UsersListResponse,
 } from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
-import { getStudentLoginBase } from './utils/index.js';
+import { getStudentLoginBase, toUserNameResponse } from './utils/index.js';
 
 @Injectable()
 export class UsersService {
@@ -160,10 +160,7 @@ export class UsersService {
     }
 
     return {
-      id: user.id,
-      name: user.name,
-      lastName: user.last_name,
-      middleName: user.middle_name,
+      ...toUserNameResponse(user),
       roles: rows.map((row) => row.role),
     };
   }
@@ -206,12 +203,9 @@ export class UsersService {
     roles: Role[],
   ): ResponseUser {
     return {
-      id: user.id,
+      ...toUserNameResponse(user),
       email: user.email,
       login: user.login,
-      name: user.name,
-      middleName: user.middle_name,
-      lastName: user.last_name,
       roles,
     };
   }

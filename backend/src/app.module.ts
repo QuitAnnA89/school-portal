@@ -10,6 +10,7 @@ import { ClassesModule } from './features/classes/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
 import { ParentStudentsModule } from './features/parent-students/index.js';
 import { SchoolBreaksModule } from './features/school-breaks/index.js';
+import { StudentArchiveModule } from './features/student-archive/index.js';
 import { StudentWithdrawalsModule } from './features/student-withdrawals/index.js';
 import { SubjectsModule } from './features/subjects/index.js';
 import { TeacherWorkingDaysModule } from './features/teacher-working-days/index.js';
@@ -29,6 +30,7 @@ import { DbModule } from './infrastructure/db/index.js';
     ClassesModule,
     ClassStudentsModule,
     StudentWithdrawalsModule,
+    StudentArchiveModule,
     ClassSubjectsModule,
     SubjectsModule,
     GradeTypesModule,

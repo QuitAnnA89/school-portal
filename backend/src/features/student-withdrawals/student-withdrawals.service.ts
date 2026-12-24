@@ -3,6 +3,7 @@ import { validateAcademicYearDate } from '@/features/academic-years/utils/index.
 import type { ClassStudentResponse } from '@/features/class-students/interfaces/index.js';
 import { ClassesService } from '@/features/classes/index.js';
 import { parseCalendarDate } from '@/features/school-breaks/utils/index.js';
+import { toUserNameResponse } from '@/features/users/utils/index.js';
 import {
   BadRequestException,
   ConflictException,
@@ -162,24 +163,14 @@ export class StudentWithdrawalsService {
   ): WithdrawalPreviewResponse {
     const { student, period, parents } = snapshot;
     return {
-      student: {
-        id: student.id,
-        name: student.name,
-        lastName: student.last_name,
-        middleName: student.middle_name,
-      },
+      student: toUserNameResponse(student),
       enrollmentId: period.id,
       classId: period.classId,
       classNumber: period.classNumber,
       startDate: period.startDate,
       withdrawalDate,
       endDate: this.getEndDate(snapshot, withdrawalDate),
-      parents: parents.map(({ id, name, last_name, middle_name }) => ({
-        id,
-        name,
-        lastName: last_name,
-        middleName: middle_name,
-      })),
+      parents: parents.map(toUserNameResponse),
       previewToken: this.getPreviewToken(snapshot, withdrawalDate),
     };
   }

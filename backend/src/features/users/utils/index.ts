@@ -15,6 +15,7 @@ export {
 } from './login-identifier.js';
 export { PersonName } from './person-name.decorator.js';
 export { getStudentLoginBase } from './student-login.js';
+export { toUserNameResponse } from './to-user-name-response.js';
 export { TrimmedUserText } from './trimmed-user-text.decorator.js';
 export {
   lowerUserText,
@@ -22,3 +23,4 @@ export {
   userNameOrder,
 } from './user-name-fields.js';
 export { userRoleFields } from './user-role-fields.js';
+export { getUserSearchExpressions } from './user-search-expressions.js';
