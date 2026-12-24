@@ -10,6 +10,7 @@ export { class_subjects } from './class-subjects.js';
 export type { ClassSubject, NewClassSubject } from './class-subjects.js';
 export { classes } from './classes.js';
 export type { NewSchoolClass, SchoolClass } from './classes.js';
+export { deputy_appointments } from './deputy-appointments.js';
 export {
   academicYearStatusEnum,
   bellBlockTypeEnum,

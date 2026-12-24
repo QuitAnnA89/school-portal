@@ -1,4 +1,7 @@
-import { activeUserCondition } from '@/features/users/utils/index.js';
+import {
+  activeRoleCondition,
+  activeUserCondition,
+} from '@/features/users/utils/index.js';
 import {
   DB,
   type Database,
@@ -8,6 +11,7 @@ import {
   refresh_tokens,
   sessions,
   users,
+  users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
@@ -34,11 +38,19 @@ export class SessionsRepository {
           .where(eq(users.id, data.user_id))
           .for('share');
 
-        // Новый снимок после ожидания блокировки видит завершившееся выбытие.
+        // За время ожидания пользователь мог выбыть или лишиться последней роли.
         const [active] = await tx
           .select({ id: users.id })
           .from(users)
-          .where(and(eq(users.id, data.user_id), activeUserCondition()));
+          .innerJoin(users_roles, eq(users_roles.user_id, users.id))
+          .where(
+            and(
+              eq(users.id, data.user_id),
+              activeUserCondition(),
+              activeRoleCondition(),
+            ),
+          )
+          .limit(1);
         if (active === undefined) {
           return undefined;
         }

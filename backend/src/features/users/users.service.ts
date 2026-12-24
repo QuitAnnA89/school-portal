@@ -1,4 +1,3 @@
-import { hashPassword } from '@/common/security/index.js';
 import { validateEnrollment } from '@/features/class-students/utils/index.js';
 import type { Role, User } from '@/infrastructure/db/schema/index.js';
 import {
@@ -11,7 +10,6 @@ import {
 import type {
   CreateAdultDto,
   CreateStudentDto,
-  CreateUserDto,
   GetUsersQueryDto,
   GrantRoleDto,
   SuggestStudentLoginDto,
@@ -22,7 +20,11 @@ import type {
   UsersListResponse,
 } from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
-import { getStudentLoginBase, toUserNameResponse } from './utils/index.js';
+import {
+  getStudentLoginBase,
+  prepareUserData,
+  toUserNameResponse,
+} from './utils/index.js';
 
 @Injectable()
 export class UsersService {
@@ -73,7 +75,7 @@ export class UsersService {
     actorId: string,
   ): Promise<ResponseUser> {
     const user = await this.usersRepository.createStudentWithEnrollment(
-      { ...(await this.prepareUserData(dto)), login: dto.login },
+      { ...(await prepareUserData(dto, dto.password)), login: dto.login },
       { class_id: dto.classId, start_date: dto.startDate },
       actorId.toLowerCase(),
       validateEnrollment,
@@ -88,7 +90,7 @@ export class UsersService {
   async createAdult(dto: CreateAdultDto): Promise<ResponseUser> {
     const roles = [dto.role];
     const user = await this.usersRepository.createWithRoles(
-      { ...(await this.prepareUserData(dto)), email: dto.email },
+      { ...(await prepareUserData(dto, dto.password)), email: dto.email },
       roles,
     );
 
@@ -179,20 +181,6 @@ export class UsersService {
   ): Promise<{ id: string; password_hash: string } | undefined> {
     const field = identifier.includes('@') ? 'email' : 'login';
     return this.usersRepository.findCredentialsByIdentifier(field, identifier);
-  }
-
-  private async prepareUserData({
-    name,
-    lastName,
-    middleName,
-    password,
-  }: CreateUserDto) {
-    return {
-      name,
-      last_name: lastName,
-      middle_name: middleName,
-      password_hash: await hashPassword(password),
-    };
   }
 
   private toResponse(

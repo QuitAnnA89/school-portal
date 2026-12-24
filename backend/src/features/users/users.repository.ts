@@ -1,6 +1,10 @@
 import { academicYearStateFields } from '@/features/academic-years/utils/index.js';
 import type { validateEnrollment } from '@/features/class-students/utils/index.js';
 import {
+  lockUserSessions,
+  revokeUserSessions,
+} from '@/features/sessions/utils/index.js';
+import {
   DB,
   type Database,
   type Transaction,
@@ -9,6 +13,7 @@ import {
   academic_years,
   class_students,
   classes,
+  deputy_appointments,
   rolesEnum,
   SCHOOL_WEEKDAYS,
   teacher_working_days,
@@ -19,16 +24,42 @@ import {
   type Role,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, exists, inArray, sql } from 'drizzle-orm';
 import {
+  and,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import {
+  activeRoleCondition,
   activeUserCondition,
   getUserSearchExpressions,
   ROLE_GRANTORS,
+  schoolToday,
   userNameFields,
   userNameOrder,
   userRoleFields,
   type AdultRole,
 } from './utils/index.js';
+
+type DeputySelection = {
+  actorId: string;
+  userId: string | undefined;
+  previousUserId: string | undefined;
+};
+
+type DeputyTerm = { startDate: string | null; endDate: string | null };
+
+type DeputySnapshot = Awaited<
+  ReturnType<UsersRepository['findDeputyAppointmentPreview']>
+>;
 
 @Injectable()
 export class UsersRepository {
@@ -40,6 +71,10 @@ export class UsersRepository {
     page: number,
     limit: number,
   ) {
+    // У подсчёта и страницы одна дата, даже если между ними наступила полночь.
+    const activeRole = activeRoleCondition(
+      schoolToday(sql`transaction_timestamp()`),
+    );
     const hasRole = exists(
       this.db
         .select({ userId: users_roles.user_id })
@@ -47,6 +82,7 @@ export class UsersRepository {
         .where(
           and(
             eq(users_roles.user_id, users.id),
+            activeRole,
             role === undefined ? undefined : eq(users_roles.role, role),
           ),
         ),
@@ -70,7 +106,10 @@ export class UsersRepository {
             >`array_agg(${users_roles.role}::text ORDER BY ${users_roles.role})`,
           })
           .from(users)
-          .innerJoin(users_roles, eq(users_roles.user_id, users.id))
+          .innerJoin(
+            users_roles,
+            and(eq(users_roles.user_id, users.id), activeRole),
+          )
           .where(filters)
           .groupBy(users.id)
           .orderBy(...(rank ? [rank] : []), ...userNameOrder)
@@ -80,6 +119,141 @@ export class UsersRepository {
         return { rows, total };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+  }
+
+  async findDeputies(search: string | undefined, page: number, limit: number) {
+    const { matches, rank } = getUserSearchExpressions(search);
+    const deputyRole = alias(users_roles, 'deputy_role');
+    const filters = and(
+      activeUserCondition(),
+      isNotNull(users.email),
+      notExists(this.findRoleForProfile('student')),
+      or(
+        exists(this.findRoleForProfile('deputy')),
+        exists(this.findDeputyHistory()),
+      ),
+      matches,
+    );
+    const offset = (page - 1) * limit;
+
+    return this.db.transaction(
+      async (tx) => {
+        const total = await tx.$count(users, filters);
+        if (offset >= total) {
+          return { rows: [], total };
+        }
+
+        const rows = await tx
+          .select({
+            ...userNameFields,
+            email: sql<string>`${users.email}`,
+            roles: sql<Role[]>`coalesce(
+              array_agg(${users_roles.role}::text ORDER BY ${users_roles.role})
+                FILTER (WHERE ${users_roles.role} IS NOT NULL), ARRAY[]::text[]
+            )`,
+            startDate: deputyRole.start_date,
+            endDate: deputyRole.end_date,
+            today: sql<string>`${schoolToday()}::text`,
+          })
+          .from(users)
+          .leftJoin(
+            deputyRole,
+            and(
+              eq(deputyRole.user_id, users.id),
+              eq(deputyRole.role, 'deputy'),
+            ),
+          )
+          .leftJoin(
+            users_roles,
+            and(eq(users_roles.user_id, users.id), activeRoleCondition()),
+          )
+          .where(filters)
+          .groupBy(users.id, deputyRole.start_date, deputyRole.end_date)
+          .orderBy(...(rank ? [rank] : []), ...userNameOrder)
+          .limit(limit)
+          .offset(offset);
+
+        return { rows, total };
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+  }
+
+  async findDeputyAppointmentPreview(selection: DeputySelection) {
+    return this.db.transaction(
+      (tx) => this.findDeputySnapshot(tx, selection, false),
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+  }
+
+  async createDeputyAppointment<Confirmation>(
+    appointment: DeputySelection & DeputyTerm,
+    newUser: NewUser | undefined,
+    confirm: (snapshot: DeputySnapshot) => Confirmation,
+  ) {
+    return this.db.transaction(
+      async (tx) => {
+        const { actorId, previousUserId, startDate, endDate } = appointment;
+        const snapshot = await this.findDeputySnapshot(tx, appointment, true);
+        const confirmation = confirm(snapshot);
+
+        let { userId } = appointment;
+        if (newUser !== undefined) {
+          userId = (await this.insertUser(tx, newUser)).id;
+        }
+        if (userId === undefined) {
+          throw new Error('В назначении завуча отсутствует получатель');
+        }
+
+        if (
+          snapshot.successor &&
+          !snapshot.successor.roles.some(({ active }) => active)
+        ) {
+          // Повторное назначение не должно восстановить старые сеансы.
+          await this.revokeDeputySessions(tx, userId);
+        }
+
+        const dates = { start_date: startDate, end_date: endDate };
+        if (snapshot.successor?.roles.some(({ role }) => role === 'deputy')) {
+          await tx
+            .update(users_roles)
+            .set({ ...dates, created_at: sql`statement_timestamp()` })
+            .where(
+              and(
+                eq(users_roles.user_id, userId),
+                eq(users_roles.role, 'deputy'),
+              ),
+            );
+        } else {
+          await tx
+            .insert(users_roles)
+            .values({ user_id: userId, role: 'deputy', ...dates });
+        }
+
+        if (previousUserId !== undefined) {
+          await tx
+            .delete(users_roles)
+            .where(
+              and(
+                eq(users_roles.user_id, previousUserId),
+                eq(users_roles.role, 'deputy'),
+              ),
+            );
+          await this.revokeDeputySessions(tx, previousUserId);
+        }
+
+        await tx.insert(deputy_appointments).values({
+          actor_id: actorId,
+          user_id: userId,
+          previous_user_id: previousUserId,
+          created_at: sql`statement_timestamp()`,
+          ...dates,
+        });
+
+        return { userId, confirmation };
+      },
+      { isolationLevel: 'read committed' },
     );
   }
 
@@ -189,7 +363,9 @@ export class UsersRepository {
       .select({ role: users_roles.role })
       .from(users_roles)
       .innerJoin(users, eq(users_roles.user_id, users.id))
-      .where(and(eq(users.id, userId), activeUserCondition()))
+      .where(
+        and(eq(users.id, userId), activeUserCondition(), activeRoleCondition()),
+      )
       .orderBy(users_roles.role);
 
     return rows.map((row) => row.role);
@@ -203,7 +379,9 @@ export class UsersRepository {
       })
       .from(users)
       .innerJoin(users_roles, eq(users_roles.user_id, users.id))
-      .where(and(eq(users.id, userId), activeUserCondition()))
+      .where(
+        and(eq(users.id, userId), activeUserCondition(), activeRoleCondition()),
+      )
       .orderBy(users_roles.role);
   }
 
@@ -232,12 +410,133 @@ export class UsersRepository {
   }
 
   private async lockActiveProfiles(tx: Transaction, userIds: string[]) {
+    return this.findProfilesByIds(tx, userIds, activeUserCondition()).for(
+      'update',
+    );
+  }
+
+  private findProfilesByIds(
+    tx: Transaction,
+    userIds: string[],
+    condition: SQL | undefined,
+  ) {
     return tx
       .select(this.getProfileFields())
       .from(users)
-      .where(and(inArray(users.id, userIds), activeUserCondition()))
-      .orderBy(users.id)
-      .for('update');
+      .where(and(inArray(users.id, userIds), condition))
+      .orderBy(users.id);
+  }
+
+  private async findDeputySnapshot(
+    tx: Transaction,
+    { actorId, userId, previousUserId }: DeputySelection,
+    lock: boolean,
+  ) {
+    const ids = [...new Set([actorId, userId, previousUserId])].filter(
+      (id) => id !== undefined,
+    );
+    const profileQuery = this.findProfilesByIds(
+      tx,
+      ids,
+      isNull(users.deleted_at),
+    );
+    const profiles = await (lock ? profileQuery.for('update') : profileQuery);
+
+    const rolesQuery = tx
+      .select({
+        ...userRoleFields,
+        active: sql<boolean>`${activeRoleCondition()}`,
+        startDate: users_roles.start_date,
+        endDate: users_roles.end_date,
+        createdAt: users_roles.created_at,
+        today: sql<string>`${schoolToday()}::text`,
+      })
+      .from(users_roles)
+      .where(
+        inArray(
+          users_roles.user_id,
+          profiles.map(({ id }) => id),
+        ),
+      )
+      .orderBy(users_roles.user_id, users_roles.role);
+    const roles = await (lock ? rolesQuery.for('share') : rolesQuery);
+
+    // История меняет снимок даже после передачи должности туда и обратно.
+    const previousHistory = this.getDeputyHistoryFilter(previousUserId);
+    const successorHistory = this.getDeputyHistoryFilter(userId);
+    const [history] =
+      previousHistory || successorHistory
+        ? await tx
+            .select({
+              previous:
+                sql`count(*) FILTER (WHERE ${previousHistory ?? sql`false`})`.mapWith(
+                  Number,
+                ),
+              successor:
+                sql`count(*) FILTER (WHERE ${successorHistory ?? sql`false`})`.mapWith(
+                  Number,
+                ),
+            })
+            .from(deputy_appointments)
+            .where(or(previousHistory, successorHistory))
+        : [];
+    const account = (id: string | undefined, historyCount: number) => {
+      const profile = profiles.find((row) => row.id === id);
+      if (profile === undefined) {
+        return undefined;
+      }
+      return {
+        profile,
+        roles: roles
+          .filter(({ user_id }) => user_id === id)
+          .map(({ role, active, startDate, endDate, createdAt }) => ({
+            role,
+            active,
+            startDate,
+            endDate,
+            createdAt,
+          })),
+        historyCount,
+      };
+    };
+
+    return {
+      actor: account(actorId, 0),
+      previous: account(previousUserId, history?.previous ?? 0),
+      successor: account(userId, history?.successor ?? 0),
+      today: roles.at(0)?.today,
+    };
+  }
+
+  private findRoleForProfile(role: 'deputy' | 'student') {
+    return this.db
+      .select({ userId: users_roles.user_id })
+      .from(users_roles)
+      .where(
+        and(eq(users_roles.user_id, users.id), eq(users_roles.role, role)),
+      );
+  }
+
+  private findDeputyHistory() {
+    return this.db
+      .select({ id: deputy_appointments.id })
+      .from(deputy_appointments)
+      .where(this.getDeputyHistoryFilter(users.id));
+  }
+
+  private async revokeDeputySessions(tx: Transaction, userId: string) {
+    await tx.execute(lockUserSessions(userId));
+    await tx.execute(revokeUserSessions(userId));
+  }
+
+  private getDeputyHistoryFilter(userId: string | typeof users.id | undefined) {
+    if (userId === undefined) {
+      return undefined;
+    }
+    return or(
+      eq(deputy_appointments.user_id, userId),
+      eq(deputy_appointments.previous_user_id, userId),
+    );
   }
 
   private async lockEnrollmentActorRoles(tx: Transaction, actorId: string) {
@@ -259,7 +558,7 @@ export class UsersRepository {
     return tx
       .select(userRoleFields)
       .from(users_roles)
-      .where(inArray(users_roles.user_id, userIds))
+      .where(and(inArray(users_roles.user_id, userIds), activeRoleCondition()))
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
   }
@@ -287,12 +586,16 @@ export class UsersRepository {
     data: NewUser,
     roles: Role[],
   ) {
+    const user = await this.insertUser(tx, data);
+    await this.insertRolesWithWorkingDays(tx, user.id, roles);
+    return user;
+  }
+
+  private async insertUser(tx: Transaction, data: NewUser) {
     const [user] = await tx
       .insert(users)
       .values(data)
       .returning(this.getProfileFields());
-    await this.insertRolesWithWorkingDays(tx, user.id, roles);
-
     return user;
   }
 

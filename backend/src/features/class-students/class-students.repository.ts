@@ -1,5 +1,6 @@
 import { academicYearStateFields } from '@/features/academic-years/utils/index.js';
 import {
+  activeRoleCondition,
   activeStudentCondition,
   userNameFields,
   userNameOrder,
@@ -124,7 +125,9 @@ export class ClassStudentsRepository {
     const roles = await tx
       .select(userRoleFields)
       .from(users_roles)
-      .where(inArray(users_roles.user_id, lockedIds))
+      .where(
+        and(inArray(users_roles.user_id, lockedIds), activeRoleCondition()),
+      )
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
 

@@ -78,6 +78,13 @@
       "when": 1798118303462,
       "tag": "0010_student_withdrawals",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798120710706,
+      "tag": "0011_deputy_appointments",
+      "breakpoints": true
     }
   ]
 }

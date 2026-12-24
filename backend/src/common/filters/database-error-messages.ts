@@ -75,6 +75,11 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
     'Логин может содержать только строчные латинские буквы, цифры и точку',
   users_one_identifier:
     'У пользователя должен быть указан только email или только логин',
+  users_roles_deputy_dates: 'Срок роли завуча указан неверно',
+  deputy_appointments_distinct_actor: 'Нельзя назначить завучем себя',
+  deputy_appointments_distinct_previous:
+    'Прежний завуч и преемник должны быть разными пользователями',
+  deputy_appointments_dates: 'Срок назначения завуча указан неверно',
   parent_students_distinct_users:
     'Родитель и ученик должны быть разными пользователями',
   sessions_expires_after_created:

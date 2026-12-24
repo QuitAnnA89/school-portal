@@ -19,6 +19,7 @@
 // 2026-12-24: parent_students — связи родителей и учеников независимо от класса (Drizzle и 0008).
 // 2026-12-24: class_students — отдельная запись для каждого периода обучения (Drizzle и 0009).
 // 2026-12-24: student_withdrawals — выбытие, отмена ошибки и повторный приём (Drizzle и 0010).
+// 2026-12-24: users_roles и deputy_appointments — сроки и история назначений завучей (Drizzle и 0011).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -51,11 +52,38 @@ Table users {
 Table users_roles {
   user_id    uuid        [not null, ref: > users.id]
   role       roles       [not null]
+  start_date date        [null, note: 'Первый день временного назначения завуча']
+  end_date   date        [null, note: 'Последний день включительно']
   created_at timestamptz [not null, default: `now()`]
 
   indexes {
     (user_id, role) [pk]
     role [unique, name: 'one_director', note: 'partial: where role = director']
+  }
+
+  checks {
+    `(start_date IS NULL AND end_date IS NULL) OR (role = 'deputy' AND start_date IS NOT NULL AND end_date IS NOT NULL AND start_date <= end_date)` [name: 'users_roles_deputy_dates']
+  }
+}
+
+Table deputy_appointments {
+  id               uuid        [pk, default: `gen_random_uuid()`]
+  actor_id         uuid        [not null, ref: > users.id]
+  user_id          uuid        [not null, ref: > users.id]
+  previous_user_id uuid        [null, ref: > users.id]
+  start_date       date        [null]
+  end_date         date        [null]
+  created_at       timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id [name: 'deputy_appointments_user_id_idx']
+    previous_user_id [name: 'deputy_appointments_previous_user_id_idx']
+  }
+
+  checks {
+    `user_id <> actor_id` [name: 'deputy_appointments_distinct_actor']
+    `previous_user_id IS NULL OR previous_user_id <> user_id` [name: 'deputy_appointments_distinct_previous']
+    `(start_date IS NULL AND end_date IS NULL) OR (previous_user_id IS NULL AND start_date IS NOT NULL AND end_date IS NOT NULL AND start_date <= end_date)` [name: 'deputy_appointments_dates']
   }
 }
 

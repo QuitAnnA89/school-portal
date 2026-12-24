@@ -1,4 +1,5 @@
 import {
+  activeRoleCondition,
   activeStudentCondition,
   userNameFields,
   userNameOrder,
@@ -234,9 +235,12 @@ export class AcademicYearsRepository {
       .select(userRoleFields)
       .from(users_roles)
       .where(
-        inArray(
-          users_roles.user_id,
-          accounts.map(({ id }) => id),
+        and(
+          inArray(
+            users_roles.user_id,
+            accounts.map(({ id }) => id),
+          ),
+          activeRoleCondition(),
         ),
       )
       .orderBy(users_roles.user_id, users_roles.role)

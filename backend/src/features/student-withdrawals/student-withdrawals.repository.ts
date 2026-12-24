@@ -7,7 +7,12 @@ import {
   enrollmentConflictCondition,
 } from '@/features/class-students/utils/index.js';
 import {
+  lockUserSessions,
+  revokeUserSessions,
+} from '@/features/sessions/utils/index.js';
+import {
   activeParentCondition,
+  activeRoleCondition,
   activeUserCondition,
   studentAccountCondition,
   unresolvedWithdrawalCondition,
@@ -25,8 +30,6 @@ import {
   class_students,
   classes,
   parent_students,
-  refresh_tokens,
-  sessions,
   student_withdrawals,
   users,
   users_roles,
@@ -100,7 +103,8 @@ export class StudentWithdrawalsRepository {
         })
         .returning({ id: student_withdrawals.id });
 
-      await this.revokeStudentSessions(tx, studentId);
+      await tx.execute(lockUserSessions(studentId));
+      await tx.execute(revokeUserSessions(studentId));
       return { id: withdrawal.id, period: snapshot.period, endDate };
     });
   }
@@ -385,7 +389,7 @@ export class StudentWithdrawalsRepository {
       })
       .from(users_roles)
       .innerJoin(users, eq(users.id, users_roles.user_id))
-      .where(inArray(users_roles.user_id, [...ids]))
+      .where(and(inArray(users_roles.user_id, [...ids]), activeRoleCondition()))
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share', { of: users_roles });
     return roles.some(
@@ -424,33 +428,5 @@ export class StudentWithdrawalsRepository {
       .where(eq(student_withdrawals.id, id))
       .for('update', { of: [class_students, student_withdrawals] });
     return withdrawal;
-  }
-
-  private async revokeStudentSessions(tx: Transaction, studentId: string) {
-    const owned = await tx
-      .select({ id: sessions.id })
-      .from(sessions)
-      .where(eq(sessions.user_id, studentId))
-      .orderBy(sessions.id)
-      .for('update');
-    if (owned.length === 0) {
-      return;
-    }
-
-    const ids = owned.map(({ id }) => id);
-    const now = new Date();
-    await tx
-      .update(sessions)
-      .set({ revoked_at: now })
-      .where(and(inArray(sessions.id, ids), isNull(sessions.revoked_at)));
-    await tx
-      .update(refresh_tokens)
-      .set({ revoked_at: now })
-      .where(
-        and(
-          inArray(refresh_tokens.session_id, ids),
-          isNull(refresh_tokens.revoked_at),
-        ),
-      );
   }
 }

@@ -1,5 +1,6 @@
 import {
   activeParentCondition,
+  activeRoleCondition,
   activeStudentCondition,
   userNameFields,
   userNameOrder,
@@ -144,7 +145,9 @@ export class ParentStudentsRepository {
     const roles = await tx
       .select(userRoleFields)
       .from(users_roles)
-      .where(inArray(users_roles.user_id, lockedIds))
+      .where(
+        and(inArray(users_roles.user_id, lockedIds), activeRoleCondition()),
+      )
       .orderBy(users_roles.user_id, users_roles.role)
       .for('share');
 
