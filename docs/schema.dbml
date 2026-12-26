@@ -24,6 +24,7 @@
 // 2026-12-24: admin_changes — добавления и передачи прав администратора (Drizzle и 0013).
 // 2026-12-24: staff_dismissals — снятие рабочих ролей при увольнении (Drizzle и 0014).
 // 2026-12-24: staff_rehires — повторный приём после конкретного увольнения (Drizzle и 0015).
+// 2026-12-26: признак временного пароля и история смены (Drizzle и 0016).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -44,6 +45,7 @@ Table users {
   email         text        [unique, null, note: 'Непустая почта в нижнем регистре без пробельных символов по краям']
   login         text        [unique, null, note: 'Непустой логин ученика из строчных латинских букв, цифр и точек']
   password_hash text        [not null]
+  password_is_temporary boolean [not null, default: false, note: 'Выдан школой. Смена владельцем снимает отметку.']
   created_at    timestamptz [not null, default: `now()`]
   deleted_at    timestamptz [null]
   updated_at    timestamptz [not null, default: `now()`]
@@ -533,6 +535,14 @@ Table year_grade_changes {
   created_at    timestamptz   [not null, default: `now()`]
 }
 
+Table password_changes {
+  id         uuid        [pk, default: `gen_random_uuid()`]
+  user_id    uuid        [not null, ref: > users.id]
+  changed_by uuid        [not null, ref: > users.id]
+  changed_at timestamptz [not null, default: `statement_timestamp()`]
+}
+
+// План среза 4. В миграции 0016 ссылок восстановления ещё нет.
 Table password_reset_tokens{
   id         uuid        [pk, default: `gen_random_uuid()`]
   user_id   uuid         [not null, ref: > users.id]

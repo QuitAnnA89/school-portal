@@ -113,6 +113,13 @@
       "when": 1798130254916,
       "tag": "0015_staff_rehires",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798280971464,
+      "tag": "0016_password_changes",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 export interface CreateSessionInput {
   user_id: string;
+  verified_password_hash: string;
   remember_me: boolean;
   created_at: Date;
   expires_at: Date;

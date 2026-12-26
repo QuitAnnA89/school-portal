@@ -41,6 +41,8 @@ export { grade_types } from './grade-types.js';
 export type { GradeType, NewGradeType } from './grade-types.js';
 export { parent_students } from './parent-students.js';
 export type { NewParentStudent, ParentStudent } from './parent-students.js';
+export { password_changes } from './password-changes.js';
+export type { NewPasswordChange, PasswordChange } from './password-changes.js';
 export { refresh_tokens } from './refresh-tokens.js';
 export type { NewRefreshToken, RefreshToken } from './refresh-tokens.js';
 export { school_breaks } from './school-breaks.js';

@@ -1,5 +1,12 @@
 import { sql } from 'drizzle-orm';
-import { check, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 export const users = pgTable(
   'users',
@@ -8,6 +15,7 @@ export const users = pgTable(
     email: text().unique(),
     login: text().unique(),
     password_hash: text().notNull(),
+    password_is_temporary: boolean().notNull().default(false),
     name: text().notNull(),
     middle_name: text(),
     last_name: text().notNull(),

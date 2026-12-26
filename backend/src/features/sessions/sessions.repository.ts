@@ -1,6 +1,5 @@
 import {
-  activeRoleCondition,
-  loginAllowedCondition,
+  activeCredentialsCondition,
   noLoginBlockCondition,
 } from '@/features/users/utils/index.js';
 import {
@@ -23,6 +22,7 @@ import type {
   RotateResult,
 } from './interfaces/index.js';
 import { classifyRefreshToken, isSessionActive } from './session-policy.js';
+import { sessionLifetimeFields } from './utils/index.js';
 
 @Injectable()
 export class SessionsRepository {
@@ -39,16 +39,15 @@ export class SessionsRepository {
           .where(eq(users.id, data.user_id))
           .for('share');
 
-        // После ожидания видны новая блокировка, выбытие или потеря последней роли.
+        // После ожидания видны новый пароль, блокировка, выбытие или потеря роли.
         const [active] = await tx
           .select({ id: users.id })
           .from(users)
           .innerJoin(users_roles, eq(users_roles.user_id, users.id))
           .where(
-            and(
-              eq(users.id, data.user_id),
-              loginAllowedCondition(),
-              activeRoleCondition(),
+            activeCredentialsCondition(
+              data.user_id,
+              data.verified_password_hash,
             ),
           )
           .limit(1);
@@ -81,7 +80,7 @@ export class SessionsRepository {
 
   async findSessionLifetime(sessionId: string, userId: string) {
     const rows = await this.db
-      .select(this.getLifetimeFields())
+      .select(sessionLifetimeFields)
       .from(sessions)
       .where(
         and(
@@ -162,7 +161,7 @@ export class SessionsRepository {
   ): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       const ownedSessions = await tx
-        .select({ id: sessions.id, ...this.getLifetimeFields() })
+        .select({ id: sessions.id, ...sessionLifetimeFields })
         .from(sessions)
         .where(and(eq(sessions.user_id, userId), isNull(sessions.revoked_at)))
         .orderBy(sessions.id)
@@ -225,20 +224,13 @@ export class SessionsRepository {
     });
   }
 
-  private getLifetimeFields() {
-    return {
-      revoked_at: sessions.revoked_at,
-      expires_at: sessions.expires_at,
-    };
-  }
-
   private async lockSessionByToken(tx: Transaction, tokenHash: string) {
     const rows = await tx
       .select({
         id: sessions.id,
         user_id: sessions.user_id,
         remember_me: sessions.remember_me,
-        ...this.getLifetimeFields(),
+        ...sessionLifetimeFields,
       })
       .from(refresh_tokens)
       .innerJoin(sessions, eq(refresh_tokens.session_id, sessions.id))

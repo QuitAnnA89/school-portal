@@ -57,6 +57,7 @@ export class AuthService implements OnModuleInit {
     const session = await this.sessionsService.createSession(
       user.id,
       rememberMe,
+      passwordHash,
     );
     const accessToken = await this.signAccessToken(
       user.id,

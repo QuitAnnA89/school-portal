@@ -1,3 +1,4 @@
+export { activeCredentialsCondition } from './active-credentials-condition.js';
 export { activeParentCondition } from './active-parent-condition.js';
 export {
   activeOrScheduledRoleCondition,
