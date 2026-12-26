@@ -1,0 +1,109 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { users } from './users.js';
+
+export const MAX_EMAIL_JOB_ATTEMPTS = 4;
+
+export const emailJobKindEnum = pgEnum('email_job_kind', ['test']);
+export const emailJobStatusEnum = pgEnum('email_job_status', [
+  'pending',
+  'processing',
+  'sent',
+  'failed',
+  'cancelled',
+]);
+export const emailJobErrorCodeEnum = pgEnum('email_job_error_code', [
+  'temporary',
+  'permanent',
+  'configuration',
+  'expired',
+  'unavailable',
+  'interrupted',
+]);
+
+export const email_jobs = pgTable(
+  'email_jobs',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    kind: emailJobKindEnum().notNull().default('test'),
+    user_id: uuid()
+      .notNull()
+      .references(() => users.id),
+    status: emailJobStatusEnum().notNull().default('pending'),
+    attempts: integer().notNull().default(0),
+    created_at: timestamp({ withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp()`),
+    next_attempt_at: timestamp({ withTimezone: true }),
+    expires_at: timestamp({ withTimezone: true })
+      .notNull()
+      .default(sql`statement_timestamp() + interval '15 minutes'`),
+    sent_at: timestamp({ withTimezone: true }),
+    error_code: emailJobErrorCodeEnum(),
+    lease_id: uuid(),
+    lease_until: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index('email_jobs_created_at_id_idx').on(t.created_at.desc(), t.id.desc()),
+    index('email_jobs_status_created_at_id_idx').on(
+      t.status,
+      t.created_at.desc(),
+      t.id.desc(),
+    ),
+    index('email_jobs_pending_next_attempt_idx')
+      .on(t.next_attempt_at, t.id)
+      .where(sql`${t.status} = 'pending'`),
+    index('email_jobs_processing_lease_until_idx')
+      .on(t.lease_until, t.id)
+      .where(sql`${t.status} = 'processing'`),
+    index('email_jobs_pending_expires_at_idx')
+      .on(t.expires_at, t.id)
+      .where(sql`${t.status} = 'pending'`),
+    check(
+      'email_jobs_expiry_after_creation',
+      sql`${t.expires_at} > ${t.created_at}`,
+    ),
+    check(
+      'email_jobs_attempts_range',
+      sql`${t.attempts} BETWEEN 0 AND ${sql.raw(String(MAX_EMAIL_JOB_ATTEMPTS))}
+        AND (${t.status} <> 'pending' OR ${t.attempts} < ${sql.raw(String(MAX_EMAIL_JOB_ATTEMPTS))})
+        AND (${t.status} NOT IN ('processing', 'sent', 'failed') OR ${t.attempts} > 0)`,
+    ),
+    check(
+      'email_jobs_pending_next_attempt',
+      sql`(${t.status} = 'pending') = (${t.next_attempt_at} IS NOT NULL)`,
+    ),
+    check(
+      'email_jobs_processing_lease',
+      sql`(${t.status} = 'processing') = (${t.lease_id} IS NOT NULL)
+        AND (${t.lease_id} IS NOT NULL) = (${t.lease_until} IS NOT NULL)`,
+    ),
+    check(
+      'email_jobs_sent_time',
+      sql`(${t.status} = 'sent') = (${t.sent_at} IS NOT NULL)
+        AND (${t.sent_at} IS NULL OR ${t.sent_at} >= ${t.created_at})`,
+    ),
+    check(
+      'email_jobs_status_error_code',
+      sql`CASE ${t.status}
+        WHEN 'pending' THEN ${t.error_code} IS NULL OR ${t.error_code} = 'temporary'
+        WHEN 'failed' THEN ${t.error_code} IS NOT NULL
+          AND ${t.error_code} IN ('temporary', 'permanent', 'configuration', 'interrupted')
+        WHEN 'cancelled' THEN ${t.error_code} IS NOT NULL
+          AND ${t.error_code} IN ('expired', 'unavailable')
+        ELSE ${t.error_code} IS NULL
+      END`,
+    ),
+  ],
+);
+
+export type EmailJob = typeof email_jobs.$inferSelect;
+export type NewEmailJob = typeof email_jobs.$inferInsert;

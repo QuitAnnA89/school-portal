@@ -120,6 +120,13 @@
       "when": 1798280971464,
       "tag": "0016_password_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798283039521,
+      "tag": "0017_email_jobs",
+      "breakpoints": true
     }
   ]
 }

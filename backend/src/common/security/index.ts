@@ -1,3 +1,4 @@
+export { generateEmailLinkToken } from './email-link-token.js';
 export {
   hashPassword,
   PASSWORD_MAX_LENGTH,

@@ -16,6 +16,14 @@ export { classes } from './classes.js';
 export type { NewSchoolClass, SchoolClass } from './classes.js';
 export { deputy_appointments } from './deputy-appointments.js';
 export {
+  email_jobs,
+  emailJobErrorCodeEnum,
+  emailJobKindEnum,
+  emailJobStatusEnum,
+  MAX_EMAIL_JOB_ATTEMPTS,
+} from './email-jobs.js';
+export type { EmailJob, NewEmailJob } from './email-jobs.js';
+export {
   academicYearStatusEnum,
   adminChangeActionEnum,
   bellBlockTypeEnum,
