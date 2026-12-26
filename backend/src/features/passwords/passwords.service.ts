@@ -1,14 +1,24 @@
 import { AuthRequiredException } from '@/common/exceptions/index.js';
-import { hashPassword, verifyPassword } from '@/common/security/index.js';
+import {
+  generateEmailLinkToken,
+  getCurrentEmailLinkToken,
+  getPortalOrigin,
+  hashPassword,
+  hashToken,
+  isEmailLinkConfigured,
+  verifyPassword,
+} from '@/common/security/index.js';
+import { SmtpService } from '@/infrastructure/smtp/index.js';
 import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
-import { randomInt } from 'node:crypto';
-import type { ChangePasswordDto } from './dto/index.js';
+import { randomInt, randomUUID } from 'node:crypto';
+import type { ChangePasswordDto, ResetPasswordDto } from './dto/index.js';
 import type { TemporaryPasswordResponse } from './interfaces/index.js';
 import { PasswordsRepository } from './passwords.repository.js';
 
@@ -18,7 +28,60 @@ const TEMPORARY_PASSWORD_LENGTH = 8;
 
 @Injectable()
 export class PasswordsService {
-  constructor(private readonly passwordsRepository: PasswordsRepository) {}
+  constructor(
+    private readonly passwordsRepository: PasswordsRepository,
+    private readonly smtpService: SmtpService,
+  ) {}
+
+  async forgotPassword(email: string): Promise<void> {
+    if (!this.smtpService.enabled) {
+      throw new ServiceUnavailableException('Отправка почты отключена');
+    }
+    if (!isEmailLinkConfigured() || getPortalOrigin() === undefined) {
+      throw new ServiceUnavailableException(
+        'Восстановление пароля не настроено',
+      );
+    }
+
+    const id = randomUUID();
+    const tokenHash = hashToken(generateEmailLinkToken('reset-password', id));
+    await this.passwordsRepository.createReset({ id, email, tokenHash });
+  }
+
+  async resetPassword({ token, newPassword }: ResetPasswordDto): Promise<void> {
+    if (!isEmailLinkConfigured()) {
+      throw new ServiceUnavailableException(
+        'Восстановление пароля не настроено',
+      );
+    }
+
+    const tokenHash = hashToken(token);
+    const request = await this.passwordsRepository.findReset(tokenHash);
+    if (
+      request === undefined ||
+      getCurrentEmailLinkToken('reset-password', request.id, tokenHash) ===
+        undefined
+    ) {
+      throw new BadRequestException('Ссылка недействительна или устарела');
+    }
+
+    if (await verifyPassword(newPassword, request.passwordHash)) {
+      throw new BadRequestException(
+        'Новый пароль должен отличаться от текущего',
+      );
+    }
+    const newPasswordHash = await hashPassword(newPassword);
+    const reset = await this.passwordsRepository.resetPassword({
+      id: request.id,
+      userId: request.userId,
+      currentPasswordHash: request.passwordHash,
+      newPasswordHash,
+      tokenHash,
+    });
+    if (!reset) {
+      throw new BadRequestException('Ссылка недействительна или устарела');
+    }
+  }
 
   async changePassword(
     userId: string,

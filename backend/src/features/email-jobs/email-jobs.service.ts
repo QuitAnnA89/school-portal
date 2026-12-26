@@ -1,5 +1,5 @@
 import {
-  getCurrentEmailVerificationToken,
+  getCurrentEmailLinkToken,
   getPortalOrigin,
   isEmailLinkConfigured,
 } from '@/common/security/index.js';
@@ -135,12 +135,22 @@ export class EmailJobsService implements OnApplicationBootstrap {
     if (!origin || !isEmailLinkConfigured()) {
       return 'configuration';
     }
-    const token = getCurrentEmailVerificationToken(
-      recipient.verificationId,
+    const reset = recipient.kind === 'reset_password';
+    const token = getCurrentEmailLinkToken(
+      reset ? 'reset-password' : 'verify-email',
+      recipient.requestId,
       recipient.tokenHash,
     );
     if (!token) {
       return 'unavailable';
+    }
+    if (reset) {
+      return {
+        to,
+        subject: 'Восстановление пароля',
+        text: `Чтобы установить новый пароль для школьного портала, перейдите по ссылке. Она действует 15 минут с момента запроса.\n\n${origin}/login#reset-password=${token}\n\nЕсли вы не запрашивали восстановление, проигнорируйте это письмо. Ваш пароль останется прежним.`,
+        messageId,
+      };
     }
     return {
       to,

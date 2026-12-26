@@ -1,4 +1,9 @@
 export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
+  password_reset_tokens_one_open: 'Уже есть запрос на восстановление пароля',
+  password_reset_tokens_token_hash_unique:
+    'Уже есть такая ссылка восстановления пароля',
+  password_reset_tokens_id_user_id_unique:
+    'Уже есть такой запрос на восстановление пароля',
   email_verification_tokens_one_open: 'Уже есть запрос на подтверждение почты',
   email_verification_tokens_token_hash_unique:
     'Уже есть такая ссылка подтверждения',
@@ -45,6 +50,8 @@ export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
   class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
   email_jobs_user_id_users_id_fk: 'Пользователь не найден',
   email_jobs_verification_owner_fk: 'Запрос на подтверждение почты не найден',
+  email_jobs_reset_owner_fk: 'Запрос на восстановление пароля не найден',
+  password_reset_tokens_user_id_users_id_fk: 'Пользователь не найден',
   email_verification_tokens_user_id_users_id_fk: 'Пользователь не найден',
   email_verification_tokens_requested_by_users_id_fk: 'Автор запроса не найден',
   staff_dismissals_user_id_users_id_fk: 'Сотрудник не найден',
@@ -59,7 +66,10 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   email_verification_tokens_hash_format: 'Недопустимый формат хеша ссылки',
   email_verification_tokens_time: 'Недопустимое время подтверждения почты',
   email_jobs_verification_kind:
-    'Для почтового задания нужна ссылка на запрос подтверждения',
+    'Тип почтового задания не соответствует связанному запросу',
+  password_reset_tokens_email_normalized: 'Недопустимый адрес почты',
+  password_reset_tokens_hash_format: 'Недопустимый формат хеша ссылки',
+  password_reset_tokens_time: 'Недопустимое время восстановления пароля',
   account_blocks_no_self_block: 'Нельзя заблокировать собственный вход',
   account_blocks_no_self_unblock: 'Нельзя снять собственную блокировку',
   account_blocks_unblock_pair: 'Для снятия блокировки укажите автора и время',

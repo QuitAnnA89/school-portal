@@ -2,6 +2,8 @@ import { isUUID } from 'class-validator';
 import { createHmac } from 'node:crypto';
 import { hashToken } from './token.js';
 
+type EmailLinkPurpose = 'verify-email' | 'reset-password';
+
 function getEmailLinkSecret() {
   const secret = process.env.EMAIL_LINK_SECRET;
   if (
@@ -17,18 +19,19 @@ export function isEmailLinkConfigured(): boolean {
   return getEmailLinkSecret() !== undefined;
 }
 
-export function getCurrentEmailVerificationToken(
+export function getCurrentEmailLinkToken(
+  purpose: EmailLinkPurpose,
   requestId: string,
   tokenHash: string,
 ): string | undefined {
-  const token = generateEmailLinkToken('verify-email', requestId);
+  const token = generateEmailLinkToken(purpose, requestId);
   return hashToken(token) === tokenHash ? token : undefined;
 }
 
 // Срок и одноразовость определяет запись запроса в БД. Повторная доставка
 // использует её прежний UUID и не создаёт новый запрос.
 export function generateEmailLinkToken(
-  purpose: 'verify-email' | 'reset-password',
+  purpose: EmailLinkPurpose,
   requestId: string,
 ): string {
   const secret = getEmailLinkSecret();

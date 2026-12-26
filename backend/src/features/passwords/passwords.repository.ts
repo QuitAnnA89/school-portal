@@ -1,3 +1,7 @@
+import {
+  emailLinkJobDateFields,
+  emailLinkJobDates,
+} from '@/features/email-jobs/utils/index.js';
 import { revokeEmailVerifications } from '@/features/email-verification/utils/index.js';
 import { isSessionActive } from '@/features/sessions/index.js';
 import {
@@ -24,14 +28,21 @@ import {
   type Transaction,
 } from '@/infrastructure/db/index.js';
 import {
+  email_jobs,
   parent_students,
   password_changes,
+  password_reset_tokens as tokens,
   sessions,
   users,
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import {
+  openPasswordResetCondition,
+  passwordResetAccountCondition,
+  revokePasswordResets,
+} from './utils/index.js';
 
 @Injectable()
 export class PasswordsRepository {
@@ -44,6 +55,131 @@ export class PasswordsRepository {
       .where(eq(users.id, userId));
 
     return user?.passwordHash;
+  }
+
+  async createReset({
+    id,
+    email,
+    tokenHash,
+  }: {
+    id: string;
+    email: string;
+    tokenHash: string;
+  }) {
+    return this.db.transaction(
+      async (tx) => {
+        const [owner] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, email))
+          .for('update');
+        if (owner === undefined) {
+          return;
+        }
+
+        const userId = owner.id;
+        await tx.execute(accountRoleRowsForShare([userId]));
+        const [eligible] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(and(eq(users.id, userId), passwordResetAccountCondition()));
+        if (eligible === undefined) {
+          return;
+        }
+
+        await tx.execute(revokePasswordResets(userId));
+        const [request] = await tx
+          .insert(tokens)
+          .values({ id, user_id: userId, email, token_hash: tokenHash })
+          .returning(emailLinkJobDateFields(tokens));
+        await tx.insert(email_jobs).values({
+          kind: 'reset_password',
+          user_id: userId,
+          reset_id: id,
+          ...emailLinkJobDates(request),
+        });
+      },
+      { isolationLevel: 'read committed' },
+    );
+  }
+
+  async findReset(tokenHash: string) {
+    const [request] = await this.db
+      .select({
+        id: tokens.id,
+        userId: tokens.user_id,
+        passwordHash: users.password_hash,
+      })
+      .from(tokens)
+      .innerJoin(
+        users,
+        and(eq(users.id, tokens.user_id), eq(users.email, tokens.email)),
+      )
+      .where(
+        and(
+          eq(tokens.token_hash, tokenHash),
+          openPasswordResetCondition(),
+          passwordResetAccountCondition(),
+        ),
+      );
+    return request;
+  }
+
+  async resetPassword({
+    id,
+    userId,
+    tokenHash,
+    currentPasswordHash,
+    newPasswordHash,
+  }: {
+    id: string;
+    userId: string;
+    tokenHash: string;
+    currentPasswordHash: string;
+    newPasswordHash: string;
+  }): Promise<boolean> {
+    return this.db.transaction(
+      async (tx) => {
+        await tx.execute(userRowsForLock([userId], 'update'));
+        await tx.execute(accountRoleRowsForShare([userId]));
+        await tx.execute(lockUserSessions(userId));
+        await tx
+          .select({ id: tokens.id })
+          .from(tokens)
+          .where(and(eq(tokens.id, id), eq(tokens.user_id, userId)))
+          .for('update');
+
+        const [request] = await tx
+          .update(tokens)
+          .set({ used_at: sql`statement_timestamp()` })
+          .from(users)
+          .where(
+            and(
+              eq(tokens.id, id),
+              eq(tokens.user_id, userId),
+              eq(tokens.token_hash, tokenHash),
+              openPasswordResetCondition(),
+              eq(users.id, tokens.user_id),
+              eq(users.email, tokens.email),
+              eq(users.password_hash, currentPasswordHash),
+              passwordResetAccountCondition(),
+            ),
+          )
+          .returning({ id: tokens.id });
+        if (request === undefined) {
+          return false;
+        }
+
+        await this.updatePassword(tx, {
+          userId,
+          changedBy: userId,
+          passwordHash: newPasswordHash,
+          isTemporary: false,
+        });
+        return true;
+      },
+      { isolationLevel: 'read committed' },
+    );
   }
 
   async changePassword(
@@ -250,5 +386,6 @@ export class PasswordsRepository {
     });
     await tx.execute(revokeUserSessions(userId));
     await tx.execute(revokeEmailVerifications(userId));
+    await tx.execute(revokePasswordResets(userId));
   }
 }

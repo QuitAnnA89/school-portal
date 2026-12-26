@@ -134,6 +134,13 @@
       "when": 1798283887871,
       "tag": "0018_email_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798284864530,
+      "tag": "0019_password_reset",
+      "breakpoints": true
     }
   ]
 }

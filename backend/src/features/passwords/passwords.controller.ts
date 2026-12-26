@@ -1,6 +1,10 @@
 import { StrictBody } from '@/common/decorators/index.js';
 import { EmptyBodyPipe } from '@/common/pipes/index.js';
-import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
+import {
+  CurrentUser,
+  Public,
+  Roles,
+} from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import { clearRefreshCookie } from '@/features/auth/utils/index.js';
 import {
@@ -13,13 +17,38 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ChangePasswordDto, IssueTemporaryPasswordDto } from './dto/index.js';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  IssueTemporaryPasswordDto,
+  ResetPasswordDto,
+} from './dto/index.js';
 import type { TemporaryPasswordResponse } from './interfaces/index.js';
 import { PasswordsService } from './passwords.service.js';
 
 @Controller('auth')
 export class PasswordsController {
   constructor(private readonly passwordsService: PasswordsService) {}
+
+  @Post('forgot-password')
+  @Public()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Header('Cache-Control', 'no-store')
+  async forgotPassword(
+    @StrictBody(ForgotPasswordDto) dto: ForgotPasswordDto,
+  ): Promise<void> {
+    await this.passwordsService.forgotPassword(dto.email);
+  }
+
+  @Post('reset-password')
+  @Public()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  async resetPassword(
+    @StrictBody(ResetPasswordDto) dto: ResetPasswordDto,
+  ): Promise<void> {
+    await this.passwordsService.resetPassword(dto);
+  }
 
   @Post('change-password')
   @HttpCode(HttpStatus.NO_CONTENT)

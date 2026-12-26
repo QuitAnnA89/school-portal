@@ -5,6 +5,10 @@ import {
   isEmailOccupiedCondition,
 } from '@/features/email-verification/utils/index.js';
 import {
+  openPasswordResetCondition,
+  passwordResetAccountCondition,
+} from '@/features/passwords/utils/index.js';
+import {
   accountRoleRowsForShare,
   activeRoleCondition,
   loginAllowedCondition,
@@ -19,6 +23,7 @@ import {
   email_jobs,
   email_verification_tokens as verifications,
   MAX_EMAIL_JOB_ATTEMPTS,
+  password_reset_tokens as resets,
   users,
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
@@ -43,6 +48,9 @@ import type {
   EmailJobCompletion,
   EmailJobLease,
 } from './interfaces/index.js';
+
+type DeliveryJob = EmailJobLease | Pick<EmailJobLease, 'id' | 'kind'>;
+type DeliveryResult = EmailDelivery | 'expired' | 'unavailable' | undefined;
 
 @Injectable()
 export class EmailJobsRepository {
@@ -154,7 +162,11 @@ export class EmailJobsRepository {
         }
 
         const [current] = await tx
-          .select({ status: email_jobs.status })
+          .select({
+            id: email_jobs.id,
+            kind: email_jobs.kind,
+            status: email_jobs.status,
+          })
           .from(email_jobs)
           .where(eq(email_jobs.id, id))
           .for('update');
@@ -164,7 +176,7 @@ export class EmailJobsRepository {
         if (current.status !== 'failed') {
           return 'retry-unavailable' as const;
         }
-        const recipient = await this.findRecipient(id, undefined, tx);
+        const recipient = await this.findRecipient(current, tx);
         if (
           !recipient ||
           typeof recipient === 'string' ||
@@ -203,6 +215,7 @@ export class EmailJobsRepository {
         const [job] = await tx
           .select({
             id: email_jobs.id,
+            kind: email_jobs.kind,
             attempts: email_jobs.attempts,
             expired: sql<boolean>`${email_jobs.expires_at} <= ${now}`,
           })
@@ -253,21 +266,33 @@ export class EmailJobsRepository {
             lease_until: sql`${now} + interval '2 minutes'`,
           })
           .where(eq(email_jobs.id, job.id));
-        return { id: job.id, leaseId, attempts };
+        return { id: job.id, kind: job.kind, leaseId, attempts };
       },
       { isolationLevel: 'read committed' },
     );
   }
 
   async findDeliveryRecipient(job: EmailJobLease) {
-    return this.findRecipient(job.id, job);
+    return this.findRecipient(job);
+  }
+
+  private deliveryCondition(job: DeliveryJob) {
+    return and(
+      eq(email_jobs.kind, job.kind),
+      'leaseId' in job
+        ? and(this.leaseCondition(job), this.leaseIsCurrentCondition())
+        : eq(email_jobs.id, job.id),
+    );
   }
 
   private async findRecipient(
-    id: string,
-    lease: EmailJobLease | undefined,
+    job: DeliveryJob,
     tx?: Transaction,
-  ): Promise<EmailDelivery | 'expired' | 'unavailable' | undefined> {
+  ): Promise<DeliveryResult> {
+    if (job.kind === 'reset_password') {
+      return this.findResetRecipient(job, tx);
+    }
+
     const db = tx ?? this.db;
     // У заявки, адреса и полномочий должен быть один снимок перед отправкой.
     const participants = emailVerificationParticipants(
@@ -276,7 +301,6 @@ export class EmailJobsRepository {
     ).as('participants');
     const rows = await db
       .select({
-        kind: email_jobs.kind,
         email: users.email,
         participant: emailVerificationParticipantFields(participants),
         expired: sql<boolean>`${email_jobs.expires_at} <= statement_timestamp()`,
@@ -297,11 +321,7 @@ export class EmailJobsRepository {
       .leftJoin(users, this.currentTestRecipientCondition())
       .leftJoin(verifications, eq(verifications.id, email_jobs.verification_id))
       .leftJoinLateral(participants, eq(email_jobs.kind, 'verify_email'))
-      .where(
-        lease
-          ? and(this.leaseCondition(lease), this.leaseIsCurrentCondition())
-          : eq(email_jobs.id, id),
-      );
+      .where(this.deliveryCondition(job));
 
     const [recipient] = rows;
     if (recipient === undefined) {
@@ -310,7 +330,8 @@ export class EmailJobsRepository {
     if (recipient.expired) {
       return 'expired';
     }
-    const { kind, verification } = recipient;
+    const { kind } = job;
+    const { verification } = recipient;
     if (kind === 'test') {
       return recipient.email === null
         ? 'unavailable'
@@ -348,8 +369,49 @@ export class EmailJobsRepository {
     return {
       kind,
       email: verification.email,
-      verificationId: verification.id,
+      requestId: verification.id,
       tokenHash: verification.tokenHash,
+    };
+  }
+
+  private async findResetRecipient(
+    job: DeliveryJob,
+    tx?: Transaction,
+  ): Promise<DeliveryResult> {
+    const db = tx ?? this.db;
+    const [recipient] = await db
+      .select({
+        requestId: resets.id,
+        tokenHash: resets.token_hash,
+        email: users.email,
+        expired: sql<boolean>`least(${email_jobs.expires_at}, ${resets.expires_at}) <= statement_timestamp()`,
+      })
+      .from(email_jobs)
+      .innerJoin(resets, eq(resets.id, email_jobs.reset_id))
+      .leftJoin(
+        users,
+        and(
+          eq(users.id, resets.user_id),
+          eq(users.email, resets.email),
+          openPasswordResetCondition(),
+          passwordResetAccountCondition(),
+        ),
+      )
+      .where(this.deliveryCondition(job));
+    if (recipient === undefined) {
+      return undefined;
+    }
+    if (recipient.expired) {
+      return 'expired';
+    }
+    if (recipient.email === null) {
+      return 'unavailable';
+    }
+    return {
+      kind: 'reset_password',
+      email: recipient.email,
+      requestId: recipient.requestId,
+      tokenHash: recipient.tokenHash,
     };
   }
 

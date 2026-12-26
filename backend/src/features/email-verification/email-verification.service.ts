@@ -1,7 +1,7 @@
 import { AuthRequiredException } from '@/common/exceptions/index.js';
 import {
   generateEmailLinkToken,
-  getCurrentEmailVerificationToken,
+  getCurrentEmailLinkToken,
   getPortalOrigin,
   hashToken,
   isEmailLinkConfigured,
@@ -69,7 +69,8 @@ export class EmailVerificationService {
     const tokenHash = hashToken(token);
     const result = await this.emailVerificationRepository.confirmRequest(
       tokenHash,
-      (id) => getCurrentEmailVerificationToken(id, tokenHash) !== undefined,
+      (id) =>
+        getCurrentEmailLinkToken('verify-email', id, tokenHash) !== undefined,
     );
     if (result === 'invalid') {
       throw new BadRequestException('Ссылка недействительна или устарела');

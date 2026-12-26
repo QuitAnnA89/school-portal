@@ -1,6 +1,6 @@
 export {
   generateEmailLinkToken,
-  getCurrentEmailVerificationToken,
+  getCurrentEmailLinkToken,
   isEmailLinkConfigured,
 } from './email-link-token.js';
 export { getPortalOrigin } from './portal-origin.js';

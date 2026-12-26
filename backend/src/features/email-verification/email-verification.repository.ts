@@ -1,3 +1,8 @@
+import {
+  emailLinkJobDateFields,
+  emailLinkJobDates,
+} from '@/features/email-jobs/utils/index.js';
+import { revokePasswordResets } from '@/features/passwords/utils/index.js';
 import { isSessionActive } from '@/features/sessions/index.js';
 import { sessionLifetimeFields } from '@/features/sessions/utils/index.js';
 import {
@@ -71,21 +76,22 @@ export class EmailVerificationRepository {
         }
 
         await tx.execute(revokeEmailVerifications(userId));
-        await tx.insert(tokens).values({
-          id: request.id,
-          user_id: userId,
-          requested_by: actorId,
-          previous_email: access.email,
-          email: request.email,
-          token_hash: request.tokenHash,
-        });
+        const [created] = await tx
+          .insert(tokens)
+          .values({
+            id: request.id,
+            user_id: userId,
+            requested_by: actorId,
+            previous_email: access.email,
+            email: request.email,
+            token_hash: request.tokenHash,
+          })
+          .returning(emailLinkJobDateFields(tokens));
         await tx.insert(email_jobs).values({
           kind: 'verify_email',
           user_id: userId,
           verification_id: request.id,
-          created_at: sql`(SELECT ${tokens.created_at} FROM ${tokens} WHERE ${tokens.id} = ${request.id})`,
-          expires_at: sql`(SELECT ${tokens.expires_at} FROM ${tokens} WHERE ${tokens.id} = ${request.id})`,
-          next_attempt_at: sql`statement_timestamp()`,
+          ...emailLinkJobDates(created),
         });
         return 'created' as const;
       },
@@ -171,13 +177,16 @@ export class EmailVerificationRepository {
             updated_at: sql`statement_timestamp()`,
           })
           .where(eq(users.id, userId));
-        if (access.verified && access.email !== request.email) {
-          await tx.insert(email_jobs).values({
-            kind: 'email_changed',
-            user_id: userId,
-            verification_id: id,
-            next_attempt_at: sql`statement_timestamp()`,
-          });
+        if (access.email !== request.email) {
+          await tx.execute(revokePasswordResets(userId));
+          if (access.verified) {
+            await tx.insert(email_jobs).values({
+              kind: 'email_changed',
+              user_id: userId,
+              verification_id: id,
+              next_attempt_at: sql`statement_timestamp()`,
+            });
+          }
         }
         return 'confirmed' as const;
       },

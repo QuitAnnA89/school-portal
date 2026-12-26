@@ -10,6 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { email_verification_tokens } from './email-verification-tokens.js';
+import { password_reset_tokens } from './password-reset-tokens.js';
 import { users } from './users.js';
 
 export const MAX_EMAIL_JOB_ATTEMPTS = 4;
@@ -18,6 +19,7 @@ export const emailJobKindEnum = pgEnum('email_job_kind', [
   'test',
   'verify_email',
   'email_changed',
+  'reset_password',
 ]);
 export const emailJobStatusEnum = pgEnum('email_job_status', [
   'pending',
@@ -41,6 +43,7 @@ export const email_jobs = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     kind: emailJobKindEnum().notNull().default('test'),
     verification_id: uuid(),
+    reset_id: uuid(),
     user_id: uuid()
       .notNull()
       .references(() => users.id),
@@ -67,9 +70,16 @@ export const email_jobs = pgTable(
         email_verification_tokens.user_id,
       ],
     }),
+    foreignKey({
+      name: 'email_jobs_reset_owner_fk',
+      columns: [t.reset_id, t.user_id],
+      foreignColumns: [password_reset_tokens.id, password_reset_tokens.user_id],
+    }),
+    // При чистой установке новые значения enum добавляются в той же транзакции.
     check(
       'email_jobs_verification_kind',
-      sql`(${t.kind} = 'test') = (${t.verification_id} IS NULL)`,
+      sql`(${t.kind}::text IN ('verify_email', 'email_changed')) = (${t.verification_id} IS NOT NULL)
+        AND (${t.kind}::text = 'reset_password') = (${t.reset_id} IS NOT NULL)`,
     ),
     index('email_jobs_created_at_id_idx').on(t.created_at.desc(), t.id.desc()),
     index('email_jobs_status_created_at_id_idx').on(

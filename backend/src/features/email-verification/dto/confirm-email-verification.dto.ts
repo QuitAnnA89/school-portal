@@ -1,8 +1,6 @@
-import { IsString, Length, Matches } from 'class-validator';
+import { EmailLinkToken } from '@/common/decorators/index.js';
 
 export class ConfirmEmailVerificationDto {
-  @IsString()
-  @Length(43, 43)
-  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  @EmailLinkToken()
   token: string;
 }
