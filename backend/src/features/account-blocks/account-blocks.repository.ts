@@ -1,3 +1,4 @@
+import { revokeEmailVerifications } from '@/features/email-verification/utils/index.js';
 import {
   lockUserSessions,
   revokeUserSessions,
@@ -73,6 +74,7 @@ export class AccountBlocksRepository {
 
         await tx.execute(lockUserSessions(userId));
         await tx.execute(revokeUserSessions(userId));
+        await tx.execute(revokeEmailVerifications(userId));
         return block;
       },
       { isolationLevel: 'read committed' },

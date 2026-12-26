@@ -1,4 +1,9 @@
-import { SmtpService } from '@/infrastructure/smtp/index.js';
+import {
+  getCurrentEmailVerificationToken,
+  getPortalOrigin,
+  isEmailLinkConfigured,
+} from '@/common/security/index.js';
+import { SmtpService, type SmtpMessage } from '@/infrastructure/smtp/index.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -12,6 +17,7 @@ import { Cron } from '@nestjs/schedule';
 import type { GetEmailJobsQueryDto } from './dto/index.js';
 import { EmailJobsRepository } from './email-jobs.repository.js';
 import type {
+  EmailDelivery,
   EmailJobCompletion,
   EmailJobLease,
   EmailJobsListResponse,
@@ -54,6 +60,7 @@ export class EmailJobsService implements OnApplicationBootstrap {
     const result = await this.emailJobsRepository.retryJob(
       id.toLowerCase(),
       actorId.toLowerCase(),
+      (recipient) => typeof this.prepareMessage(id, recipient) !== 'string',
     );
     if (result === 'not-found') {
       throw new NotFoundException('Задание не найдено');
@@ -103,26 +110,71 @@ export class EmailJobsService implements OnApplicationBootstrap {
     }
   }
 
+  private prepareMessage(
+    messageId: string,
+    recipient: EmailDelivery,
+  ): SmtpMessage | 'configuration' | 'unavailable' {
+    const to = recipient.email;
+    if (recipient.kind === 'test') {
+      return {
+        to,
+        subject: 'Проверка почты школьного портала',
+        text: 'Это тестовое письмо школьного портала.',
+        messageId,
+      };
+    }
+    if (recipient.kind === 'email_changed') {
+      return {
+        to,
+        subject: 'Адрес почты изменён',
+        text: 'В школьном портале изменён адрес вашей почты. Если вы не запрашивали изменение, свяжитесь с администрацией школы.',
+        messageId,
+      };
+    }
+    const origin = getPortalOrigin();
+    if (!origin || !isEmailLinkConfigured()) {
+      return 'configuration';
+    }
+    const token = getCurrentEmailVerificationToken(
+      recipient.verificationId,
+      recipient.tokenHash,
+    );
+    if (!token) {
+      return 'unavailable';
+    }
+    return {
+      to,
+      subject: 'Подтверждение почты',
+      text: `Чтобы подтвердить почту в школьном портале, перейдите по ссылке. Она действует 15 минут с момента запроса.\n\n${origin}/profile#verify-email=${token}\n\nЕсли вы не запрашивали подтверждение, проигнорируйте это письмо.`,
+      messageId,
+    };
+  }
+
   private async processJob(job: EmailJobLease): Promise<void> {
     const recipient = await this.emailJobsRepository.findDeliveryRecipient(job);
     if (recipient === undefined) {
       return;
     }
-    if (recipient.expired || recipient.email === null) {
+    if (typeof recipient === 'string') {
       await this.emailJobsRepository.completeJob(job, {
         status: 'cancelled',
-        errorCode: recipient.expired ? 'expired' : 'unavailable',
+        errorCode: recipient,
       });
       return;
     }
 
+    const message = this.prepareMessage(job.id, recipient);
+    if (typeof message === 'string') {
+      await this.emailJobsRepository.completeJob(
+        job,
+        message === 'configuration'
+          ? { status: 'failed', errorCode: message }
+          : { status: 'cancelled', errorCode: message },
+      );
+      return;
+    }
     const outcome = await this.smtpService
-      .send({
-        to: recipient.email,
-        subject: 'Проверка почты школьного портала',
-        text: 'Это тестовое письмо школьного портала.',
-        messageId: job.id,
-      })
+      .send(message)
       .catch(() => 'temporary' as const);
 
     const delaySeconds = RETRY_DELAYS_SECONDS[job.attempts - 1];

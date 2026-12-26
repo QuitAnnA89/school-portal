@@ -26,6 +26,7 @@
 // 2026-12-24: staff_rehires — повторный приём после конкретного увольнения (Drizzle и 0015).
 // 2026-12-26: признак временного пароля и история смены (Drizzle и 0016).
 // 2026-12-26: очередь почтовых заданий (Drizzle и 0017).
+// 2026-12-26: подтверждение и смена адреса взрослого (Drizzle и 0018).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -44,6 +45,7 @@ Table users {
   name          text        [not null]
   middle_name   text        [null]
   email         text        [unique, null, note: 'Непустая почта в нижнем регистре без пробельных символов по краям']
+  email_verified_at timestamptz [null, note: 'Время подтверждения текущей почты. Без email всегда NULL']
   login         text        [unique, null, note: 'Непустой логин ученика из строчных латинских букв, цифр и точек']
   password_hash text        [not null]
   password_is_temporary boolean [not null, default: false, note: 'Выдан школой. Смена владельцем снимает отметку.']
@@ -545,6 +547,8 @@ Table password_changes {
 
 Enum email_job_kind {
   test
+  verify_email
+  email_changed
 }
 
 Enum email_job_status {
@@ -564,10 +568,29 @@ Enum email_job_error_code {
   interrupted
 }
 
+Table email_verification_tokens {
+  id             uuid        [pk, note: 'UUID запроса задаёт сервер до вычисления токена']
+  user_id        uuid        [not null, ref: > users.id]
+  requested_by   uuid        [not null, ref: > users.id, note: 'Владелец или сотрудник школы']
+  previous_email text        [not null, note: 'Текущий адрес при создании запроса']
+  email          text        [not null, note: 'Предложенный адрес. Оба адреса нормализованы']
+  token_hash     text        [not null, unique, note: '64 строчные шестнадцатеричные цифры']
+  created_at     timestamptz [not null, default: `statement_timestamp()`]
+  expires_at     timestamptz [not null, default: `statement_timestamp() + interval '15 minutes'`]
+  used_at        timestamptz [note: 'От created_at включительно до expires_at исключительно']
+  revoked_at     timestamptz [note: 'Не раньше created_at. Не заполняется вместе с used_at']
+
+  indexes {
+    (id, user_id) [unique, note: 'Для составной ссылки из email_jobs']
+    user_id [note: 'Уникальный частичный индекс для строк с used_at IS NULL и revoked_at IS NULL']
+  }
+}
+
 Table email_jobs {
   id              uuid                 [pk, default: `gen_random_uuid()`]
   kind            email_job_kind       [not null, default: 'test']
   user_id         uuid                 [not null, ref: > users.id]
+  verification_id uuid                 [note: 'NULL только для test. Ссылка и уведомление относятся к одному запросу']
   status          email_job_status     [not null, default: 'pending']
   attempts        integer              [not null, default: 0, note: '0–4. В pending меньше четырёх, в processing, sent и failed от одной']
   created_at      timestamptz          [not null, default: `statement_timestamp()`]
@@ -587,7 +610,9 @@ Table email_jobs {
   }
 }
 
-// План среза 4. В миграции 0017 ссылок восстановления ещё нет.
+Ref: email_jobs.(verification_id, user_id) > email_verification_tokens.(id, user_id)
+
+// План 4.5. В миграции 0018 ссылок восстановления ещё нет.
 Table password_reset_tokens{
   id         uuid        [pk, default: `gen_random_uuid()`]
   user_id   uuid         [not null, ref: > users.id]

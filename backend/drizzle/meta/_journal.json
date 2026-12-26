@@ -127,6 +127,13 @@
       "when": 1798283039521,
       "tag": "0017_email_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798283887871,
+      "tag": "0018_email_verification",
+      "breakpoints": true
     }
   ]
 }

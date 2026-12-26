@@ -1,4 +1,10 @@
 import {
+  emailVerificationParticipantFields,
+  emailVerificationParticipants,
+  getEmailVerificationAccess,
+  isEmailOccupiedCondition,
+} from '@/features/email-verification/utils/index.js';
+import {
   accountRoleRowsForShare,
   activeRoleCondition,
   loginAllowedCondition,
@@ -11,6 +17,7 @@ import {
 } from '@/infrastructure/db/index.js';
 import {
   email_jobs,
+  email_verification_tokens as verifications,
   MAX_EMAIL_JOB_ATTEMPTS,
   users,
   users_roles,
@@ -31,7 +38,11 @@ import {
 import { QueryBuilder } from 'drizzle-orm/pg-core';
 import { randomUUID } from 'node:crypto';
 import type { GetEmailJobsQueryDto } from './dto/index.js';
-import type { EmailJobCompletion, EmailJobLease } from './interfaces/index.js';
+import type {
+  EmailDelivery,
+  EmailJobCompletion,
+  EmailJobLease,
+} from './interfaces/index.js';
 
 @Injectable()
 export class EmailJobsRepository {
@@ -107,18 +118,33 @@ export class EmailJobsRepository {
     );
   }
 
-  async retryJob(id: string, actorId: string) {
+  async retryJob(
+    id: string,
+    actorId: string,
+    canDeliver: (delivery: EmailDelivery) => boolean,
+  ) {
     return this.db.transaction(
       async (tx) => {
         const [job] = await tx
-          .select({ userId: email_jobs.user_id })
+          .select({
+            userId: email_jobs.user_id,
+            requestedBy: verifications.requested_by,
+          })
           .from(email_jobs)
+          .leftJoin(
+            verifications,
+            eq(verifications.id, email_jobs.verification_id),
+          )
           .where(eq(email_jobs.id, id));
         if (job === undefined) {
           return 'not-found' as const;
         }
 
-        await this.lockAccounts(tx, [actorId, job.userId]);
+        const accountIds = [actorId, job.userId];
+        if (job.requestedBy !== null) {
+          accountIds.push(job.requestedBy);
+        }
+        await this.lockAccounts(tx, accountIds);
         const [actor] = await tx
           .select({ id: users.id })
           .from(users)
@@ -128,12 +154,23 @@ export class EmailJobsRepository {
         }
 
         const [current] = await tx
-          .select({ id: email_jobs.id })
+          .select({ status: email_jobs.status })
           .from(email_jobs)
           .where(eq(email_jobs.id, id))
           .for('update');
         if (current === undefined) {
           return 'not-found' as const;
+        }
+        if (current.status !== 'failed') {
+          return 'retry-unavailable' as const;
+        }
+        const recipient = await this.findRecipient(id, undefined, tx);
+        if (
+          !recipient ||
+          typeof recipient === 'string' ||
+          !canDeliver(recipient)
+        ) {
+          return 'retry-unavailable' as const;
         }
 
         const queued = await tx
@@ -150,12 +187,6 @@ export class EmailJobsRepository {
               eq(email_jobs.user_id, job.userId),
               eq(email_jobs.status, 'failed'),
               gt(email_jobs.expires_at, sql`statement_timestamp()`),
-              exists(
-                tx
-                  .select({ id: users.id })
-                  .from(users)
-                  .where(this.currentTestRecipientCondition()),
-              ),
             ),
           )
           .returning({ id: email_jobs.id });
@@ -229,15 +260,97 @@ export class EmailJobsRepository {
   }
 
   async findDeliveryRecipient(job: EmailJobLease) {
-    const [recipient] = await this.db
+    return this.findRecipient(job.id, job);
+  }
+
+  private async findRecipient(
+    id: string,
+    lease: EmailJobLease | undefined,
+    tx?: Transaction,
+  ): Promise<EmailDelivery | 'expired' | 'unavailable' | undefined> {
+    const db = tx ?? this.db;
+    // У заявки, адреса и полномочий должен быть один снимок перед отправкой.
+    const participants = emailVerificationParticipants(
+      verifications.requested_by,
+      verifications.user_id,
+    ).as('participants');
+    const rows = await db
       .select({
+        kind: email_jobs.kind,
         email: users.email,
+        participant: emailVerificationParticipantFields(participants),
         expired: sql<boolean>`${email_jobs.expires_at} <= statement_timestamp()`,
+        verification: {
+          id: verifications.id,
+          userId: verifications.user_id,
+          actorId: verifications.requested_by,
+          email: verifications.email,
+          previousEmail: verifications.previous_email,
+          tokenHash: verifications.token_hash,
+          usedAt: verifications.used_at,
+          revokedAt: verifications.revoked_at,
+        },
+        verificationExpired: sql<boolean>`${verifications.expires_at} <= statement_timestamp()`,
+        occupied: sql<boolean>`${isEmailOccupiedCondition(verifications.email, verifications.user_id)}`,
       })
       .from(email_jobs)
       .leftJoin(users, this.currentTestRecipientCondition())
-      .where(and(this.leaseCondition(job), this.leaseIsCurrentCondition()));
-    return recipient;
+      .leftJoin(verifications, eq(verifications.id, email_jobs.verification_id))
+      .leftJoinLateral(participants, eq(email_jobs.kind, 'verify_email'))
+      .where(
+        lease
+          ? and(this.leaseCondition(lease), this.leaseIsCurrentCondition())
+          : eq(email_jobs.id, id),
+      );
+
+    const [recipient] = rows;
+    if (recipient === undefined) {
+      return undefined;
+    }
+    if (recipient.expired) {
+      return 'expired';
+    }
+    const { kind, verification } = recipient;
+    if (kind === 'test') {
+      return recipient.email === null
+        ? 'unavailable'
+        : { kind, email: recipient.email };
+    }
+    if (!verification || verification.revokedAt !== null) {
+      return 'unavailable';
+    }
+    // Уведомление о состоявшейся замене имеет собственный срок и не содержит ссылки.
+    if (kind === 'email_changed') {
+      return verification.usedAt &&
+        verification.previousEmail !== verification.email
+        ? { kind, email: verification.previousEmail }
+        : 'unavailable';
+    }
+    if (recipient.verificationExpired) {
+      return 'expired';
+    }
+    if (verification.usedAt !== null || recipient.occupied) {
+      return 'unavailable';
+    }
+
+    const { actorId, userId } = verification;
+    const access = getEmailVerificationAccess(
+      rows.flatMap(({ participant }) => (participant ? [participant] : [])),
+      actorId,
+      userId,
+    );
+    if (
+      typeof access === 'string' ||
+      access.email !== verification.previousEmail
+    ) {
+      return 'unavailable';
+    }
+    return {
+      kind,
+      email: verification.email,
+      verificationId: verification.id,
+      tokenHash: verification.tokenHash,
+    };
   }
 
   async completeJob(

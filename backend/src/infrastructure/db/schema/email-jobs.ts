@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -8,11 +9,16 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { email_verification_tokens } from './email-verification-tokens.js';
 import { users } from './users.js';
 
 export const MAX_EMAIL_JOB_ATTEMPTS = 4;
 
-export const emailJobKindEnum = pgEnum('email_job_kind', ['test']);
+export const emailJobKindEnum = pgEnum('email_job_kind', [
+  'test',
+  'verify_email',
+  'email_changed',
+]);
 export const emailJobStatusEnum = pgEnum('email_job_status', [
   'pending',
   'processing',
@@ -34,6 +40,7 @@ export const email_jobs = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     kind: emailJobKindEnum().notNull().default('test'),
+    verification_id: uuid(),
     user_id: uuid()
       .notNull()
       .references(() => users.id),
@@ -52,6 +59,18 @@ export const email_jobs = pgTable(
     lease_until: timestamp({ withTimezone: true }),
   },
   (t) => [
+    foreignKey({
+      name: 'email_jobs_verification_owner_fk',
+      columns: [t.verification_id, t.user_id],
+      foreignColumns: [
+        email_verification_tokens.id,
+        email_verification_tokens.user_id,
+      ],
+    }),
+    check(
+      'email_jobs_verification_kind',
+      sql`(${t.kind} = 'test') = (${t.verification_id} IS NULL)`,
+    ),
     index('email_jobs_created_at_id_idx').on(t.created_at.desc(), t.id.desc()),
     index('email_jobs_status_created_at_id_idx').on(
       t.status,

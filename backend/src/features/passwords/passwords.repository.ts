@@ -1,3 +1,4 @@
+import { revokeEmailVerifications } from '@/features/email-verification/utils/index.js';
 import { isSessionActive } from '@/features/sessions/index.js';
 import {
   lockUserSessions,
@@ -248,5 +249,6 @@ export class PasswordsRepository {
       changed_by: changedBy,
     });
     await tx.execute(revokeUserSessions(userId));
+    await tx.execute(revokeEmailVerifications(userId));
   }
 }

@@ -37,6 +37,7 @@ export {
 } from './school-write-access.js';
 export { userRowsForLock } from './user-rows-for-lock.js';
 export {
+  getLoginIdentifierField,
   NormalizeIdentifier,
   STUDENT_LOGIN_PATTERN,
 } from './login-identifier.js';

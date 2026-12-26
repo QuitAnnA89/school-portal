@@ -1,5 +1,6 @@
 import {
   activeCredentialsCondition,
+  getLoginIdentifierField,
   noLoginBlockCondition,
 } from '@/features/users/utils/index.js';
 import {
@@ -39,15 +40,19 @@ export class SessionsRepository {
           .where(eq(users.id, data.user_id))
           .for('share');
 
-        // После ожидания видны новый пароль, блокировка, выбытие или потеря роли.
+        // Пока проверяли пароль, владелец мог подтвердить другой адрес.
+        const field = getLoginIdentifierField(data.verified_identifier);
         const [active] = await tx
           .select({ id: users.id })
           .from(users)
           .innerJoin(users_roles, eq(users_roles.user_id, users.id))
           .where(
-            activeCredentialsCondition(
-              data.user_id,
-              data.verified_password_hash,
+            and(
+              activeCredentialsCondition(
+                data.user_id,
+                data.verified_password_hash,
+              ),
+              eq(users[field], data.verified_identifier),
             ),
           )
           .limit(1);

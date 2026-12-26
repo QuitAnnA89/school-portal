@@ -23,6 +23,7 @@ export {
   MAX_EMAIL_JOB_ATTEMPTS,
 } from './email-jobs.js';
 export type { EmailJob, NewEmailJob } from './email-jobs.js';
+export { email_verification_tokens } from './email-verification-tokens.js';
 export {
   academicYearStatusEnum,
   adminChangeActionEnum,

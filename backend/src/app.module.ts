@@ -10,6 +10,7 @@ import { ClassStudentsModule } from './features/class-students/index.js';
 import { ClassSubjectsModule } from './features/class-subjects/index.js';
 import { ClassesModule } from './features/classes/index.js';
 import { EmailJobsModule } from './features/email-jobs/index.js';
+import { EmailVerificationModule } from './features/email-verification/index.js';
 import { GradeTypesModule } from './features/grade-types/index.js';
 import { ParentStudentsModule } from './features/parent-students/index.js';
 import { PasswordsModule } from './features/passwords/index.js';
@@ -32,6 +33,7 @@ import { DbModule } from './infrastructure/db/index.js';
     AuthModule,
     PasswordsModule,
     EmailJobsModule,
+    EmailVerificationModule,
     AcademicYearsModule,
     AcademicYearCopyModule,
     ClassesModule,

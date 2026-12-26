@@ -58,6 +58,7 @@ export class AuthService implements OnModuleInit {
       user.id,
       rememberMe,
       passwordHash,
+      dto.identifier,
     );
     const accessToken = await this.signAccessToken(
       user.id,

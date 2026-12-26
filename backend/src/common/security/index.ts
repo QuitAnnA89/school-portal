@@ -1,4 +1,9 @@
-export { generateEmailLinkToken } from './email-link-token.js';
+export {
+  generateEmailLinkToken,
+  getCurrentEmailVerificationToken,
+  isEmailLinkConfigured,
+} from './email-link-token.js';
+export { getPortalOrigin } from './portal-origin.js';
 export {
   hashPassword,
   PASSWORD_MAX_LENGTH,

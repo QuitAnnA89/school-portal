@@ -1,5 +1,29 @@
 import { isUUID } from 'class-validator';
 import { createHmac } from 'node:crypto';
+import { hashToken } from './token.js';
+
+function getEmailLinkSecret() {
+  const secret = process.env.EMAIL_LINK_SECRET;
+  if (
+    secret &&
+    /^[a-f0-9]{64}$/i.test(secret) &&
+    secret.toLowerCase() !== process.env.JWT_SECRET?.toLowerCase()
+  ) {
+    return secret;
+  }
+}
+
+export function isEmailLinkConfigured(): boolean {
+  return getEmailLinkSecret() !== undefined;
+}
+
+export function getCurrentEmailVerificationToken(
+  requestId: string,
+  tokenHash: string,
+): string | undefined {
+  const token = generateEmailLinkToken('verify-email', requestId);
+  return hashToken(token) === tokenHash ? token : undefined;
+}
 
 // Срок и одноразовость определяет запись запроса в БД. Повторная доставка
 // использует её прежний UUID и не создаёт новый запрос.
@@ -7,12 +31,8 @@ export function generateEmailLinkToken(
   purpose: 'verify-email' | 'reset-password',
   requestId: string,
 ): string {
-  const secret = process.env.EMAIL_LINK_SECRET;
-  if (
-    !secret ||
-    !/^[a-f0-9]{64}$/i.test(secret) ||
-    secret.toLowerCase() === process.env.JWT_SECRET?.toLowerCase()
-  ) {
+  const secret = getEmailLinkSecret();
+  if (!secret) {
     throw new Error(
       'Для почтовых ссылок нужен отдельный ключ EMAIL_LINK_SECRET',
     );

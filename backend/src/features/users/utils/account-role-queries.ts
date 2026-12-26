@@ -1,5 +1,5 @@
 import { users, users_roles } from '@/infrastructure/db/schema/index.js';
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or, type SQLWrapper } from 'drizzle-orm';
 import { QueryBuilder } from 'drizzle-orm/pg-core';
 import {
   activeOrScheduledRoleCondition,
@@ -18,8 +18,8 @@ export function accountRoleRowsForShare(userIds: string[]) {
 }
 
 export function accountManagementRolesCondition(
-  actorId: string,
-  userId: string,
+  actorId: string | SQLWrapper,
+  userId: string | SQLWrapper,
 ) {
   const today = schoolToday();
   return and(
