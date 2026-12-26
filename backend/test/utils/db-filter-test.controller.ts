@@ -16,7 +16,7 @@ import {
   ParseIntPipe,
   Post,
 } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { DrizzleQueryError, eq } from 'drizzle-orm';
 
 @Public()
 @Controller('db-filter-test')
@@ -48,6 +48,15 @@ export class DbFilterTestController {
   @Get('other')
   async other(): Promise<void> {
     await this.db.select().from(users).where(eq(users.id, 'abc'));
+  }
+
+  @Get('non-postgres')
+  nonPostgres(): never {
+    throw new DrizzleQueryError(
+      'select $1',
+      ['test-query-parameter'],
+      new Error('Тестовая причина ошибки запроса'),
+    );
   }
 
   @Post('unique')

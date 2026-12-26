@@ -3,6 +3,7 @@ import {
   Catch,
   ConflictException,
   HttpException,
+  HttpStatus,
   Logger,
   type ArgumentsHost,
 } from '@nestjs/common';
@@ -21,15 +22,31 @@ export class DatabaseExceptionFilter extends BaseExceptionFilter {
   private readonly logger = new Logger(DatabaseExceptionFilter.name);
 
   catch(exception: DrizzleQueryError, host: ArgumentsHost): void {
-    const dbError = exception.cause;
+    const cause = exception.cause;
+    const dbError = cause instanceof DatabaseError ? cause : undefined;
 
-    if (!(dbError instanceof DatabaseError)) {
-      super.catch(exception, host);
-      return;
+    if (dbError) {
+      const request = host.switchToHttp().getRequest<Request>();
+      const httpError = this.toHttpError(dbError, request.method);
+      if (httpError) {
+        super.catch(httpError, host);
+        return;
+      }
     }
-    const request = host.switchToHttp().getRequest<Request>();
-    const httpError = this.toHttpError(dbError, request.method);
-    super.catch(httpError ?? exception, host);
+
+    const sqlState = dbError?.code;
+    this.logger.error(
+      typeof sqlState === 'string' && /^[A-Z0-9]{5}$/.test(sqlState)
+        ? `Необработанная ошибка базы данных (${sqlState})`
+        : 'Необработанная ошибка базы данных',
+    );
+    super.catch(
+      new HttpException(
+        'Internal server error',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      ),
+      host,
+    );
   }
 
   private toHttpError(
@@ -78,12 +95,13 @@ export class DatabaseExceptionFilter extends BaseExceptionFilter {
     fallback: string,
     warnIfMissing = true,
   ): string {
-    const message = constraint === undefined ? undefined : messages[constraint];
+    const message =
+      constraint !== undefined && Object.hasOwn(messages, constraint)
+        ? messages[constraint]
+        : undefined;
 
     if (message === undefined && warnIfMissing) {
-      this.logger.warn(
-        `Нет сообщения для ограничения ${constraint ?? '(без имени)'}`,
-      );
+      this.logger.warn('Нет сообщения для ограничения');
     }
     return message ?? fallback;
   }
