@@ -208,6 +208,35 @@ export class EmailJobsRepository {
     );
   }
 
+  async cancelExpiredJobs(limit: number): Promise<void> {
+    const expiredJobs = this.db.$with('expired_jobs').as(
+      this.db
+        .select({ id: email_jobs.id })
+        .from(email_jobs)
+        .where(
+          and(
+            lte(email_jobs.expires_at, sql`statement_timestamp()`),
+            or(
+              sql`${email_jobs.status} = 'pending'`,
+              this.processingWithExpiredLeaseCondition(),
+            ),
+          ),
+        )
+        .orderBy(email_jobs.created_at, email_jobs.id)
+        .limit(limit)
+        .for('update', { skipLocked: true }),
+    );
+
+    await this.db
+      .with(expiredJobs)
+      .update(email_jobs)
+      .set(
+        this.getCompletionFields({ status: 'cancelled', errorCode: 'expired' }),
+      )
+      .from(expiredJobs)
+      .where(eq(email_jobs.id, expiredJobs.id));
+  }
+
   async claimNextJob() {
     return this.db.transaction(
       async (tx) => {
@@ -217,21 +246,17 @@ export class EmailJobsRepository {
             id: email_jobs.id,
             kind: email_jobs.kind,
             attempts: email_jobs.attempts,
-            expired: sql<boolean>`${email_jobs.expires_at} <= ${now}`,
           })
           .from(email_jobs)
           .where(
-            or(
-              and(
-                sql`${email_jobs.status} = 'pending'`,
-                or(
+            and(
+              gt(email_jobs.expires_at, now),
+              or(
+                and(
+                  sql`${email_jobs.status} = 'pending'`,
                   lte(email_jobs.next_attempt_at, now),
-                  lte(email_jobs.expires_at, now),
                 ),
-              ),
-              and(
-                sql`${email_jobs.status} = 'processing'`,
-                lte(email_jobs.lease_until, now),
+                this.processingWithExpiredLeaseCondition(),
               ),
             ),
           )
@@ -242,13 +267,15 @@ export class EmailJobsRepository {
         if (job === undefined) {
           return undefined;
         }
-        if (job.expired || job.attempts >= MAX_EMAIL_JOB_ATTEMPTS) {
-          const completion: EmailJobCompletion = job.expired
-            ? { status: 'cancelled', errorCode: 'expired' }
-            : { status: 'failed', errorCode: 'interrupted' };
+        if (job.attempts >= MAX_EMAIL_JOB_ATTEMPTS) {
           await tx
             .update(email_jobs)
-            .set(this.getCompletionFields(completion))
+            .set(
+              this.getCompletionFields({
+                status: 'failed',
+                errorCode: 'interrupted',
+              }),
+            )
             .where(eq(email_jobs.id, job.id));
           return 'settled' as const;
         }
@@ -502,6 +529,13 @@ export class EmailJobsRepository {
 
   private leaseIsCurrentCondition() {
     return gt(email_jobs.lease_until, sql`statement_timestamp()`);
+  }
+
+  private processingWithExpiredLeaseCondition() {
+    return and(
+      sql`${email_jobs.status} = 'processing'`,
+      lte(email_jobs.lease_until, sql`statement_timestamp()`),
+    );
   }
 
   private getCompletionFields(completion: EmailJobCompletion) {

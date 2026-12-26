@@ -11,8 +11,9 @@ import {
 import { type SmtpResult, SmtpService } from '@/infrastructure/smtp/index.js';
 import type { INestApplication } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import request, { type Response } from 'supertest';
 import type { App } from 'supertest/types.js';
 import { assert, type MockInstance, onTestFinished, vi } from 'vitest';
@@ -620,16 +621,17 @@ describe('Очередь почтовых заданий (e2e)', () => {
       next_attempt_at: null,
       lease_until: new Date((await databaseTime()) - 1_000),
     } as const;
-    const [recoverable, interrupted, expired] = await seedJobs(
+    const expiredAttempts = [2, 4];
+    const [recoverable, interrupted, ...expired] = await seedJobs(
       { ...lease, attempts: 2, lease_id: randomUUID() },
       { ...lease, attempts: 4, lease_id: randomUUID() },
-      {
+      ...expiredAttempts.map((attempts) => ({
         ...lease,
-        attempts: 4,
+        attempts,
         lease_id: randomUUID(),
         created_at: new Date(lease.lease_until.getTime() - 60_000),
         expires_at: lease.lease_until,
-      },
+      })),
     );
 
     await secondProcessor.processPending();
@@ -652,32 +654,56 @@ describe('Очередь почтовых заданий (e2e)', () => {
       leaseId: null,
       leaseUntil: null,
     });
-    expect(await getJob(expired.id)).toMatchObject({
-      status: 'cancelled',
-      attempts: 4,
-      errorCode: 'expired',
-      leaseId: null,
-      leaseUntil: null,
-    });
+    for (const [index, attempts] of expiredAttempts.entries()) {
+      expect(await getJob(expired[index].id)).toMatchObject({
+        status: 'cancelled',
+        attempts,
+        errorCode: 'expired',
+        nextAttemptAt: null,
+        leaseId: null,
+        leaseUntil: null,
+      });
+    }
   });
 
-  it('пропускает заблокированную запись и отдаёт следующее задание только одному воркеру', async () => {
-    const [locked, ready] = await seedJobs(
-      { created_at: new Date((await databaseTime()) - 1000) },
+  it('пропускает заблокированные задания при очистке и отправке', async () => {
+    const now = await databaseTime();
+    const [lockedExpired, expired, locked, ready] = await seedJobs(
+      {
+        created_at: new Date(now - 120_001),
+        expires_at: new Date(now - 60_001),
+      },
+      {
+        created_at: new Date(now - 120_000),
+        expires_at: new Date(now - 60_000),
+      },
+      { created_at: new Date(now - 1_000) },
       {},
     );
     const waiting = pauseNextSend();
     const original = await getJob(locked.id);
+    const originalExpired = await getJob(lockedExpired.id);
     let current = Promise.resolve();
     try {
       await db.transaction(async (tx) => {
         await tx
           .select({ id: email_jobs.id })
           .from(email_jobs)
-          .where(eq(email_jobs.id, locked.id))
+          .where(inArray(email_jobs.id, [lockedExpired.id, locked.id]))
           .for('update');
         current = processor.processPending();
-        expect(await Promise.race([waiting.entered, current])).toBe(ready.id);
+        // При ожидании блокировки выходим из транзакции и даём обработчику завершиться.
+        const deadline = delay(5_000, 'Обработчик ждёт блокировку', {
+          ref: false,
+        });
+        expect(await Promise.race([waiting.entered, current, deadline])).toBe(
+          ready.id,
+        );
+        expect(await getJob(lockedExpired.id)).toEqual(originalExpired);
+        expect(await getJob(expired.id)).toMatchObject({
+          status: 'cancelled',
+          errorCode: 'expired',
+        });
         const processing = await getJob(ready.id);
         expect(processing).toMatchObject({
           status: 'processing',
@@ -704,6 +730,7 @@ describe('Очередь почтовых заданий (e2e)', () => {
       leaseUntil: null,
     });
     expect(await getJob(locked.id)).toEqual(original);
+    expect(await getJob(lockedExpired.id)).toEqual(originalExpired);
   }, 10_000);
 
   it('принимает успешный ответ SMTP после окончания срока задания, если аренда ещё действует', async () => {
@@ -802,27 +829,58 @@ describe('Очередь почтовых заданий (e2e)', () => {
     });
   }, 10_000);
 
-  it('обрабатывает не более десяти заданий за проход', async () => {
+  it('за проход отменяет до ста просроченных заданий и отправляет до десяти актуальных', async () => {
+    const now = await databaseTime();
+    const expired = await seedJobs(
+      ...Array.from({ length: 105 }, (_, index) => ({
+        created_at: new Date(now - 120_000 + index),
+        expires_at: new Date(now - 60_000 + index),
+        next_attempt_at: new Date(now + (index === 0 ? 60_000 : -1_000)),
+      })),
+    );
     const jobs = await seedJobs(...Array.from({ length: 11 }, () => ({})));
+    const freshIds = jobs.map(({ id }) => id);
+    const getCancelled = () =>
+      db
+        .select({ id: email_jobs.id })
+        .from(email_jobs)
+        .where(
+          and(
+            eq(email_jobs.status, 'cancelled'),
+            eq(email_jobs.error_code, 'expired'),
+          ),
+        )
+        .orderBy(email_jobs.created_at);
     const waiting = pauseNextSend();
     const current = processor.processPending();
     try {
-      const firstId = await waiting.entered;
-      expect(jobs.map(({ id }) => id)).toContain(firstId);
+      const firstId = await Promise.race([waiting.entered, current]);
+      expect(freshIds).toContain(firstId);
+      expect(await getCancelled()).toEqual(expired.slice(0, 100));
       await processor.processPending();
       expect(send).toHaveBeenCalledOnce();
       expect(
         await db.$count(email_jobs, eq(email_jobs.status, 'pending')),
-      ).toBe(10);
+      ).toBe(15);
     } finally {
       waiting.finish('sent');
       await current;
     }
     expect(send).toHaveBeenCalledTimes(10);
-    expect(await db.$count(email_jobs, eq(email_jobs.status, 'sent'))).toBe(10);
+    expect(
+      await db.$count(
+        email_jobs,
+        and(eq(email_jobs.status, 'sent'), inArray(email_jobs.id, freshIds)),
+      ),
+    ).toBe(10);
+    expect(await getCancelled()).toEqual(expired.slice(0, 100));
+    expect(await db.$count(email_jobs, eq(email_jobs.status, 'pending'))).toBe(
+      6,
+    );
     await processor.processPending();
     expect(send).toHaveBeenCalledTimes(11);
     expect(await db.$count(email_jobs, eq(email_jobs.status, 'sent'))).toBe(11);
+    expect(await getCancelled()).toEqual(expired);
   }, 10_000);
 
   it('закрепляет в PostgreSQL срок, число попыток и обязательные поля состояний', async () => {

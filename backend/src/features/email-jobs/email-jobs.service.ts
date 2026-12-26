@@ -25,6 +25,7 @@ import type {
 } from './interfaces/index.js';
 
 const EMAIL_JOBS_PER_TICK = 10;
+const EXPIRED_EMAIL_JOBS_PER_TICK = 100;
 const RETRY_DELAYS_SECONDS = [30, 120, 300];
 
 @Injectable()
@@ -90,6 +91,9 @@ export class EmailJobsService implements OnApplicationBootstrap {
 
     this.processing = true;
     try {
+      await this.emailJobsRepository.cancelExpiredJobs(
+        EXPIRED_EMAIL_JOBS_PER_TICK,
+      );
       for (let processed = 0; processed < EMAIL_JOBS_PER_TICK; processed += 1) {
         const job = await this.emailJobsRepository.claimNextJob();
         if (job === undefined) {
