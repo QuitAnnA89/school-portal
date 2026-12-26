@@ -1,0 +1,3145 @@
+{
+  "totals": {
+    "measured": 71440,
+    "slice": 25152,
+    "warmup": 1532,
+    "routes": {
+      "GET /email-jobs": 261,
+      "GET /auth/email": 24672,
+      "GET /users/me": 46078,
+      "POST /auth/generate-temporary-password": 12,
+      "POST /auth/issue-temporary-password": 36,
+      "POST /auth/change-password": 30,
+      "POST /auth/login": 210,
+      "POST /auth/forgot-password": 36,
+      "POST /auth/email/request": 15,
+      "POST /users/:userId/email": 15,
+      "POST /email-jobs/test": 3,
+      "POST /email-jobs/:id/retry": 6,
+      "POST /auth/email/confirm": 33,
+      "POST /auth/reset-password": 33
+    },
+    "statuses": {
+      "200": 71065,
+      "202": 72,
+      "204": 90,
+      "400": 6,
+      "401": 195,
+      "403": 9,
+      "409": 3
+    }
+  },
+  "runs": {
+    "1": {
+      "start": "2026-12-26T11:52:11.575Z",
+      "revision": "1b52bde",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 383,
+          "p50": 3.81,
+          "p95": 5.89,
+          "p99": 6.99,
+          "max": 9.2,
+          "bytes": 66593,
+          "seconds": 5,
+          "rps": 76.55,
+          "statuses": {
+            "200": 383
+          },
+          "roles": {
+            "student": 117,
+            "parent": 186,
+            "admin": 7,
+            "teacher": 66,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 249,
+              "p50": 3.67,
+              "p95": 5.53,
+              "p99": 6.8,
+              "max": 7.38,
+              "bytes": 42195
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.67,
+              "p95": 9.2,
+              "p99": 9.2,
+              "max": 9.2,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 131,
+              "p50": 4.03,
+              "p95": 6.03,
+              "p99": 6.52,
+              "max": 6.99,
+              "bytes": 9848
+            }
+          },
+          "app": {
+            "samples": 185,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 283234304,
+            "cpuCores": 0.097,
+            "loopP99ms": 21.5,
+            "rss": 283234304
+          },
+          "pg": {
+            "calls": 1161,
+            "rows": 1209,
+            "execution_ms": 20.96,
+            "hits": 3644,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.194,
+            "bytes": 163803136,
+            "samples": 87,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.097
+        },
+        {
+          "name": "ramp-10",
+          "gapMs": 173,
+          "n": 63,
+          "p50": 4.96,
+          "p95": 6.82,
+          "p99": 7.23,
+          "max": 7.23,
+          "bytes": 22724,
+          "seconds": 5.01,
+          "rps": 12.58,
+          "statuses": {
+            "200": 63
+          },
+          "roles": {
+            "admin": 7,
+            "parent": 30,
+            "student": 19,
+            "teacher": 7
+          },
+          "routes": {
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.83,
+              "p95": 6.94,
+              "p99": 6.94,
+              "max": 6.94,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 21,
+              "p50": 5.31,
+              "p95": 6.25,
+              "p99": 7.23,
+              "max": 7.23,
+              "bytes": 1578
+            },
+            "GET /users/me": {
+              "n": 39,
+              "p50": 4.54,
+              "p95": 6.36,
+              "p99": 6.82,
+              "max": 6.82,
+              "bytes": 6596
+            }
+          },
+          "app": {
+            "samples": 170,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 3,
+            "peakRSS": 107261952,
+            "cpuCores": 0.081,
+            "loopP99ms": 16.62,
+            "rss": 105873408
+          },
+          "pg": {
+            "calls": 198,
+            "rows": 249,
+            "execution_ms": 4.96,
+            "hits": 611,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.14,
+            "bytes": 164614144,
+            "samples": 83,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.022
+        },
+        {
+          "name": "ramp-30",
+          "gapMs": 146,
+          "n": 191,
+          "p50": 4.17,
+          "p95": 6.08,
+          "p99": 7.29,
+          "max": 9.13,
+          "bytes": 40332,
+          "seconds": 5.01,
+          "rps": 38.1,
+          "statuses": {
+            "200": 191
+          },
+          "roles": {
+            "student": 62,
+            "admin": 7,
+            "parent": 90,
+            "teacher": 32
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 124,
+              "p50": 3.9,
+              "p95": 5.87,
+              "p99": 6.86,
+              "max": 9.13,
+              "bytes": 20974
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.11,
+              "p95": 7.29,
+              "p99": 7.29,
+              "max": 7.29,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 64,
+              "p50": 4.39,
+              "p95": 5.89,
+              "p99": 7.23,
+              "max": 7.23,
+              "bytes": 4808
+            }
+          },
+          "app": {
+            "samples": 180,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 2,
+            "peakRSS": 108711936,
+            "cpuCores": 0.09,
+            "loopP99ms": 20.33,
+            "rss": 108711936
+          },
+          "pg": {
+            "calls": 585,
+            "rows": 633,
+            "execution_ms": 11.89,
+            "hits": 1803,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.164,
+            "bytes": 162344960,
+            "samples": 85,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.025
+        },
+        {
+          "name": "school",
+          "gapMs": 138,
+          "n": 1484,
+          "p50": 3.74,
+          "p95": 5.43,
+          "p99": 6.89,
+          "max": 15.34,
+          "bytes": 240893,
+          "seconds": 20.01,
+          "rps": 74.17,
+          "statuses": {
+            "200": 1484
+          },
+          "roles": {
+            "student": 459,
+            "parent": 716,
+            "admin": 24,
+            "teacher": 258,
+            "deputy": 27
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 967,
+              "p50": 3.59,
+              "p95": 5.13,
+              "p99": 7.15,
+              "max": 15.34,
+              "bytes": 163834
+            },
+            "GET /email-jobs": {
+              "n": 8,
+              "p50": 6,
+              "p95": 6.8,
+              "p99": 6.8,
+              "max": 6.8,
+              "bytes": 38800
+            },
+            "GET /auth/email": {
+              "n": 509,
+              "p50": 4.03,
+              "p95": 5.54,
+              "p99": 6.29,
+              "max": 7,
+              "bytes": 38259
+            }
+          },
+          "app": {
+            "samples": 736,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 6,
+            "peakRSS": 120356864,
+            "cpuCores": 0.116,
+            "loopP99ms": 20.81,
+            "rss": 120098816
+          },
+          "pg": {
+            "calls": 4482,
+            "rows": 4612,
+            "execution_ms": 82.1,
+            "hits": 13949,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.195,
+            "bytes": 164196352,
+            "samples": 346,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.035
+        },
+        {
+          "name": "burst",
+          "gapMs": 105,
+          "n": 13559,
+          "p50": 58.56,
+          "p95": 72.64,
+          "p99": 79.99,
+          "max": 111.8,
+          "bytes": 2064249,
+          "seconds": 8.02,
+          "rps": 1689.88,
+          "statuses": {
+            "200": 13559
+          },
+          "roles": {
+            "parent": 6778,
+            "student": 4072,
+            "teacher": 2305,
+            "admin": 133,
+            "deputy": 136,
+            "director": 135
+          },
+          "routes": {
+            "GET /auth/email": {
+              "n": 4722,
+              "p50": 58.72,
+              "p95": 72.74,
+              "p99": 79.9,
+              "max": 111.8,
+              "bytes": 355079
+            },
+            "GET /users/me": {
+              "n": 8792,
+              "p50": 58.44,
+              "p95": 72.59,
+              "p99": 80.11,
+              "max": 111.43,
+              "bytes": 1490920
+            },
+            "GET /email-jobs": {
+              "n": 45,
+              "p50": 63.27,
+              "p95": 75.75,
+              "p99": 86.43,
+              "max": 86.43,
+              "bytes": 218250
+            }
+          },
+          "app": {
+            "samples": 393,
+            "waiting": 393,
+            "maxQueue": 90,
+            "peakBusy": 10,
+            "peakRSS": 228282368,
+            "cpuCores": 1.063,
+            "loopP99ms": 12.75,
+            "rss": 227487744
+          },
+          "pg": {
+            "calls": 40815,
+            "rows": 41577,
+            "execution_ms": 521.19,
+            "hits": 127059,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.263,
+            "bytes": 178257920,
+            "samples": 156,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.508
+        },
+        {
+          "name": "recovery",
+          "gapMs": 114,
+          "n": 757,
+          "p50": 3.34,
+          "p95": 4.5,
+          "p99": 6.65,
+          "max": 7.52,
+          "bytes": 122465,
+          "seconds": 10.01,
+          "rps": 75.62,
+          "statuses": {
+            "200": 757
+          },
+          "roles": {
+            "student": 234,
+            "parent": 366,
+            "admin": 12,
+            "teacher": 131,
+            "deputy": 14
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 493,
+              "p50": 3.22,
+              "p95": 4.27,
+              "p99": 5.52,
+              "max": 7.48,
+              "bytes": 83524
+            },
+            "GET /email-jobs": {
+              "n": 4,
+              "p50": 4.74,
+              "p95": 5.69,
+              "p99": 5.69,
+              "max": 5.69,
+              "bytes": 19400
+            },
+            "GET /auth/email": {
+              "n": 260,
+              "p50": 3.5,
+              "p95": 4.9,
+              "p99": 7.19,
+              "max": 7.52,
+              "bytes": 19541
+            }
+          },
+          "app": {
+            "samples": 356,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 9,
+            "peakRSS": 228020224,
+            "cpuCores": 0.044,
+            "loopP99ms": 20.38,
+            "rss": 228020224
+          },
+          "pg": {
+            "calls": 2286,
+            "rows": 2351,
+            "execution_ms": 40.52,
+            "hits": 7088,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.197,
+            "bytes": 177840128,
+            "samples": 170,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.037
+        },
+        {
+          "name": "credentials",
+          "gapMs": 143,
+          "n": 143,
+          "p50": 54.09,
+          "p95": 729.75,
+          "p99": 870.15,
+          "max": 870.94,
+          "bytes": 18407,
+          "seconds": 2.06,
+          "rps": 69.44,
+          "statuses": {
+            "200": 90,
+            "204": 10,
+            "401": 40,
+            "403": 3
+          },
+          "roles": {
+            "teacher": 17,
+            "admin": 5,
+            "parent": 41,
+            "deputy": 5,
+            "student": 31,
+            "director": 4,
+            "public": 40
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 59,
+              "p50": 49.71,
+              "p95": 55.65,
+              "p99": 55.79,
+              "max": 55.79,
+              "bytes": 8500,
+              "byStatus": {
+                "200": {
+                  "n": 39,
+                  "p50": 50.46,
+                  "p95": 55.73,
+                  "p99": 55.79,
+                  "max": 55.79,
+                  "bytes": 6600
+                },
+                "401": {
+                  "n": 20,
+                  "p50": 2.24,
+                  "p95": 3.02,
+                  "p99": 3.11,
+                  "max": 3.11,
+                  "bytes": 1900
+                }
+              }
+            },
+            "GET /auth/email": {
+              "n": 18,
+              "p50": 49.78,
+              "p95": 58.85,
+              "p99": 58.85,
+              "max": 58.85,
+              "bytes": 1355
+            },
+            "POST /auth/generate-temporary-password": {
+              "n": 4,
+              "p50": 43.7,
+              "p95": 44.91,
+              "p99": 44.91,
+              "max": 44.91,
+              "bytes": 165,
+              "byStatus": {
+                "200": {
+                  "n": 3,
+                  "p50": 43.7,
+                  "p95": 44.91,
+                  "p99": 44.91,
+                  "max": 44.91,
+                  "bytes": 96
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 43.78,
+                  "p95": 43.78,
+                  "p99": 43.78,
+                  "max": 43.78,
+                  "bytes": 69
+                }
+              }
+            },
+            "POST /auth/issue-temporary-password": {
+              "n": 12,
+              "p50": 195.1,
+              "p95": 600.03,
+              "p99": 600.03,
+              "max": 600.03,
+              "bytes": 527,
+              "byStatus": {
+                "200": {
+                  "n": 10,
+                  "p50": 271.35,
+                  "p95": 600.03,
+                  "p99": 600.03,
+                  "max": 600.03,
+                  "bytes": 320
+                },
+                "403": {
+                  "n": 2,
+                  "p50": 44.65,
+                  "p95": 44.77,
+                  "p99": 44.77,
+                  "max": 44.77,
+                  "bytes": 207
+                }
+              }
+            },
+            "POST /auth/change-password": {
+              "n": 10,
+              "p50": 816.8,
+              "p95": 870.94,
+              "p99": 870.94,
+              "max": 870.94,
+              "bytes": 0
+            },
+            "POST /auth/login": {
+              "n": 40,
+              "p50": 110.84,
+              "p95": 125.21,
+              "p99": 127.68,
+              "max": 127.68,
+              "bytes": 7860,
+              "byStatus": {
+                "200": {
+                  "n": 20,
+                  "p50": 117.7,
+                  "p95": 126.3,
+                  "p99": 127.68,
+                  "max": 127.68,
+                  "bytes": 5840
+                },
+                "401": {
+                  "n": 20,
+                  "p50": 105.36,
+                  "p95": 111.21,
+                  "p99": 113.03,
+                  "max": 113.03,
+                  "bytes": 2020
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 75,
+            "waiting": 2,
+            "maxQueue": 53,
+            "peakBusy": 10,
+            "peakRSS": 498040832,
+            "cpuCores": 11.409,
+            "loopP99ms": 20.82,
+            "rss": 229076992
+          },
+          "pg": {
+            "calls": 653,
+            "rows": 573,
+            "execution_ms": 64.17,
+            "hits": 3201,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.304,
+            "bytes": 185856000,
+            "samples": 34,
+            "locked": 1,
+            "maxLocks": 1
+          },
+          "driverCPU": 0.19
+        },
+        {
+          "name": "requests",
+          "gapMs": 103,
+          "n": 82,
+          "p50": 53,
+          "p95": 70.7,
+          "p99": 86.98,
+          "max": 86.98,
+          "bytes": 8151,
+          "seconds": 0.09,
+          "rps": 904.31,
+          "statuses": {
+            "200": 57,
+            "202": 24,
+            "409": 1
+          },
+          "roles": {
+            "public": 12,
+            "teacher": 17,
+            "parent": 25,
+            "student": 20,
+            "deputy": 5,
+            "admin": 3
+          },
+          "routes": {
+            "POST /auth/forgot-password": {
+              "n": 12,
+              "p50": 36.17,
+              "p95": 42.11,
+              "p99": 42.11,
+              "max": 42.11,
+              "bytes": 0
+            },
+            "GET /users/me": {
+              "n": 39,
+              "p50": 53.83,
+              "p95": 56.21,
+              "p99": 56.65,
+              "max": 56.65,
+              "bytes": 6600
+            },
+            "GET /auth/email": {
+              "n": 18,
+              "p50": 52.08,
+              "p95": 53.87,
+              "p99": 53.87,
+              "max": 53.87,
+              "bytes": 1355
+            },
+            "POST /auth/email/request": {
+              "n": 5,
+              "p50": 63.6,
+              "p95": 64.27,
+              "p99": 64.27,
+              "max": 64.27,
+              "bytes": 0
+            },
+            "POST /users/:userId/email": {
+              "n": 5,
+              "p50": 76.21,
+              "p95": 86.98,
+              "p99": 86.98,
+              "max": 86.98,
+              "bytes": 0
+            },
+            "POST /email-jobs/test": {
+              "n": 1,
+              "p50": 66.58,
+              "p95": 66.58,
+              "p99": 66.58,
+              "max": 66.58,
+              "bytes": 45
+            },
+            "POST /email-jobs/:id/retry": {
+              "n": 2,
+              "p50": 70.7,
+              "p95": 71.84,
+              "p99": 71.84,
+              "max": 71.84,
+              "bytes": 151,
+              "byStatus": {
+                "202": {
+                  "n": 1,
+                  "p50": 70.7,
+                  "p95": 70.7,
+                  "p99": 70.7,
+                  "max": 70.7,
+                  "bytes": 45
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 71.84,
+                  "p95": 71.84,
+                  "p99": 71.84,
+                  "max": 71.84,
+                  "bytes": 106
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 4,
+            "waiting": 3,
+            "maxQueue": 71,
+            "peakBusy": 10,
+            "peakRSS": 234090496,
+            "cpuCores": 0.517,
+            "loopP99ms": 10.72,
+            "rss": 234094592
+          },
+          "pg": {
+            "calls": 407,
+            "rows": 350,
+            "execution_ms": 81.72,
+            "hits": 2664,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.695,
+            "bytes": 187088896,
+            "samples": 2,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.507
+        },
+        {
+          "name": "redemption",
+          "gapMs": 26481,
+          "n": 129,
+          "p50": 133.23,
+          "p95": 521.83,
+          "p99": 627.46,
+          "max": 628.16,
+          "bytes": 15780,
+          "seconds": 1.67,
+          "rps": 77.45,
+          "statuses": {
+            "200": 82,
+            "204": 20,
+            "400": 2,
+            "401": 25
+          },
+          "roles": {
+            "public": 52,
+            "teacher": 17,
+            "parent": 40,
+            "student": 20
+          },
+          "routes": {
+            "POST /auth/email/confirm": {
+              "n": 11,
+              "p50": 66.71,
+              "p95": 195.61,
+              "p99": 195.61,
+              "max": 195.61,
+              "bytes": 120,
+              "byStatus": {
+                "204": {
+                  "n": 10,
+                  "p50": 66.71,
+                  "p95": 195.61,
+                  "p99": 195.61,
+                  "max": 195.61,
+                  "bytes": 0
+                },
+                "400": {
+                  "n": 1,
+                  "p50": 3.59,
+                  "p95": 3.59,
+                  "p99": 3.59,
+                  "max": 3.59,
+                  "bytes": 120
+                }
+              }
+            },
+            "GET /users/me": {
+              "n": 49,
+              "p50": 147.8,
+              "p95": 160.17,
+              "p99": 160.33,
+              "max": 160.33,
+              "bytes": 7550,
+              "byStatus": {
+                "200": {
+                  "n": 39,
+                  "p50": 151.83,
+                  "p95": 160.18,
+                  "p99": 160.33,
+                  "max": 160.33,
+                  "bytes": 6600
+                },
+                "401": {
+                  "n": 10,
+                  "p50": 1.85,
+                  "p95": 2.18,
+                  "p99": 2.18,
+                  "max": 2.18,
+                  "bytes": 950
+                }
+              }
+            },
+            "GET /auth/email": {
+              "n": 28,
+              "p50": 137.14,
+              "p95": 151.34,
+              "p99": 151.58,
+              "max": 151.58,
+              "bytes": 2110
+            },
+            "POST /auth/reset-password": {
+              "n": 11,
+              "p50": 521.94,
+              "p95": 628.16,
+              "p99": 628.16,
+              "max": 628.16,
+              "bytes": 120,
+              "byStatus": {
+                "204": {
+                  "n": 10,
+                  "p50": 521.94,
+                  "p95": 628.16,
+                  "p99": 628.16,
+                  "max": 628.16,
+                  "bytes": 0
+                },
+                "400": {
+                  "n": 1,
+                  "p50": 3.59,
+                  "p95": 3.59,
+                  "p99": 3.59,
+                  "max": 3.59,
+                  "bytes": 120
+                }
+              }
+            },
+            "POST /auth/login": {
+              "n": 30,
+              "p50": 98.34,
+              "p95": 116.05,
+              "p99": 118.14,
+              "max": 118.14,
+              "bytes": 5880,
+              "byStatus": {
+                "200": {
+                  "n": 15,
+                  "p50": 111.32,
+                  "p95": 118.14,
+                  "p99": 118.14,
+                  "max": 118.14,
+                  "bytes": 4365
+                },
+                "401": {
+                  "n": 15,
+                  "p50": 98.34,
+                  "p95": 112.21,
+                  "p99": 112.21,
+                  "max": 112.21,
+                  "bytes": 1515
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 64,
+            "waiting": 6,
+            "maxQueue": 67,
+            "peakBusy": 10,
+            "peakRSS": 504492032,
+            "cpuCores": 8.797,
+            "loopP99ms": 22.48,
+            "rss": 234819584
+          },
+          "pg": {
+            "calls": 590,
+            "rows": 501,
+            "execution_ms": 317.81,
+            "hits": 4620,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.322,
+            "bytes": 190390272,
+            "samples": 28,
+            "locked": 2,
+            "maxLocks": 3
+          },
+          "driverCPU": 0.131
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "logins": 100,
+        "verified": 65,
+        "jobs": 151
+      },
+      "sql": [
+        {
+          "routes": [
+            "GET /users/me"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /auth/email"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /email-jobs"
+          ],
+          "role": "admin",
+          "calls": 6,
+          "rows": 23
+        }
+      ],
+      "deliveryMs": {
+        "reset_password": {
+          "n": 10,
+          "p50": 8287.32,
+          "p95": 16192.56,
+          "p99": 16192.56,
+          "max": 16192.56
+        },
+        "verify_email": {
+          "n": 10,
+          "p50": 16239.79,
+          "p95": 26162.21,
+          "p99": 26162.21,
+          "max": 26162.21
+        },
+        "email_changed": {
+          "n": 5,
+          "p50": 9527.79,
+          "p95": 9590.78,
+          "p99": 9590.78,
+          "max": 9590.78
+        }
+      },
+      "finalState": {
+        "verified": 70,
+        "personal": 20,
+        "own": 20,
+        "issued": 10,
+        "active": 105,
+        "refresh": 105,
+        "confirmations": 10,
+        "resets": 10,
+        "sent": 177,
+        "remaining": 0
+      },
+      "end": "2026-12-26T11:53:50.233Z"
+    },
+    "2": {
+      "start": "2026-12-26T11:53:52.274Z",
+      "revision": "1b52bde",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 383,
+          "p50": 3.3,
+          "p95": 4.7,
+          "p99": 8.6,
+          "max": 16.59,
+          "bytes": 66593,
+          "seconds": 5.01,
+          "rps": 76.39,
+          "statuses": {
+            "200": 383
+          },
+          "roles": {
+            "student": 117,
+            "parent": 186,
+            "admin": 7,
+            "teacher": 66,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 249,
+              "p50": 3.17,
+              "p95": 4.64,
+              "p99": 8.29,
+              "max": 16.59,
+              "bytes": 42195
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 4.98,
+              "p95": 8.63,
+              "p99": 8.63,
+              "max": 8.63,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 131,
+              "p50": 3.58,
+              "p95": 4.7,
+              "p99": 7.46,
+              "max": 8.6,
+              "bytes": 9848
+            }
+          },
+          "app": {
+            "samples": 179,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 4,
+            "peakRSS": 286838784,
+            "cpuCores": 0.084,
+            "loopP99ms": 21.3,
+            "rss": 286851072
+          },
+          "pg": {
+            "calls": 1161,
+            "rows": 1209,
+            "execution_ms": 19.08,
+            "hits": 3668,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.172,
+            "bytes": 175439872,
+            "samples": 85,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.072
+        },
+        {
+          "name": "ramp-10",
+          "gapMs": 63,
+          "n": 63,
+          "p50": 4.26,
+          "p95": 5.64,
+          "p99": 7.33,
+          "max": 7.33,
+          "bytes": 22724,
+          "seconds": 5.01,
+          "rps": 12.58,
+          "statuses": {
+            "200": 63
+          },
+          "roles": {
+            "admin": 7,
+            "parent": 30,
+            "student": 19,
+            "teacher": 7
+          },
+          "routes": {
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.43,
+              "p95": 7.33,
+              "p99": 7.33,
+              "max": 7.33,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 21,
+              "p50": 4.71,
+              "p95": 5.51,
+              "p99": 5.7,
+              "max": 5.7,
+              "bytes": 1578
+            },
+            "GET /users/me": {
+              "n": 39,
+              "p50": 4,
+              "p95": 5.1,
+              "p99": 5.64,
+              "max": 5.64,
+              "bytes": 6596
+            }
+          },
+          "app": {
+            "samples": 172,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 2,
+            "peakRSS": 286859264,
+            "cpuCores": 0.056,
+            "loopP99ms": 16.65,
+            "rss": 107536384
+          },
+          "pg": {
+            "calls": 198,
+            "rows": 249,
+            "execution_ms": 4.4,
+            "hits": 627,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.128,
+            "bytes": 172085248,
+            "samples": 83,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.05
+        },
+        {
+          "name": "ramp-30",
+          "gapMs": 119,
+          "n": 191,
+          "p50": 3.92,
+          "p95": 5.57,
+          "p99": 7.12,
+          "max": 7.53,
+          "bytes": 40332,
+          "seconds": 5,
+          "rps": 38.19,
+          "statuses": {
+            "200": 191
+          },
+          "roles": {
+            "student": 62,
+            "admin": 7,
+            "parent": 90,
+            "teacher": 32
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 124,
+              "p50": 3.65,
+              "p95": 5.22,
+              "p99": 6.14,
+              "max": 6.82,
+              "bytes": 20974
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.03,
+              "p95": 7.53,
+              "p99": 7.53,
+              "max": 7.53,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 64,
+              "p50": 4.19,
+              "p95": 5.69,
+              "p99": 7.12,
+              "max": 7.12,
+              "bytes": 4808
+            }
+          },
+          "app": {
+            "samples": 176,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 110395392,
+            "cpuCores": 0.066,
+            "loopP99ms": 18.14,
+            "rss": 110399488
+          },
+          "pg": {
+            "calls": 585,
+            "rows": 633,
+            "execution_ms": 11.64,
+            "hits": 1809,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.162,
+            "bytes": 169934848,
+            "samples": 84,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.016
+        },
+        {
+          "name": "school",
+          "gapMs": 92,
+          "n": 1484,
+          "p50": 3.6,
+          "p95": 5.06,
+          "p99": 6.35,
+          "max": 19.06,
+          "bytes": 240893,
+          "seconds": 20.01,
+          "rps": 74.16,
+          "statuses": {
+            "200": 1484
+          },
+          "roles": {
+            "student": 459,
+            "parent": 716,
+            "admin": 24,
+            "teacher": 258,
+            "deputy": 27
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 967,
+              "p50": 3.45,
+              "p95": 4.84,
+              "p99": 6.18,
+              "max": 14.75,
+              "bytes": 163834
+            },
+            "GET /email-jobs": {
+              "n": 8,
+              "p50": 4.55,
+              "p95": 7.05,
+              "p99": 7.05,
+              "max": 7.05,
+              "bytes": 38800
+            },
+            "GET /auth/email": {
+              "n": 509,
+              "p50": 3.83,
+              "p95": 5.29,
+              "p99": 6.43,
+              "max": 19.06,
+              "bytes": 38259
+            }
+          },
+          "app": {
+            "samples": 725,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 122888192,
+            "cpuCores": 0.066,
+            "loopP99ms": 20.79,
+            "rss": 122765312
+          },
+          "pg": {
+            "calls": 4482,
+            "rows": 4612,
+            "execution_ms": 84.3,
+            "hits": 16226,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.191,
+            "bytes": 166834176,
+            "samples": 344,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.03
+        },
+        {
+          "name": "burst",
+          "gapMs": 141,
+          "n": 13854,
+          "p50": 56.99,
+          "p95": 68.62,
+          "p99": 74.32,
+          "max": 95.99,
+          "bytes": 2104661,
+          "seconds": 8.02,
+          "rps": 1726.45,
+          "statuses": {
+            "200": 13854
+          },
+          "roles": {
+            "parent": 6927,
+            "student": 4160,
+            "teacher": 2355,
+            "admin": 135,
+            "deputy": 139,
+            "director": 138
+          },
+          "routes": {
+            "GET /auth/email": {
+              "n": 4824,
+              "p50": 57.05,
+              "p95": 68.8,
+              "p99": 74.32,
+              "max": 95.99,
+              "bytes": 362749
+            },
+            "GET /users/me": {
+              "n": 8985,
+              "p50": 56.91,
+              "p95": 68.48,
+              "p99": 74.26,
+              "max": 95.42,
+              "bytes": 1523662
+            },
+            "GET /email-jobs": {
+              "n": 45,
+              "p50": 62.83,
+              "p95": 71.69,
+              "p99": 78.07,
+              "max": 78.07,
+              "bytes": 218250
+            }
+          },
+          "app": {
+            "samples": 394,
+            "waiting": 394,
+            "maxQueue": 90,
+            "peakBusy": 10,
+            "peakRSS": 233615360,
+            "cpuCores": 1.1,
+            "loopP99ms": 12.17,
+            "rss": 232448000
+          },
+          "pg": {
+            "calls": 41700,
+            "rows": 42462,
+            "execution_ms": 563.85,
+            "hits": 171388,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.32,
+            "bytes": 179666944,
+            "samples": 155,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.436
+        },
+        {
+          "name": "recovery",
+          "gapMs": 112,
+          "n": 757,
+          "p50": 3.31,
+          "p95": 4.77,
+          "p99": 5.69,
+          "max": 6.65,
+          "bytes": 122465,
+          "seconds": 10,
+          "rps": 75.68,
+          "statuses": {
+            "200": 757
+          },
+          "roles": {
+            "parent": 366,
+            "student": 234,
+            "admin": 12,
+            "teacher": 131,
+            "deputy": 14
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 493,
+              "p50": 3.21,
+              "p95": 4.63,
+              "p99": 5.64,
+              "max": 5.93,
+              "bytes": 83524
+            },
+            "GET /email-jobs": {
+              "n": 4,
+              "p50": 4.83,
+              "p95": 6.44,
+              "p99": 6.44,
+              "max": 6.44,
+              "bytes": 19400
+            },
+            "GET /auth/email": {
+              "n": 260,
+              "p50": 3.48,
+              "p95": 4.91,
+              "p99": 5.78,
+              "max": 6.65,
+              "bytes": 19541
+            }
+          },
+          "app": {
+            "samples": 358,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 6,
+            "peakRSS": 232808448,
+            "cpuCores": 0.036,
+            "loopP99ms": 21.2,
+            "rss": 231792640
+          },
+          "pg": {
+            "calls": 2286,
+            "rows": 2351,
+            "execution_ms": 42.96,
+            "hits": 9359,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.195,
+            "bytes": 172531712,
+            "samples": 171,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.036
+        },
+        {
+          "name": "credentials",
+          "gapMs": 158,
+          "n": 143,
+          "p50": 48.2,
+          "p95": 734.91,
+          "p99": 894.23,
+          "max": 896.2,
+          "bytes": 18407,
+          "seconds": 2.03,
+          "rps": 70.35,
+          "statuses": {
+            "200": 90,
+            "204": 10,
+            "401": 40,
+            "403": 3
+          },
+          "roles": {
+            "teacher": 17,
+            "parent": 41,
+            "director": 4,
+            "admin": 5,
+            "deputy": 5,
+            "student": 31,
+            "public": 40
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 59,
+              "p50": 43.1,
+              "p95": 49.16,
+              "p99": 49.96,
+              "max": 49.96,
+              "bytes": 8500,
+              "byStatus": {
+                "200": {
+                  "n": 39,
+                  "p50": 46.07,
+                  "p95": 49.85,
+                  "p99": 49.96,
+                  "max": 49.96,
+                  "bytes": 6600
+                },
+                "401": {
+                  "n": 20,
+                  "p50": 1.66,
+                  "p95": 2.89,
+                  "p99": 3.07,
+                  "max": 3.07,
+                  "bytes": 1900
+                }
+              }
+            },
+            "GET /auth/email": {
+              "n": 18,
+              "p50": 43.18,
+              "p95": 50.22,
+              "p99": 50.22,
+              "max": 50.22,
+              "bytes": 1355
+            },
+            "POST /auth/generate-temporary-password": {
+              "n": 4,
+              "p50": 35.8,
+              "p95": 37.08,
+              "p99": 37.08,
+              "max": 37.08,
+              "bytes": 165,
+              "byStatus": {
+                "200": {
+                  "n": 3,
+                  "p50": 36.19,
+                  "p95": 37.08,
+                  "p99": 37.08,
+                  "max": 37.08,
+                  "bytes": 96
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 35.67,
+                  "p95": 35.67,
+                  "p99": 35.67,
+                  "max": 35.67,
+                  "bytes": 69
+                }
+              }
+            },
+            "POST /auth/issue-temporary-password": {
+              "n": 12,
+              "p50": 172.72,
+              "p95": 631.41,
+              "p99": 631.41,
+              "max": 631.41,
+              "bytes": 527,
+              "byStatus": {
+                "200": {
+                  "n": 10,
+                  "p50": 280.25,
+                  "p95": 631.41,
+                  "p99": 631.41,
+                  "max": 631.41,
+                  "bytes": 320
+                },
+                "403": {
+                  "n": 2,
+                  "p50": 36.85,
+                  "p95": 37.3,
+                  "p99": 37.3,
+                  "max": 37.3,
+                  "bytes": 207
+                }
+              }
+            },
+            "POST /auth/change-password": {
+              "n": 10,
+              "p50": 832.44,
+              "p95": 896.2,
+              "p99": 896.2,
+              "max": 896.2,
+              "bytes": 0
+            },
+            "POST /auth/login": {
+              "n": 40,
+              "p50": 106.55,
+              "p95": 121.85,
+              "p99": 123.96,
+              "max": 123.96,
+              "bytes": 7860,
+              "byStatus": {
+                "200": {
+                  "n": 20,
+                  "p50": 111.84,
+                  "p95": 121.87,
+                  "p99": 123.96,
+                  "max": 123.96,
+                  "bytes": 5840
+                },
+                "401": {
+                  "n": 20,
+                  "p50": 102.94,
+                  "p95": 105.94,
+                  "p99": 106.55,
+                  "max": 106.55,
+                  "bytes": 2020
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 76,
+            "waiting": 2,
+            "maxQueue": 41,
+            "peakBusy": 10,
+            "peakRSS": 502247424,
+            "cpuCores": 11.468,
+            "loopP99ms": 24.54,
+            "rss": 232595456
+          },
+          "pg": {
+            "calls": 653,
+            "rows": 573,
+            "execution_ms": 56.92,
+            "hits": 3854,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.317,
+            "bytes": 186028032,
+            "samples": 34,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.054
+        },
+        {
+          "name": "requests",
+          "gapMs": 159,
+          "n": 82,
+          "p50": 58.27,
+          "p95": 82.21,
+          "p99": 101.35,
+          "max": 101.35,
+          "bytes": 8151,
+          "seconds": 0.1,
+          "rps": 784.82,
+          "statuses": {
+            "200": 57,
+            "202": 24,
+            "409": 1
+          },
+          "roles": {
+            "public": 12,
+            "teacher": 17,
+            "parent": 25,
+            "student": 20,
+            "deputy": 5,
+            "admin": 3
+          },
+          "routes": {
+            "POST /auth/forgot-password": {
+              "n": 12,
+              "p50": 35.55,
+              "p95": 41.64,
+              "p99": 41.64,
+              "max": 41.64,
+              "bytes": 0
+            },
+            "GET /users/me": {
+              "n": 39,
+              "p50": 59.56,
+              "p95": 62.74,
+              "p99": 62.97,
+              "max": 62.97,
+              "bytes": 6600
+            },
+            "GET /auth/email": {
+              "n": 18,
+              "p50": 56.76,
+              "p95": 59.69,
+              "p99": 59.69,
+              "max": 59.69,
+              "bytes": 1355
+            },
+            "POST /auth/email/request": {
+              "n": 5,
+              "p50": 73.67,
+              "p95": 73.97,
+              "p99": 73.97,
+              "max": 73.97,
+              "bytes": 0
+            },
+            "POST /users/:userId/email": {
+              "n": 5,
+              "p50": 88.9,
+              "p95": 101.35,
+              "p99": 101.35,
+              "max": 101.35,
+              "bytes": 0
+            },
+            "POST /email-jobs/test": {
+              "n": 1,
+              "p50": 78.75,
+              "p95": 78.75,
+              "p99": 78.75,
+              "max": 78.75,
+              "bytes": 45
+            },
+            "POST /email-jobs/:id/retry": {
+              "n": 2,
+              "p50": 82.21,
+              "p95": 83.58,
+              "p99": 83.58,
+              "max": 83.58,
+              "bytes": 151,
+              "byStatus": {
+                "202": {
+                  "n": 1,
+                  "p50": 82.21,
+                  "p95": 82.21,
+                  "p99": 82.21,
+                  "max": 82.21,
+                  "bytes": 45
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 83.58,
+                  "p95": 83.58,
+                  "p99": 83.58,
+                  "max": 83.58,
+                  "bytes": 106
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 5,
+            "waiting": 3,
+            "maxQueue": 72,
+            "peakBusy": 10,
+            "peakRSS": 234352640,
+            "cpuCores": 1.039,
+            "loopP99ms": 11.08,
+            "rss": 234352640
+          },
+          "pg": {
+            "calls": 407,
+            "rows": 350,
+            "execution_ms": 103.43,
+            "hits": 3111,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.111,
+            "bytes": 190263296,
+            "samples": 2,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.45
+        },
+        {
+          "name": "redemption",
+          "gapMs": 25714,
+          "n": 129,
+          "p50": 113.96,
+          "p95": 509.48,
+          "p99": 601.1,
+          "max": 601.27,
+          "bytes": 15780,
+          "seconds": 1.69,
+          "rps": 76.39,
+          "statuses": {
+            "200": 82,
+            "204": 20,
+            "400": 2,
+            "401": 25
+          },
+          "roles": {
+            "public": 52,
+            "teacher": 17,
+            "parent": 40,
+            "student": 20
+          },
+          "routes": {
+            "POST /auth/email/confirm": {
+              "n": 11,
+              "p50": 58.7,
+              "p95": 171.64,
+              "p99": 171.64,
+              "max": 171.64,
+              "bytes": 120,
+              "byStatus": {
+                "204": {
+                  "n": 10,
+                  "p50": 58.7,
+                  "p95": 171.64,
+                  "p99": 171.64,
+                  "max": 171.64,
+                  "bytes": 0
+                },
+                "400": {
+                  "n": 1,
+                  "p50": 2.85,
+                  "p95": 2.85,
+                  "p99": 2.85,
+                  "max": 2.85,
+                  "bytes": 120
+                }
+              }
+            },
+            "GET /users/me": {
+              "n": 49,
+              "p50": 117.44,
+              "p95": 126.58,
+              "p99": 126.72,
+              "max": 126.72,
+              "bytes": 7550,
+              "byStatus": {
+                "200": {
+                  "n": 39,
+                  "p50": 119.52,
+                  "p95": 126.6,
+                  "p99": 126.72,
+                  "max": 126.72,
+                  "bytes": 6600
+                },
+                "401": {
+                  "n": 10,
+                  "p50": 1.65,
+                  "p95": 2.29,
+                  "p99": 2.29,
+                  "max": 2.29,
+                  "bytes": 950
+                }
+              }
+            },
+            "GET /auth/email": {
+              "n": 28,
+              "p50": 111.8,
+              "p95": 119.18,
+              "p99": 119.46,
+              "max": 119.46,
+              "bytes": 2110
+            },
+            "POST /auth/reset-password": {
+              "n": 11,
+              "p50": 510.22,
+              "p95": 601.27,
+              "p99": 601.27,
+              "max": 601.27,
+              "bytes": 120,
+              "byStatus": {
+                "204": {
+                  "n": 10,
+                  "p50": 510.22,
+                  "p95": 601.27,
+                  "p99": 601.27,
+                  "max": 601.27,
+                  "bytes": 0
+                },
+                "400": {
+                  "n": 1,
+                  "p50": 2.76,
+                  "p95": 2.76,
+                  "p99": 2.76,
+                  "max": 2.76,
+                  "bytes": 120
+                }
+              }
+            },
+            "POST /auth/login": {
+              "n": 30,
+              "p50": 98.3,
+              "p95": 122.46,
+              "p99": 125.88,
+              "max": 125.88,
+              "bytes": 5880,
+              "byStatus": {
+                "200": {
+                  "n": 15,
+                  "p50": 115.35,
+                  "p95": 125.88,
+                  "p99": 125.88,
+                  "max": 125.88,
+                  "bytes": 4365
+                },
+                "401": {
+                  "n": 15,
+                  "p50": 98.3,
+                  "p95": 109.69,
+                  "p99": 109.69,
+                  "max": 109.69,
+                  "bytes": 1515
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 66,
+            "waiting": 5,
+            "maxQueue": 67,
+            "peakBusy": 10,
+            "peakRSS": 504033280,
+            "cpuCores": 8.751,
+            "loopP99ms": 22.17,
+            "rss": 235417600
+          },
+          "pg": {
+            "calls": 590,
+            "rows": 501,
+            "execution_ms": 285,
+            "hits": 5121,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.327,
+            "bytes": 192323584,
+            "samples": 28,
+            "locked": 2,
+            "maxLocks": 3
+          },
+          "driverCPU": 0.102
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "logins": 100,
+        "verified": 65,
+        "jobs": 151
+      },
+      "sql": [
+        {
+          "routes": [
+            "GET /users/me"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /auth/email"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /email-jobs"
+          ],
+          "role": "admin",
+          "calls": 6,
+          "rows": 23
+        }
+      ],
+      "deliveryMs": {
+        "reset_password": {
+          "n": 10,
+          "p50": 7604.06,
+          "p95": 15524.36,
+          "p99": 15524.36,
+          "max": 15524.36
+        },
+        "verify_email": {
+          "n": 10,
+          "p50": 15564.65,
+          "p95": 25481.14,
+          "p99": 25481.14,
+          "max": 25481.14
+        },
+        "email_changed": {
+          "n": 5,
+          "p50": 9639.87,
+          "p95": 9682.97,
+          "p99": 9682.97,
+          "max": 9682.97
+        }
+      },
+      "finalState": {
+        "verified": 70,
+        "personal": 20,
+        "own": 20,
+        "issued": 10,
+        "active": 105,
+        "refresh": 105,
+        "confirmations": 10,
+        "resets": 10,
+        "sent": 177,
+        "remaining": 0
+      },
+      "end": "2026-12-26T11:55:30.194Z"
+    },
+    "3": {
+      "start": "2026-12-26T11:55:32.353Z",
+      "revision": "1b52bde",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 383,
+          "p50": 3.81,
+          "p95": 5.35,
+          "p99": 6.6,
+          "max": 15.43,
+          "bytes": 66593,
+          "seconds": 5.01,
+          "rps": 76.47,
+          "statuses": {
+            "200": 383
+          },
+          "roles": {
+            "student": 117,
+            "parent": 186,
+            "admin": 7,
+            "teacher": 66,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 249,
+              "p50": 3.62,
+              "p95": 4.97,
+              "p99": 6.01,
+              "max": 15.43,
+              "bytes": 42195
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.41,
+              "p95": 7.7,
+              "p99": 7.7,
+              "max": 7.7,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 131,
+              "p50": 4.04,
+              "p95": 5.47,
+              "p99": 6.57,
+              "max": 6.63,
+              "bytes": 9848
+            }
+          },
+          "app": {
+            "samples": 184,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 3,
+            "peakRSS": 287846400,
+            "cpuCores": 0.097,
+            "loopP99ms": 21.36,
+            "rss": 286113792
+          },
+          "pg": {
+            "calls": 1161,
+            "rows": 1209,
+            "execution_ms": 21.61,
+            "hits": 3650,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.202,
+            "bytes": 116252672,
+            "samples": 87,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.062
+        },
+        {
+          "name": "ramp-10",
+          "gapMs": 159,
+          "n": 63,
+          "p50": 4.55,
+          "p95": 7.07,
+          "p99": 7.94,
+          "max": 7.94,
+          "bytes": 22724,
+          "seconds": 5.01,
+          "rps": 12.58,
+          "statuses": {
+            "200": 63
+          },
+          "roles": {
+            "admin": 7,
+            "parent": 30,
+            "student": 19,
+            "teacher": 7
+          },
+          "routes": {
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 7.3,
+              "p95": 7.94,
+              "p99": 7.94,
+              "max": 7.94,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 21,
+              "p50": 5.03,
+              "p95": 7.07,
+              "p99": 7.27,
+              "max": 7.27,
+              "bytes": 1578
+            },
+            "GET /users/me": {
+              "n": 39,
+              "p50": 4.3,
+              "p95": 5.68,
+              "p99": 5.71,
+              "max": 5.71,
+              "bytes": 6596
+            }
+          },
+          "app": {
+            "samples": 172,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 2,
+            "peakRSS": 111353856,
+            "cpuCores": 0.044,
+            "loopP99ms": 16.64,
+            "rss": 109510656
+          },
+          "pg": {
+            "calls": 198,
+            "rows": 249,
+            "execution_ms": 5.22,
+            "hits": 611,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.148,
+            "bytes": 115810304,
+            "samples": 82,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.003
+        },
+        {
+          "name": "ramp-30",
+          "gapMs": 146,
+          "n": 195,
+          "p50": 3.99,
+          "p95": 6.08,
+          "p99": 7.01,
+          "max": 8.14,
+          "bytes": 40931,
+          "seconds": 5.01,
+          "rps": 38.89,
+          "statuses": {
+            "200": 195
+          },
+          "roles": {
+            "student": 62,
+            "admin": 8,
+            "parent": 90,
+            "teacher": 35
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 127,
+              "p50": 3.89,
+              "p95": 6.04,
+              "p99": 6.83,
+              "max": 7.01,
+              "bytes": 21500
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.46,
+              "p95": 8.14,
+              "p99": 8.14,
+              "max": 8.14,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 65,
+              "p50": 4.24,
+              "p95": 5.67,
+              "p99": 6.59,
+              "max": 6.59,
+              "bytes": 4881
+            }
+          },
+          "app": {
+            "samples": 176,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 4,
+            "peakRSS": 112275456,
+            "cpuCores": 0.1,
+            "loopP99ms": 18.92,
+            "rss": 112275456
+          },
+          "pg": {
+            "calls": 597,
+            "rows": 645,
+            "execution_ms": 12.32,
+            "hits": 1866,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.164,
+            "bytes": 115437568,
+            "samples": 85,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.047
+        },
+        {
+          "name": "school",
+          "gapMs": 112,
+          "n": 1487,
+          "p50": 3.65,
+          "p95": 5.35,
+          "p99": 6.95,
+          "max": 20.92,
+          "bytes": 241306,
+          "seconds": 20.02,
+          "rps": 74.29,
+          "statuses": {
+            "200": 1487
+          },
+          "roles": {
+            "student": 460,
+            "parent": 718,
+            "admin": 24,
+            "teacher": 258,
+            "deputy": 27
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 969,
+              "p50": 3.55,
+              "p95": 5.27,
+              "p99": 6.66,
+              "max": 20.87,
+              "bytes": 164172
+            },
+            "GET /email-jobs": {
+              "n": 8,
+              "p50": 5.31,
+              "p95": 7.08,
+              "p99": 7.08,
+              "max": 7.08,
+              "bytes": 38800
+            },
+            "GET /auth/email": {
+              "n": 510,
+              "p50": 3.96,
+              "p95": 5.49,
+              "p99": 6.92,
+              "max": 20.92,
+              "bytes": 38334
+            }
+          },
+          "app": {
+            "samples": 737,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 6,
+            "peakRSS": 124416000,
+            "cpuCores": 0.116,
+            "loopP99ms": 21.25,
+            "rss": 123408384
+          },
+          "pg": {
+            "calls": 4491,
+            "rows": 4621,
+            "execution_ms": 86.78,
+            "hits": 16272,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.19,
+            "bytes": 113541120,
+            "samples": 344,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.044
+        },
+        {
+          "name": "burst",
+          "gapMs": 103,
+          "n": 13167,
+          "p50": 59.19,
+          "p95": 75.77,
+          "p99": 92.39,
+          "max": 113.91,
+          "bytes": 2001454,
+          "seconds": 8.02,
+          "rps": 1641.24,
+          "statuses": {
+            "200": 13167
+          },
+          "roles": {
+            "parent": 6583,
+            "student": 3954,
+            "teacher": 2239,
+            "admin": 128,
+            "deputy": 132,
+            "director": 131
+          },
+          "routes": {
+            "GET /auth/email": {
+              "n": 4584,
+              "p50": 59.26,
+              "p95": 75.78,
+              "p99": 92.49,
+              "max": 111.36,
+              "bytes": 344703
+            },
+            "GET /users/me": {
+              "n": 8540,
+              "p50": 59.1,
+              "p95": 75.74,
+              "p99": 92.35,
+              "max": 113.91,
+              "bytes": 1448201
+            },
+            "GET /email-jobs": {
+              "n": 43,
+              "p50": 63.79,
+              "p95": 76.11,
+              "p99": 79.66,
+              "max": 79.66,
+              "bytes": 208550
+            }
+          },
+          "app": {
+            "samples": 393,
+            "waiting": 392,
+            "maxQueue": 91,
+            "peakBusy": 10,
+            "peakRSS": 232026112,
+            "cpuCores": 1.104,
+            "loopP99ms": 12.36,
+            "rss": 231948288
+          },
+          "pg": {
+            "calls": 39633,
+            "rows": 40361,
+            "execution_ms": 521.87,
+            "hits": 162904,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 1.224,
+            "bytes": 129601536,
+            "samples": 155,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.483
+        },
+        {
+          "name": "recovery",
+          "gapMs": 80,
+          "n": 757,
+          "p50": 3.34,
+          "p95": 4.58,
+          "p99": 5.11,
+          "max": 11.16,
+          "bytes": 122465,
+          "seconds": 10.01,
+          "rps": 75.63,
+          "statuses": {
+            "200": 757
+          },
+          "roles": {
+            "student": 234,
+            "parent": 366,
+            "admin": 12,
+            "teacher": 131,
+            "deputy": 14
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 493,
+              "p50": 3.22,
+              "p95": 4.45,
+              "p99": 5.04,
+              "max": 11.16,
+              "bytes": 83524
+            },
+            "GET /email-jobs": {
+              "n": 4,
+              "p50": 4.24,
+              "p95": 5.28,
+              "p99": 5.28,
+              "max": 5.28,
+              "bytes": 19400
+            },
+            "GET /auth/email": {
+              "n": 260,
+              "p50": 3.53,
+              "p95": 4.71,
+              "p99": 5.49,
+              "max": 5.61,
+              "bytes": 19541
+            }
+          },
+          "app": {
+            "samples": 360,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 4,
+            "peakRSS": 231981056,
+            "cpuCores": 0.136,
+            "loopP99ms": 19.46,
+            "rss": 231198720
+          },
+          "pg": {
+            "calls": 2286,
+            "rows": 2351,
+            "execution_ms": 41.71,
+            "hits": 9359,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.189,
+            "bytes": 119472128,
+            "samples": 172,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.053
+        },
+        {
+          "name": "credentials",
+          "gapMs": 169,
+          "n": 143,
+          "p50": 60.23,
+          "p95": 706.2,
+          "p99": 857.52,
+          "max": 858.23,
+          "bytes": 18407,
+          "seconds": 2.02,
+          "rps": 70.9,
+          "statuses": {
+            "200": 90,
+            "204": 10,
+            "401": 40,
+            "403": 3
+          },
+          "roles": {
+            "teacher": 17,
+            "director": 4,
+            "parent": 41,
+            "admin": 5,
+            "deputy": 5,
+            "student": 31,
+            "public": 40
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 59,
+              "p50": 53.66,
+              "p95": 61.14,
+              "p99": 62.17,
+              "max": 62.17,
+              "bytes": 8500,
+              "byStatus": {
+                "200": {
+                  "n": 39,
+                  "p50": 57.72,
+                  "p95": 62.07,
+                  "p99": 62.17,
+                  "max": 62.17,
+                  "bytes": 6600
+                },
+                "401": {
+                  "n": 20,
+                  "p50": 1.59,
+                  "p95": 2.26,
+                  "p99": 2.34,
+                  "max": 2.34,
+                  "bytes": 1900
+                }
+              }
+            },
+            "GET /auth/email": {
+              "n": 18,
+              "p50": 53.93,
+              "p95": 62.39,
+              "p99": 62.39,
+              "max": 62.39,
+              "bytes": 1355
+            },
+            "POST /auth/generate-temporary-password": {
+              "n": 4,
+              "p50": 45.28,
+              "p95": 45.48,
+              "p99": 45.48,
+              "max": 45.48,
+              "bytes": 165,
+              "byStatus": {
+                "200": {
+                  "n": 3,
+                  "p50": 45.42,
+                  "p95": 45.48,
+                  "p99": 45.48,
+                  "max": 45.48,
+                  "bytes": 96
+                },
+                "403": {
+                  "n": 1,
+                  "p50": 45.28,
+                  "p95": 45.28,
+                  "p99": 45.28,
+                  "max": 45.28,
+                  "bytes": 69
+                }
+              }
+            },
+            "POST /auth/issue-temporary-password": {
+              "n": 12,
+              "p50": 169.36,
+              "p95": 598.31,
+              "p99": 598.31,
+              "max": 598.31,
+              "bytes": 527,
+              "byStatus": {
+                "200": {
+                  "n": 10,
+                  "p50": 243.56,
+                  "p95": 598.31,
+                  "p99": 598.31,
+                  "max": 598.31,
+                  "bytes": 320
+                },
+                "403": {
+                  "n": 2,
+                  "p50": 45.72,
+                  "p95": 46.47,
+                  "p99": 46.47,
+                  "max": 46.47,
+                  "bytes": 207
+                }
+              }
+            },
+            "POST /auth/change-password": {
+              "n": 10,
+              "p50": 794.81,
+              "p95": 858.23,
+              "p99": 858.23,
+              "max": 858.23,
+              "bytes": 0
+            },
+            "POST /auth/login": {
+              "n": 40,
+              "p50": 108.06,
+              "p95": 120.62,
+              "p99": 122.21,
+              "max": 122.21,
+              "bytes": 7860,
+              "byStatus": {
+                "200": {
+                  "n": 20,
+                  "p50": 113.95,
+                  "p95": 120.88,
+                  "p99": 122.21,
+                  "max": 122.21,
+                  "bytes": 5840
+                },
+                "401": {
+                  "n": 20,
+                  "p50": 105.66,
+                  "p95": 108.06,
+                  "p99": 108.06,
+                  "max": 108.06,
+                  "bytes": 2020
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 75,
+            "waiting": 3,
+            "maxQueue": 49,
+            "peakBusy": 10,
+            "peakRSS": 501612544,
+            "cpuCores": 11.603,
+            "loopP99ms": 24.67,
+            "rss": 231391232
+          },
+          "pg": {
+            "calls": 653,
+            "rows": 573,
+            "execution_ms": 67.59,
+            "hits": 3788,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.324,
+            "bytes": 133931008,
+            "samples": 34,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.093
+        },
+        {
+          "name": "requests",
+          "gapMs": 88,
+          "n": 82,
+          "p50": 49.09,
+          "p95": 67.82,
+          "p99": 83.7,
+          "max": 83.7,
+          "bytes": 8151,
+          "seconds": 0.09,
+          "rps": 948.81,
+          "statuses": {
+            "200": 57,
+            "202": 24,
+            "409": 1
+          },
+          "roles": {
+            "public": 12,
+            "teacher": 17,
+            "parent": 25,
+            "student": 20,
+            "deputy": 5,
+            "admin": 3
+          },
+          "routes": {
+            "POST /auth/forgot-password": {
+              "n": 12,
+              "p50": 33.38,
+              "p95": 38.26,
+              "p99": 38.26,
+              "max": 38.26,
+              "bytes": 0
+            },
+            "GET /users/me": {
+              "n": 39,
+              "p50": 50.3,
+              "p95": 52.55,
+              "p99": 52.7,
+              "max": 52.7,
+              "bytes": 6600
+            },
+            "GET /auth/email": {
+              "n": 18,
+              "p50": 47.75,
+              "p95": 50.22,
+              "p99": 50.22,
+              "max": 50.22,
+              "bytes": 1355
+            },
+            "POST /auth/email/request": {
+              "n": 5,
+              "p50": 60.94,
+              "p95": 61.67,
+              "p99": 61.67,
+              "max": 61.67,
+              "bytes": 0
+            },
+            "POST /users/:userId/email": {
+              "n": 5,
+              "p50": 72.91,
+              "p95": 83.7,
+              "p99": 83.7,
+              "max": 83.7,
+              "bytes": 0
+            },
+            "POST /email-jobs/test": {
+              "n": 1,
+              "p50": 64.49,
+              "p95": 64.49,
+              "p99": 64.49,
+              "max": 64.49,
+              "bytes": 45
+            },
+            "POST /email-jobs/:id/retry": {
+              "n": 2,
+              "p50": 67.82,
+              "p95": 68.9,
+              "p99": 68.9,
+              "max": 68.9,
+              "bytes": 151,
+              "byStatus": {
+                "202": {
+                  "n": 1,
+                  "p50": 67.82,
+                  "p95": 67.82,
+                  "p99": 67.82,
+                  "max": 67.82,
+                  "bytes": 45
+                },
+                "409": {
+                  "n": 1,
+                  "p50": 68.9,
+                  "p95": 68.9,
+                  "p99": 68.9,
+                  "max": 68.9,
+                  "bytes": 106
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 4,
+            "waiting": 3,
+            "maxQueue": 72,
+            "peakBusy": 10,
+            "peakRSS": 233312256,
+            "cpuCores": 0.369,
+            "loopP99ms": 10.47,
+            "rss": 233336832
+          },
+          "pg": {
+            "calls": 407,
+            "rows": 350,
+            "execution_ms": 84.35,
+            "hits": 3139,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.953,
+            "bytes": 136204288,
+            "samples": 2,
+            "locked": 1,
+            "maxLocks": 3
+          },
+          "driverCPU": 0
+        },
+        {
+          "name": "redemption",
+          "gapMs": 26107,
+          "n": 129,
+          "p50": 164.1,
+          "p95": 600.92,
+          "p99": 706.09,
+          "max": 706.19,
+          "bytes": 15780,
+          "seconds": 1.86,
+          "rps": 69.4,
+          "statuses": {
+            "200": 82,
+            "204": 20,
+            "400": 2,
+            "401": 25
+          },
+          "roles": {
+            "public": 52,
+            "teacher": 17,
+            "parent": 40,
+            "student": 20
+          },
+          "routes": {
+            "POST /auth/email/confirm": {
+              "n": 11,
+              "p50": 71.94,
+              "p95": 296.65,
+              "p99": 296.65,
+              "max": 296.65,
+              "bytes": 120,
+              "byStatus": {
+                "204": {
+                  "n": 10,
+                  "p50": 71.94,
+                  "p95": 296.65,
+                  "p99": 296.65,
+                  "max": 296.65,
+                  "bytes": 0
+                },
+                "400": {
+                  "n": 1,
+                  "p50": 4.16,
+                  "p95": 4.16,
+                  "p99": 4.16,
+                  "max": 4.16,
+                  "bytes": 120
+                }
+              }
+            },
+            "GET /users/me": {
+              "n": 49,
+              "p50": 191.32,
+              "p95": 219.75,
+              "p99": 222.68,
+              "max": 222.68,
+              "bytes": 7550,
+              "byStatus": {
+                "200": {
+                  "n": 39,
+                  "p50": 195.41,
+                  "p95": 221.65,
+                  "p99": 222.68,
+                  "max": 222.68,
+                  "bytes": 6600
+                },
+                "401": {
+                  "n": 10,
+                  "p50": 2.95,
+                  "p95": 3.3,
+                  "p99": 3.3,
+                  "max": 3.3,
+                  "bytes": 950
+                }
+              }
+            },
+            "GET /auth/email": {
+              "n": 28,
+              "p50": 168.44,
+              "p95": 192.18,
+              "p99": 196,
+              "max": 196,
+              "bytes": 2110
+            },
+            "POST /auth/reset-password": {
+              "n": 11,
+              "p50": 601.68,
+              "p95": 706.19,
+              "p99": 706.19,
+              "max": 706.19,
+              "bytes": 120,
+              "byStatus": {
+                "204": {
+                  "n": 10,
+                  "p50": 601.68,
+                  "p95": 706.19,
+                  "p99": 706.19,
+                  "max": 706.19,
+                  "bytes": 0
+                },
+                "400": {
+                  "n": 1,
+                  "p50": 3.75,
+                  "p95": 3.75,
+                  "p99": 3.75,
+                  "max": 3.75,
+                  "bytes": 120
+                }
+              }
+            },
+            "POST /auth/login": {
+              "n": 30,
+              "p50": 108.43,
+              "p95": 134.49,
+              "p99": 137.09,
+              "max": 137.09,
+              "bytes": 5880,
+              "byStatus": {
+                "200": {
+                  "n": 15,
+                  "p50": 126.92,
+                  "p95": 137.09,
+                  "p99": 137.09,
+                  "max": 137.09,
+                  "bytes": 4365
+                },
+                "401": {
+                  "n": 15,
+                  "p50": 108.43,
+                  "p95": 117.7,
+                  "p99": 117.7,
+                  "max": 117.7,
+                  "bytes": 1515
+                }
+              }
+            }
+          },
+          "app": {
+            "samples": 71,
+            "waiting": 8,
+            "maxQueue": 67,
+            "peakBusy": 10,
+            "peakRSS": 397975552,
+            "cpuCores": 8.53,
+            "loopP99ms": 21.77,
+            "rss": 131043328
+          },
+          "pg": {
+            "calls": 590,
+            "rows": 501,
+            "execution_ms": 529.55,
+            "hits": 5177,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.405,
+            "bytes": 138493952,
+            "samples": 31,
+            "locked": 4,
+            "maxLocks": 4
+          },
+          "driverCPU": 0.134
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "logins": 100,
+        "verified": 65,
+        "jobs": 151
+      },
+      "sql": [
+        {
+          "routes": [
+            "GET /users/me"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /auth/email"
+          ],
+          "role": "parent",
+          "calls": 3,
+          "rows": 3
+        },
+        {
+          "routes": [
+            "GET /email-jobs"
+          ],
+          "role": "admin",
+          "calls": 6,
+          "rows": 23
+        }
+      ],
+      "deliveryMs": {
+        "reset_password": {
+          "n": 10,
+          "p50": 7869.76,
+          "p95": 15796.57,
+          "p99": 15796.57,
+          "max": 15796.57
+        },
+        "verify_email": {
+          "n": 10,
+          "p50": 15846.21,
+          "p95": 25750.82,
+          "p99": 25750.82,
+          "max": 25750.82
+        },
+        "email_changed": {
+          "n": 5,
+          "p50": 9436.36,
+          "p95": 9559.61,
+          "p99": 9559.61,
+          "max": 9559.61
+        }
+      },
+      "finalState": {
+        "verified": 70,
+        "personal": 20,
+        "own": 20,
+        "issued": 10,
+        "active": 105,
+        "refresh": 105,
+        "confirmations": 10,
+        "resets": 10,
+        "sent": 177,
+        "remaining": 0
+      },
+      "end": "2026-12-26T11:57:10.227Z"
+    },
+    "steady": {
+      "start": "2026-12-26T11:57:13.372Z",
+      "revision": "1b52bde",
+      "node": "v24.24.0",
+      "cpu": "AMD Ryzen 9 9950X 16-Core Processor            ",
+      "logical": 32,
+      "memory": 33451986944,
+      "smoke": false,
+      "phases": [
+        {
+          "name": "warmup",
+          "n": 383,
+          "p50": 3.85,
+          "p95": 6.41,
+          "p99": 9.77,
+          "max": 14.39,
+          "bytes": 66593,
+          "seconds": 5.01,
+          "rps": 76.5,
+          "statuses": {
+            "200": 383
+          },
+          "roles": {
+            "student": 117,
+            "parent": 186,
+            "admin": 7,
+            "teacher": 66,
+            "deputy": 7
+          },
+          "routes": {
+            "GET /users/me": {
+              "n": 249,
+              "p50": 3.69,
+              "p95": 6.3,
+              "p99": 9.77,
+              "max": 14.39,
+              "bytes": 42195
+            },
+            "GET /email-jobs": {
+              "n": 3,
+              "p50": 6.41,
+              "p95": 12.38,
+              "p99": 12.38,
+              "max": 12.38,
+              "bytes": 14550
+            },
+            "GET /auth/email": {
+              "n": 131,
+              "p50": 4.17,
+              "p95": 6.64,
+              "p99": 7.36,
+              "max": 7.83,
+              "bytes": 9848
+            }
+          },
+          "app": {
+            "samples": 180,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 5,
+            "peakRSS": 286990336,
+            "cpuCores": 0.128,
+            "loopP99ms": 21.74,
+            "rss": 105091072
+          },
+          "pg": {
+            "calls": 1161,
+            "rows": 1209,
+            "execution_ms": 21.38,
+            "hits": 3664,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.2,
+            "bytes": 119963648,
+            "samples": 88,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.075
+        },
+        {
+          "name": "steady",
+          "gapMs": 80,
+          "n": 22306,
+          "p50": 3.34,
+          "p95": 4.82,
+          "p99": 6.1,
+          "max": 24.82,
+          "bytes": 3394419,
+          "seconds": 180.01,
+          "rps": 123.92,
+          "statuses": {
+            "200": 22306
+          },
+          "roles": {
+            "admin": 221,
+            "student": 6662,
+            "parent": 11146,
+            "teacher": 3822,
+            "director": 230,
+            "deputy": 225
+          },
+          "routes": {
+            "GET /email-jobs": {
+              "n": 74,
+              "p50": 5.02,
+              "p95": 6.81,
+              "p99": 7.59,
+              "max": 7.59,
+              "bytes": 358900
+            },
+            "GET /users/me": {
+              "n": 14446,
+              "p50": 3.21,
+              "p95": 4.63,
+              "p99": 5.82,
+              "max": 20.88,
+              "bytes": 2450033
+            },
+            "GET /auth/email": {
+              "n": 7786,
+              "p50": 3.58,
+              "p95": 5.02,
+              "p99": 6.38,
+              "max": 24.82,
+              "bytes": 585486
+            }
+          },
+          "minutes": [
+            {
+              "n": 7463,
+              "p50": 3.49,
+              "p95": 5.06,
+              "p99": 7.16,
+              "max": 24.82,
+              "bytes": 1131752
+            },
+            {
+              "n": 7412,
+              "p50": 3.22,
+              "p95": 4.51,
+              "p99": 5.2,
+              "max": 14.29,
+              "bytes": 1125336
+            },
+            {
+              "n": 7431,
+              "p50": 3.32,
+              "p95": 4.86,
+              "p99": 6.19,
+              "max": 16.35,
+              "bytes": 1137331
+            }
+          ],
+          "app": {
+            "samples": 6754,
+            "waiting": 0,
+            "maxQueue": 0,
+            "peakBusy": 8,
+            "peakRSS": 136798208,
+            "cpuCores": 0.121,
+            "loopP99ms": 21.59,
+            "rss": 136204288
+          },
+          "pg": {
+            "calls": 67194,
+            "rows": 68398,
+            "execution_ms": 1151.17,
+            "hits": 268679,
+            "reads": 0,
+            "temp_writes": 0,
+            "cores": 0.23,
+            "bytes": 120369152,
+            "samples": 3139,
+            "locked": 0,
+            "maxLocks": 0
+          },
+          "driverCPU": 0.061
+        }
+      ],
+      "pg": {
+        "version": "18.6 (Debian 18.6-1.pgdg13+2)",
+        "buffers": "128MB",
+        "connections": "100"
+      },
+      "initialState": {
+        "logins": 100,
+        "verified": 65,
+        "jobs": 151
+      },
+      "end": "2026-12-26T12:00:24.623Z"
+    }
+  }
+}
