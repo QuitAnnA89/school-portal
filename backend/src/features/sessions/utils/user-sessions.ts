@@ -2,10 +2,17 @@ import { refresh_tokens, sessions } from '@/infrastructure/db/schema/index.js';
 import { sql } from 'drizzle-orm';
 
 // Сначала блокируем учётную запись в репозитории вызывающего модуля.
-export function lockUserSessions(userId: string) {
+export function lockUserSessions(
+  userId: string,
+  additionalSession?: { userId: string; sessionId: string },
+) {
+  const additionalFilter =
+    additionalSession === undefined
+      ? sql.empty()
+      : sql`OR (${sessions.user_id} = ${additionalSession.userId} AND ${sessions.id} = ${additionalSession.sessionId})`;
   return sql`
     SELECT ${sessions.id} FROM ${sessions}
-    WHERE ${sessions.user_id} = ${userId}
+    WHERE ${sessions.user_id} = ${userId} ${additionalFilter}
     ORDER BY ${sessions.id} FOR UPDATE
   `;
 }

@@ -3,16 +3,20 @@ import {
   revokeUserSessions,
 } from '@/features/sessions/utils/index.js';
 import {
+  accountManagementRolesCondition,
+  accountRoleRowsForShare,
   activeOrScheduledRoleCondition,
   activeRoleCondition,
   activeUserCondition,
+  canManageAccountRoles,
+  getAccountManagementScope,
   getUserSearchExpressions,
   loginAllowedCondition,
   orderedUserRoles,
   schoolToday,
   userNameOrder,
   userProfileFields,
-  userRoleFields,
+  userRowsForLock,
 } from '@/features/users/utils/index.js';
 import {
   DB,
@@ -40,7 +44,6 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { GetAccountBlocksQueryDto } from './dto/index.js';
-import { getAccountBlockScope } from './utils/index.js';
 
 @Injectable()
 export class AccountBlocksRepository {
@@ -232,39 +235,22 @@ export class AccountBlocksRepository {
       return 'forbidden' as const;
     }
 
-    const accounts = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(inArray(users.id, [actorId, userId]))
-      .orderBy(users.id)
-      .for('update');
+    const lockedUsers = userRowsForLock([actorId, userId], 'update').as(
+      'locked_users',
+    );
+    const accounts = await tx.select({ id: lockedUsers.id }).from(lockedUsers);
     const accountIds = accounts.map(({ id }) => id);
     if (!accountIds.includes(actorId)) {
       return 'forbidden' as const;
     }
 
-    await tx
-      .select(userRoleFields)
-      .from(users_roles)
-      .where(inArray(users_roles.user_id, accountIds))
-      .orderBy(users_roles.user_id, users_roles.role)
-      .for('share');
+    await tx.execute(accountRoleRowsForShare(accountIds));
 
     // Новый снимок видит блокировку, зафиксированную во время ожидания.
-    const today = schoolToday();
     const rows = await tx
       .select({ id: users.id, role: users_roles.role })
       .from(users)
-      .leftJoin(
-        users_roles,
-        and(
-          eq(users_roles.user_id, users.id),
-          or(
-            and(eq(users.id, actorId), activeRoleCondition(today)),
-            and(eq(users.id, userId), activeOrScheduledRoleCondition(today)),
-          ),
-        ),
-      )
+      .leftJoin(users_roles, accountManagementRolesCondition(actorId, userId))
       .where(
         and(
           inArray(users.id, accountIds),
@@ -283,7 +269,7 @@ export class AccountBlocksRepository {
     const actorRoles = rows.flatMap(({ id, role }) =>
       id === actorId && role !== null ? [role] : [],
     );
-    const scope = getAccountBlockScope(actorRoles);
+    const scope = getAccountManagementScope(actorRoles);
     if (scope !== 'all' && scope.length === 0) {
       return 'forbidden' as const;
     }
@@ -298,11 +284,7 @@ export class AccountBlocksRepository {
     ) {
       return 'not-found' as const;
     }
-    if (
-      scope !== 'all' &&
-      (targetRoles.length === 0 ||
-        targetRoles.some((role) => !scope.includes(role)))
-    ) {
+    if (!canManageAccountRoles(scope, targetRoles)) {
       return 'forbidden' as const;
     }
   }

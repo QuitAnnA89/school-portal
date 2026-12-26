@@ -1,6 +1,6 @@
 import type { Role } from '@/infrastructure/db/schema/index.js';
 
-export function getAccountBlockScope(roles: Role[]): 'all' | Role[] {
+export function getAccountManagementScope(roles: Role[]): 'all' | Role[] {
   if (roles.includes('admin')) {
     return 'all';
   }
@@ -11,4 +11,11 @@ export function getAccountBlockScope(roles: Role[]): 'all' | Role[] {
     return ['student', 'parent', 'teacher'];
   }
   return [];
+}
+
+export function canManageAccountRoles(scope: 'all' | Role[], roles: Role[]) {
+  return (
+    scope === 'all' ||
+    (roles.length > 0 && roles.every((role) => scope.includes(role)))
+  );
 }

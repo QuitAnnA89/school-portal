@@ -1,5 +1,8 @@
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
-import { toUserResponse } from '@/features/users/utils/index.js';
+import {
+  getAccountManagementScope,
+  toUserResponse,
+} from '@/features/users/utils/index.js';
 import {
   ConflictException,
   ForbiddenException,
@@ -16,7 +19,6 @@ import type {
   AccountBlocksListResponse,
   UnblockedAccountResponse,
 } from './interfaces/index.js';
-import { getAccountBlockScope } from './utils/index.js';
 
 @Injectable()
 export class AccountBlocksService {
@@ -45,7 +47,7 @@ export class AccountBlocksService {
     { search, userId, page, limit }: GetAccountBlocksQueryDto,
     actor: JwtPayload,
   ): Promise<AccountBlocksListResponse> {
-    const scope = getAccountBlockScope(actor.roles);
+    const scope = getAccountManagementScope(actor.roles);
     if (scope !== 'all' && scope.length === 0) {
       throw new ForbiddenException('Недостаточно прав для управления доступом');
     }

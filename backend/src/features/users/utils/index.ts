@@ -1,3 +1,11 @@
+export {
+  canManageAccountRoles,
+  getAccountManagementScope,
+} from './account-management-scope.js';
+export {
+  accountManagementRolesCondition,
+  accountRoleRowsForShare,
+} from './account-role-queries.js';
 export { activeCredentialsCondition } from './active-credentials-condition.js';
 export { activeParentCondition } from './active-parent-condition.js';
 export {

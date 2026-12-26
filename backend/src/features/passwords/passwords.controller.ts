@@ -1,10 +1,20 @@
 import { StrictBody } from '@/common/decorators/index.js';
-import { CurrentUser } from '@/features/auth/decorators/index.js';
+import { EmptyBodyPipe } from '@/common/pipes/index.js';
+import { CurrentUser, Roles } from '@/features/auth/decorators/index.js';
 import type { JwtPayload } from '@/features/auth/interfaces/index.js';
 import { clearRefreshCookie } from '@/features/auth/utils/index.js';
-import { Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Res,
+} from '@nestjs/common';
 import type { Response } from 'express';
-import { ChangePasswordDto } from './dto/index.js';
+import { ChangePasswordDto, IssueTemporaryPasswordDto } from './dto/index.js';
+import type { TemporaryPasswordResponse } from './interfaces/index.js';
 import { PasswordsService } from './passwords.service.js';
 
 @Controller('auth')
@@ -20,5 +30,30 @@ export class PasswordsController {
   ): Promise<void> {
     await this.passwordsService.changePassword(user.sub, user.sid, dto);
     clearRefreshCookie(res);
+  }
+
+  @Post('generate-temporary-password')
+  @Roles('deputy', 'director', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  generateTemporaryPassword(
+    @Body(EmptyBodyPipe) _body: unknown,
+  ): TemporaryPasswordResponse {
+    return this.passwordsService.generateTemporaryPassword();
+  }
+
+  @Post('issue-temporary-password')
+  @Roles('parent', 'deputy', 'director', 'admin')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  async issueTemporaryPassword(
+    @StrictBody(IssueTemporaryPasswordDto) dto: IssueTemporaryPasswordDto,
+    @CurrentUser() user: JwtPayload,
+  ): Promise<TemporaryPasswordResponse> {
+    return this.passwordsService.issueTemporaryPassword(
+      dto.userId,
+      user.sub,
+      user.sid,
+    );
   }
 }
