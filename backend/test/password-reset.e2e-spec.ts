@@ -22,7 +22,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { assert, type MockInstance, vi } from 'vitest';
+import { assert, type MockInstance, onTestFinished, vi } from 'vitest';
 import {
   createTestApp,
   deleteUsersByIds,
@@ -51,6 +51,15 @@ function readToken(text: string) {
   expect(token).toMatch(/^[a-zA-Z0-9_-]{43}$/);
   expect(link).toBe(`${portalUrl}/login#reset-password=${token}`);
   return token;
+}
+
+async function createAppWithoutEmailSchedule() {
+  const app = await createTestApp();
+  const scheduler = app.get(SchedulerRegistry);
+  if (scheduler.getCronJobs().has('email-jobs')) {
+    scheduler.deleteCronJob('email-jobs');
+  }
+  return app;
 }
 
 describe('Восстановление пароля по почте (e2e)', () => {
@@ -108,6 +117,14 @@ describe('Восстановление пароля по почте (e2e)', () =
     assert(last && last[0].to === email);
     return readToken(last[0].text);
   };
+  const ageReset = async (id: string) => {
+    const [row] = await db
+      .update(password_reset_tokens)
+      .set({ created_at: sql`statement_timestamp() - interval '60 seconds'` })
+      .where(eq(password_reset_tokens.id, id))
+      .returning({ createdAt: password_reset_tokens.created_at });
+    return row.createdAt;
+  };
   const seedUser = async (
     label: string,
     {
@@ -143,11 +160,7 @@ describe('Восстановление пароля по почте (e2e)', () =
       () => smtpEnabled,
     );
     send = vi.spyOn(SmtpService.prototype, 'send').mockResolvedValue('sent');
-    app = await createTestApp();
-    const scheduler = app.get(SchedulerRegistry);
-    if (scheduler.getCronJobs().has('email-jobs')) {
-      scheduler.deleteCronJob('email-jobs');
-    }
+    app = await createAppWithoutEmailSchedule();
     db = app.get<Database>(DB);
     processor = app.get(EmailJobsService);
     passwordHash = await hashPassword(currentPassword);
@@ -460,6 +473,91 @@ describe('Восстановление пароля по почте (e2e)', () =
     expect(await getJobs(owner.id)).toEqual(jobs);
   });
 
+  it('сохраняет одну ссылку и одно письмо при одновременных и повторной заявках', async () => {
+    const owner = await seedUser('request-race');
+    const accepted = (email: string) =>
+      forgotPassword(email).expect('Cache-Control', 'no-store').expect(202, '');
+    const responses = await runInLockQueue(db, lockUsers(owner.id), [
+      accepted(` ${owner.email.toUpperCase()} `),
+      accepted(owner.email),
+    ]);
+    for (const response of responses) {
+      expect(response.get('Set-Cookie')).toBeUndefined();
+    }
+    const tokens = await getTokens(owner.id);
+    const jobs = await getJobs(owner.id);
+    expect(tokens).toMatchObject([
+      { email: owner.email, used_at: null, revoked_at: null },
+    ]);
+    expect(jobs).toMatchObject([
+      { resetId: tokens[0].id, status: 'pending', attempts: 0 },
+    ]);
+
+    const repeated = await accepted(` ${owner.email.toUpperCase()} `);
+    expect(repeated.get('Set-Cookie')).toBeUndefined();
+    expect(await getTokens(owner.id)).toEqual(tokens);
+    expect(await getJobs(owner.id)).toEqual(jobs);
+  }, 10_000);
+
+  it.each(['expired', 'used', 'revoked'] as const)(
+    'создаёт новую ссылку до истечения минуты, если прежняя в состоянии %s',
+    async (state) => {
+      const owner = await seedUser(`request-${state}`);
+      const id = randomUUID();
+      await db.insert(password_reset_tokens).values({
+        id,
+        user_id: owner.id,
+        email: owner.email,
+        token_hash: hashToken(id),
+        created_at: sql`statement_timestamp() - interval '30 seconds'`,
+        ...(state === 'expired' && {
+          expires_at: sql`statement_timestamp() - interval '15 seconds'`,
+        }),
+        ...(state === 'used' && { used_at: sql`statement_timestamp()` }),
+        ...(state === 'revoked' && { revoked_at: sql`statement_timestamp()` }),
+      });
+
+      await forgotPassword(owner.email).expect(202, '');
+
+      const tokens = await getTokens(owner.id);
+      expect(tokens).toMatchObject([
+        { id },
+        { email: owner.email, used_at: null, revoked_at: null },
+      ]);
+      expect(await getJobs(owner.id)).toMatchObject([
+        { resetId: tokens[1].id, status: 'pending', attempts: 0 },
+      ]);
+    },
+  );
+
+  it('после шестидесяти заявок с одного адреса отвечает 202 без новой ссылки и письма', async () => {
+    smtpEnabled = false;
+    const limitedApp = await createAppWithoutEmailSchedule();
+    onTestFinished(() => limitedApp.close());
+    smtpEnabled = true;
+    const allowed = await seedUser('limit-allowed');
+    const limited = await seedUser('limit-denied');
+    const submit = (email: string, forwardedFor: string) =>
+      request(limitedApp.getHttpServer())
+        .post('/auth/forgot-password')
+        .set('X-Forwarded-For', forwardedFor)
+        .send({ email })
+        .expect('Cache-Control', 'no-store')
+        .expect(202, '');
+    for (let attempt = 0; attempt < 59; attempt += 1) {
+      await submit('missing@school.test', '192.0.2.1');
+    }
+    const accepted = await submit(allowed.email, '192.0.2.1');
+    const ignored = await submit(limited.email, '192.0.2.2');
+
+    expect(accepted.get('Set-Cookie')).toBeUndefined();
+    expect(ignored.get('Set-Cookie')).toBeUndefined();
+    expect(await getTokens(allowed.id)).toHaveLength(1);
+    expect(await getJobs(allowed.id)).toHaveLength(1);
+    expect(await getTokens(limited.id)).toEqual([]);
+    expect(await getJobs(limited.id)).toEqual([]);
+  }, 10_000);
+
   it('сохраняет ссылку и срок при повторе доставки, а после новой заявки отклоняет старую ссылку и повтор', async () => {
     const owner = await seedUser('retry');
     const admin = await seedUser('retry-admin', { roles: ['admin'] });
@@ -503,6 +601,7 @@ describe('Восстановление пароля по почте (e2e)', () =
     });
     expect(await getTokens(owner.id)).toEqual([row]);
 
+    const createdAt = await ageReset(row.id);
     await forgotPassword(owner.email).expect(202, '');
     const before = await getPasswordState(db, owner.id);
     await resetPassword(token, 'new-pass').expect(400, {
@@ -517,7 +616,7 @@ describe('Восстановление пароля по почте (e2e)', () =
     });
     expect(await getPasswordState(db, owner.id)).toEqual(before);
     expect(await getTokens(owner.id)).toMatchObject([
-      { ...row, revoked_at: expect.any(Date) },
+      { ...row, created_at: createdAt, revoked_at: expect.any(Date) },
       { used_at: null, revoked_at: null },
     ]);
     expect(await getJobs(owner.id)).toMatchObject([
@@ -725,6 +824,8 @@ describe('Восстановление пароля по почте (e2e)', () =
   it('откатывает новую заявку и отзыв прежней, если запись задания не прошла', async () => {
     const owner = await seedUser('job-rollback');
     await forgotPassword(owner.email).expect(202, '');
+    const [token] = await getTokens(owner.id);
+    await ageReset(token.id);
     const tokens = await getTokens(owner.id);
     const jobs = await getJobs(owner.id);
     await rejectTableWrites(

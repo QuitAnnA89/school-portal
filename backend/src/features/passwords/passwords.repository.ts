@@ -37,7 +37,7 @@ import {
   users_roles,
 } from '@/infrastructure/db/schema/index.js';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, notExists, sql } from 'drizzle-orm';
 import {
   openPasswordResetCondition,
   passwordResetAccountCondition,
@@ -79,10 +79,30 @@ export class PasswordsRepository {
 
         const userId = owner.id;
         await tx.execute(accountRoleRowsForShare([userId]));
+        const recentReset = tx
+          .select({ id: tokens.id })
+          .from(tokens)
+          .where(
+            and(
+              eq(tokens.user_id, userId),
+              eq(tokens.email, email),
+              openPasswordResetCondition(),
+              gt(
+                tokens.created_at,
+                sql`statement_timestamp() - interval '60 seconds'`,
+              ),
+            ),
+          );
         const [eligible] = await tx
           .select({ id: users.id })
           .from(users)
-          .where(and(eq(users.id, userId), passwordResetAccountCondition()));
+          .where(
+            and(
+              eq(users.id, userId),
+              passwordResetAccountCondition(),
+              notExists(recentReset),
+            ),
+          );
         if (eligible === undefined) {
           return;
         }

@@ -6,6 +6,7 @@ import {
   hashToken,
   isEmailLinkConfigured,
 } from '@/common/security/index.js';
+import { RequestLimitsService } from '@/features/request-limits/index.js';
 import { SmtpService } from '@/infrastructure/smtp/index.js';
 import {
   BadRequestException,
@@ -24,6 +25,7 @@ export class EmailVerificationService {
   constructor(
     private readonly emailVerificationRepository: EmailVerificationRepository,
     private readonly smtpService: SmtpService,
+    private readonly requestLimitsService: RequestLimitsService,
   ) {}
 
   async getEmail(userId: string): Promise<EmailVerificationResponse> {
@@ -92,6 +94,8 @@ export class EmailVerificationService {
     if (!isEmailLinkConfigured() || getPortalOrigin() === undefined) {
       throw new ServiceUnavailableException('Подтверждение почты не настроено');
     }
+
+    this.requestLimitsService.assertEmailRequest(actorId);
     const id = randomUUID();
     const tokenHash = hashToken(generateEmailLinkToken('verify-email', id));
     const result = await this.emailVerificationRepository.createRequest(

@@ -1,4 +1,5 @@
 import { hashPassword } from '@/common/security/index.js';
+import { RequestLimitsService } from '@/features/request-limits/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   academic_years,
@@ -284,6 +285,32 @@ describe('Временные пароли (e2e)', () => {
       expect(denied.get('Set-Cookie')).toBeUndefined();
     }
     expect(await getStates(...ids)).toEqual(before);
+  });
+
+  it('ограничивает выдачу по инициатору и не учитывает запрос самому себе', async () => {
+    const issuer = await seedUser('limited-issuer', ['deputy']);
+    const first = await seedUser('limitedfirst');
+    const second = await seedUser('limitedsecond');
+    const { accessToken } = await login(
+      app,
+      issuer.identifier,
+      currentPassword,
+    );
+    const before = await getPasswordState(db, second.id);
+    const limits = app.get(RequestLimitsService);
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      limits.assertIssueTemporaryPassword(issuer.id);
+    }
+
+    await issue(issuer.id, accessToken).expect(403);
+    await issue(first.id, accessToken).expect(200);
+    const denied = await issue(second.id, accessToken).expect(429, {
+      statusCode: 429,
+      message: 'Слишком много запросов. Повторите через минуту.',
+    });
+
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getPasswordState(db, second.id)).toEqual(before);
   });
 
   it('учитывает все текущие и будущие роли получателя и максимальные права инициатора', async () => {

@@ -4,6 +4,7 @@ import {
   hashToken,
 } from '@/common/security/index.js';
 import { EmailJobsService } from '@/features/email-jobs/index.js';
+import { RequestLimitsService } from '@/features/request-limits/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
   account_blocks,
@@ -474,7 +475,39 @@ describe('Подтверждение почты (e2e)', () => {
     expect(await db.$count(email_verification_tokens)).toBe(0);
   });
 
+  it('делит лимит одного инициатора между личной и служебной заявками на почту', async () => {
+    const actor = await seedUser('limit-issuer', ['deputy']);
+    const target = await seedUser('limit-target');
+    const { accessToken } = await login(app, actor.email, password);
+    const limits = app.get(RequestLimitsService);
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      limits.assertEmailRequest(actor.id);
+    }
+
+    await requestEmail(accessToken, actor.email).expect(202, '');
+    const tokens = await getTokens(actor.id);
+    const jobs = await getJobs(actor.id);
+    expect(tokens).toHaveLength(1);
+    expect(jobs).toHaveLength(1);
+
+    const denied = await requestForUser(
+      target.id,
+      'limited-new@school.test',
+      accessToken,
+    ).expect(429, {
+      statusCode: 429,
+      message: 'Слишком много запросов. Повторите через минуту.',
+    });
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getTokens(actor.id)).toEqual(tokens);
+    expect(await getJobs(actor.id)).toEqual(jobs);
+    expect(await getTokens(target.id)).toEqual([]);
+    expect(await getJobs(target.id)).toEqual([]);
+  });
+
   it('проверяет все роли получателя, доступность записи и служебную смену собственной почты', async () => {
+    const deputy = await seedUser('access-deputy', ['deputy']);
+    const { accessToken } = await login(app, deputy.email, password);
     const combined = await seedUser('combined', ['teacher', 'admin']);
     const future = await seedUser('future', ['teacher']);
     const deleted = await seedUser('deleted');
@@ -495,21 +528,21 @@ describe('Подтверждение почты (e2e)', () => {
     });
 
     const email = 'staff-candidate@school.test';
-    for (const id of [actors.deputy.id.toUpperCase(), combined.id, future.id]) {
-      await requestForUser(id, email).expect(403, {
+    for (const id of [deputy.id.toUpperCase(), combined.id, future.id]) {
+      await requestForUser(id, email, accessToken).expect(403, {
         statusCode: 403,
         message: 'Недостаточно прав для изменения почты',
         error: 'Forbidden',
       });
     }
     for (const id of [randomUUID(), actors.student.id, deleted.id]) {
-      await requestForUser(id, email).expect(404, {
+      await requestForUser(id, email, accessToken).expect(404, {
         statusCode: 404,
         message: 'Пользователь не найден',
         error: 'Not Found',
       });
     }
-    await requestForUser(blocked.id, email).expect(409, {
+    await requestForUser(blocked.id, email, accessToken).expect(409, {
       statusCode: 409,
       message: 'Вход пользователя заблокирован',
       error: 'Conflict',

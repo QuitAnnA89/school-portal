@@ -14,6 +14,7 @@ import { EmailVerificationModule } from './features/email-verification/index.js'
 import { GradeTypesModule } from './features/grade-types/index.js';
 import { ParentStudentsModule } from './features/parent-students/index.js';
 import { PasswordsModule } from './features/passwords/index.js';
+import { RequestLimitsModule } from './features/request-limits/index.js';
 import { SchoolBreaksModule } from './features/school-breaks/index.js';
 import { StaffDismissalsModule } from './features/staff-dismissals/index.js';
 import { StudentArchiveModule } from './features/student-archive/index.js';
@@ -28,6 +29,7 @@ import { DbModule } from './infrastructure/db/index.js';
   imports: [
     ScheduleModule.forRoot(),
     DbModule,
+    RequestLimitsModule,
     UsersModule,
     ParentStudentsModule,
     AuthModule,

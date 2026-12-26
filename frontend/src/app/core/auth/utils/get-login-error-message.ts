@@ -7,6 +7,8 @@ export function getLoginErrorMessage(error: unknown): string {
         return 'Проверьте формат логина или email и длину пароля.';
       case 401:
         return 'Неверный логин или пароль.';
+      case 429:
+        return 'Слишком много попыток входа. Повторите через минуту.';
     }
   }
   return 'Не удалось войти. Попробуйте ещё раз.';

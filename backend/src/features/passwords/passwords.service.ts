@@ -8,6 +8,7 @@ import {
   isEmailLinkConfigured,
   verifyPassword,
 } from '@/common/security/index.js';
+import { RequestLimitsService } from '@/features/request-limits/index.js';
 import { SmtpService } from '@/infrastructure/smtp/index.js';
 import {
   BadRequestException,
@@ -31,9 +32,10 @@ export class PasswordsService {
   constructor(
     private readonly passwordsRepository: PasswordsRepository,
     private readonly smtpService: SmtpService,
+    private readonly requestLimitsService: RequestLimitsService,
   ) {}
 
-  async forgotPassword(email: string): Promise<void> {
+  async forgotPassword(email: string, ip: string | undefined): Promise<void> {
     if (!this.smtpService.enabled) {
       throw new ServiceUnavailableException('Отправка почты отключена');
     }
@@ -41,6 +43,9 @@ export class PasswordsService {
       throw new ServiceUnavailableException(
         'Восстановление пароля не настроено',
       );
+    }
+    if (!this.requestLimitsService.allowPasswordReset(ip)) {
+      return;
     }
 
     const id = randomUUID();
@@ -88,6 +93,7 @@ export class PasswordsService {
     sessionId: string,
     { currentPassword, newPassword }: ChangePasswordDto,
   ): Promise<void> {
+    this.requestLimitsService.assertChangePassword(userId.toLowerCase());
     const currentPasswordHash =
       await this.passwordsRepository.findPasswordHash(userId);
     if (currentPasswordHash === undefined) {
@@ -138,6 +144,7 @@ export class PasswordsService {
         'Недостаточно прав для выдачи временного пароля',
       );
     }
+    this.requestLimitsService.assertIssueTemporaryPassword(issuerId);
 
     const { temporaryPassword } = this.generateTemporaryPassword();
     const passwordHash = await hashPassword(temporaryPassword);

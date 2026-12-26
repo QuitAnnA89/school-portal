@@ -1,4 +1,5 @@
 import { hashPassword } from '@/common/security/index.js';
+import { RequestLimitsService } from '@/features/request-limits/index.js';
 import { UsersRepository } from '@/features/users/index.js';
 import { type Database, DB } from '@/infrastructure/db/index.js';
 import {
@@ -267,6 +268,31 @@ describe('Смена пароля (e2e)', () => {
       message: 'Неверные данные',
       error: 'Bad Request',
     });
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await getPasswordState(db, userId)).toEqual(before);
+  });
+
+  it('ограничивает смену пароля по пользователю и сохраняет данные при отказе', async () => {
+    const { userId, identifier } = await seedUser('limited');
+    const { accessToken } = await login(app, identifier, currentPassword);
+    const before = await getPasswordState(db, userId);
+    const limits = app.get(RequestLimitsService);
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      limits.assertChangePassword(userId);
+    }
+
+    await changePassword(
+      { currentPassword: 'wrong-password', newPassword: 'new-password' },
+      accessToken,
+    ).expect(400);
+    const denied = await changePassword(
+      { currentPassword, newPassword: 'new-password' },
+      accessToken,
+    ).expect(429, {
+      statusCode: 429,
+      message: 'Слишком много запросов. Повторите через минуту.',
+    });
+
     expect(denied.get('Set-Cookie')).toBeUndefined();
     expect(await getPasswordState(db, userId)).toEqual(before);
   });

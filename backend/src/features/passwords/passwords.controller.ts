@@ -13,6 +13,7 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Ip,
   Post,
   Res,
 } from '@nestjs/common';
@@ -36,8 +37,9 @@ export class PasswordsController {
   @Header('Cache-Control', 'no-store')
   async forgotPassword(
     @StrictBody(ForgotPasswordDto) dto: ForgotPasswordDto,
+    @Ip() ip: string | undefined,
   ): Promise<void> {
-    await this.passwordsService.forgotPassword(dto.email);
+    await this.passwordsService.forgotPassword(dto.email, ip);
   }
 
   @Post('reset-password')
