@@ -15,6 +15,8 @@ export class SessionsService {
   async createSession(
     userId: string,
     rememberMe: boolean,
+    verifiedPasswordHash: string,
+    verifiedIdentifier: string,
   ): Promise<CreatedSession> {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
@@ -22,6 +24,8 @@ export class SessionsService {
 
     const session = await this.sessionsRepository.createSession({
       user_id: userId,
+      verified_password_hash: verifiedPasswordHash,
+      verified_identifier: verifiedIdentifier,
       remember_me: rememberMe,
       created_at: now,
       expires_at: expiresAt,

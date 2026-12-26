@@ -24,6 +24,10 @@
 // 2026-12-24: admin_changes — добавления и передачи прав администратора (Drizzle и 0013).
 // 2026-12-24: staff_dismissals — снятие рабочих ролей при увольнении (Drizzle и 0014).
 // 2026-12-24: staff_rehires — повторный приём после конкретного увольнения (Drizzle и 0015).
+// 2026-12-26: признак временного пароля и история смены (Drizzle и 0016).
+// 2026-12-26: очередь почтовых заданий (Drizzle и 0017).
+// 2026-12-26: подтверждение и смена адреса взрослого (Drizzle и 0018).
+// 2026-12-26: восстановление пароля по подтверждённой почте (Drizzle и 0019).
 // При изменениях схемы — правь в одном месте и обновляй другое, чтобы они не расходились.
 // note: 'check ...' — правила, которые станут настоящими CHECK в Drizzle.
 
@@ -42,8 +46,10 @@ Table users {
   name          text        [not null]
   middle_name   text        [null]
   email         text        [unique, null, note: 'Непустая почта в нижнем регистре без пробельных символов по краям']
+  email_verified_at timestamptz [null, note: 'Время подтверждения текущей почты. Без email всегда NULL']
   login         text        [unique, null, note: 'Непустой логин ученика из строчных латинских букв, цифр и точек']
   password_hash text        [not null]
+  password_is_temporary boolean [not null, default: false, note: 'Выдан школой. Смена владельцем снимает отметку.']
   created_at    timestamptz [not null, default: `now()`]
   deleted_at    timestamptz [null]
   updated_at    timestamptz [not null, default: `now()`]
@@ -533,19 +539,99 @@ Table year_grade_changes {
   created_at    timestamptz   [not null, default: `now()`]
 }
 
-Table password_reset_tokens{
+Table password_changes {
   id         uuid        [pk, default: `gen_random_uuid()`]
-  user_id   uuid         [not null, ref: > users.id]
-  token_hash text        [unique, not null]
-  created_by uuid        [null, ref: >? users.id, note: 'null = сам запросил сброс']
-  expires_at timestamptz [not null]
-  used_at    timestamptz [null]
-  created_at timestamptz [not null, default: `now()`]
+  user_id    uuid        [not null, ref: > users.id]
+  changed_by uuid        [not null, ref: > users.id]
+  changed_at timestamptz [not null, default: `statement_timestamp()`]
+}
+
+Enum email_job_kind {
+  test
+  verify_email
+  email_changed
+  reset_password
+}
+
+Enum email_job_status {
+  pending
+  processing
+  sent
+  failed
+  cancelled
+}
+
+Enum email_job_error_code {
+  temporary
+  permanent
+  configuration
+  expired
+  unavailable
+  interrupted
+}
+
+Table email_verification_tokens {
+  id             uuid        [pk, note: 'UUID запроса задаёт сервер до вычисления токена']
+  user_id        uuid        [not null, ref: > users.id]
+  requested_by   uuid        [not null, ref: > users.id, note: 'Владелец или сотрудник школы']
+  previous_email text        [not null, note: 'Текущий адрес при создании запроса']
+  email          text        [not null, note: 'Предложенный адрес. Оба адреса нормализованы']
+  token_hash     text        [not null, unique, note: '64 строчные шестнадцатеричные цифры']
+  created_at     timestamptz [not null, default: `statement_timestamp()`]
+  expires_at     timestamptz [not null, default: `statement_timestamp() + interval '15 minutes'`]
+  used_at        timestamptz [note: 'От created_at включительно до expires_at исключительно']
+  revoked_at     timestamptz [note: 'Не раньше created_at. Не заполняется вместе с used_at']
 
   indexes {
-    user_id [note: 'погасить все reset-токены при сбросе']
+    (id, user_id) [unique, note: 'Для составной ссылки из email_jobs']
+    user_id [note: 'Уникальный частичный индекс для строк с used_at IS NULL и revoked_at IS NULL']
   }
 }
+
+Table email_jobs {
+  id              uuid                 [pk, default: `gen_random_uuid()`]
+  kind            email_job_kind       [not null, default: 'test']
+  user_id         uuid                 [not null, ref: > users.id]
+  verification_id uuid                 [note: 'Только для verify_email и email_changed. Ссылка и уведомление относятся к одному запросу']
+  reset_id        uuid                 [note: 'Только для reset_password. Для test обе ссылки на запросы пусты']
+  status          email_job_status     [not null, default: 'pending']
+  attempts        integer              [not null, default: 0, note: '0–4. В pending меньше четырёх, в processing, sent и failed от одной']
+  created_at      timestamptz          [not null, default: `statement_timestamp()`]
+  next_attempt_at timestamptz          [note: 'Заполнено только в pending']
+  expires_at      timestamptz          [not null, default: `statement_timestamp() + interval '15 minutes'`, note: 'Позже created_at']
+  sent_at         timestamptz          [note: 'Только в sent, не раньше created_at']
+  error_code      email_job_error_code [note: 'Допустимые причины зависят от статуса. В processing и sent всегда NULL']
+  lease_id        uuid                 [note: 'Вместе с lease_until только в processing']
+  lease_until     timestamptz
+
+  indexes {
+    (created_at, id)           [note: 'Новые сверху, оба поля DESC']
+    (status, created_at, id)   [note: 'Фильтр по статусу, время и ID по убыванию']
+    (next_attempt_at, id)      [note: 'Только pending']
+    (lease_until, id)          [note: 'Только processing']
+    (expires_at, id)           [note: 'Только pending']
+  }
+}
+
+Ref: email_jobs.(verification_id, user_id) > email_verification_tokens.(id, user_id)
+
+Table password_reset_tokens {
+  id         uuid        [pk, note: 'UUID запроса задаёт сервер до вычисления токена']
+  user_id    uuid        [not null, ref: > users.id]
+  email      text        [not null, note: 'Подтверждённый адрес на момент запроса, нормализован']
+  token_hash text        [unique, not null, note: '64 строчные шестнадцатеричные цифры']
+  created_at timestamptz [not null, default: `statement_timestamp()`]
+  expires_at timestamptz [not null, default: `statement_timestamp() + interval '15 minutes'`]
+  used_at    timestamptz [note: 'От created_at включительно до expires_at исключительно']
+  revoked_at timestamptz [note: 'Не раньше created_at. Не заполняется вместе с used_at']
+
+  indexes {
+    (id, user_id) [unique, note: 'Для составной ссылки из email_jobs']
+    user_id [note: 'Уникальный частичный индекс для строк с used_at IS NULL и revoked_at IS NULL']
+  }
+}
+
+Ref: email_jobs.(reset_id, user_id) > password_reset_tokens.(id, user_id)
 
 Table sessions {
   id               uuid        [pk, default: `gen_random_uuid()`]

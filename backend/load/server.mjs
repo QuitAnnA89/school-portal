@@ -9,6 +9,20 @@ if (!process.send || !process.env.LOAD_DB)
   throw new Error('Запускайте через node load/run.mjs');
 process.env.DATABASE_URL = process.env.LOAD_DB;
 process.env.JWT_SECRET = randomBytes(32).toString('hex');
+// Не используем настройки почты машины даже при запуске других срезов.
+const port = process.env.LOAD_MAILPIT_PORT;
+Object.assign(process.env, {
+  SMTP_ENABLED: port ? 'true' : 'false',
+  SMTP_HOST: '127.0.0.1',
+  SMTP_PORT: port,
+  SMTP_SECURITY: 'plain',
+  SMTP_FROM: 'portal@school.test',
+  SMTP_USER: '',
+  SMTP_PASSWORD: '',
+  PORTAL_URL: 'https://portal.school.test',
+  EMAIL_LINK_SECRET: randomBytes(32).toString('hex'),
+});
+if (port) process.env.NODE_ENV = 'test';
 const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
 setupApp(app);
 await app.listen(0, '127.0.0.1');

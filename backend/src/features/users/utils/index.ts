@@ -1,3 +1,12 @@
+export {
+  canManageAccountRoles,
+  getAccountManagementScope,
+} from './account-management-scope.js';
+export {
+  accountManagementRolesCondition,
+  accountRoleRowsForShare,
+} from './account-role-queries.js';
+export { activeCredentialsCondition } from './active-credentials-condition.js';
 export { activeParentCondition } from './active-parent-condition.js';
 export {
   activeOrScheduledRoleCondition,
@@ -28,6 +37,7 @@ export {
 } from './school-write-access.js';
 export { userRowsForLock } from './user-rows-for-lock.js';
 export {
+  getLoginIdentifierField,
   NormalizeIdentifier,
   STUDENT_LOGIN_PATTERN,
 } from './login-identifier.js';

@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
 import { type Request, type Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { CurrentUser, Public } from './decorators/index.js';
@@ -19,10 +19,11 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Body() dto: LoginDto,
+    @Ip() ip: string | undefined,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AccessTokenResponse> {
     const { accessToken, refreshToken, rememberMe, expiresAt } =
-      await this.authService.login(dto);
+      await this.authService.login(dto, ip);
     setRefreshCookie(res, refreshToken, rememberMe, expiresAt);
     return { accessToken };
   }

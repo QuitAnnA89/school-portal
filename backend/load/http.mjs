@@ -60,7 +60,8 @@ export function client(origin, people) {
     const person =
       typeof actor === 'string' ? people.find((u) => u.role === actor) : actor;
     const route = name ?? label(method, path);
-    const headers = { authorization: 'Bearer ' + person.token };
+    const headers =
+      actor === null ? {} : { authorization: 'Bearer ' + person.token };
     if (body) headers['content-type'] = 'application/json';
     const start = performance.now();
     const response = await fetch(origin + path, {
@@ -70,14 +71,17 @@ export function client(origin, people) {
       signal: AbortSignal.timeout(10000),
     });
     const text = await response.text();
-    const result = text ? JSON.parse(text) : undefined;
+    let result;
+    try {
+      result = text ? JSON.parse(text) : undefined;
+    } catch {
+      throw new Error(`${route} → HTTP ${response.status}, некорректный JSON`);
+    }
     const ms = performance.now() - start;
     if (![expected].flat().includes(response.status)) {
-      throw new Error(
-        `${route} → HTTP ${response.status} ${text.slice(0, 200)}`,
-      );
+      throw new Error(`${route} → HTTP ${response.status}`);
     }
-    if (response.status === 204) assert.equal(text, '');
+    if (response.status === 204) assert.ok(!text);
     if (response.status >= 400)
       assert.equal(result.statusCode, response.status);
     records.push({
@@ -86,7 +90,7 @@ export function client(origin, people) {
       start,
       size: Buffer.byteLength(text),
       status: response.status,
-      role: person.role,
+      role: person?.role ?? 'public',
     });
     return result;
   }

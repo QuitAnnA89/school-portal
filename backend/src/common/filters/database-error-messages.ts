@@ -1,4 +1,14 @@
 export const UNIQUE_MESSAGES: Record<string, string | undefined> = {
+  password_reset_tokens_one_open: 'Уже есть запрос на восстановление пароля',
+  password_reset_tokens_token_hash_unique:
+    'Уже есть такая ссылка восстановления пароля',
+  password_reset_tokens_id_user_id_unique:
+    'Уже есть такой запрос на восстановление пароля',
+  email_verification_tokens_one_open: 'Уже есть запрос на подтверждение почты',
+  email_verification_tokens_token_hash_unique:
+    'Уже есть такая ссылка подтверждения',
+  email_verification_tokens_id_user_id_unique:
+    'Уже есть такой запрос на подтверждение почты',
   account_blocks_one_open_per_user: 'Вход уже заблокирован',
   admin_changes_one_pending_per_sender:
     'Уже есть ожидающая передача полномочий',
@@ -38,6 +48,12 @@ export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
   admin_changes_sender_id_users_id_fk: 'Отправитель не найден',
   admin_changes_recipient_id_users_id_fk: 'Пользователь не найден',
   class_subjects_subject_id_subjects_id_fk: 'Предмет не найден',
+  email_jobs_user_id_users_id_fk: 'Пользователь не найден',
+  email_jobs_verification_owner_fk: 'Запрос на подтверждение почты не найден',
+  email_jobs_reset_owner_fk: 'Запрос на восстановление пароля не найден',
+  password_reset_tokens_user_id_users_id_fk: 'Пользователь не найден',
+  email_verification_tokens_user_id_users_id_fk: 'Пользователь не найден',
+  email_verification_tokens_requested_by_users_id_fk: 'Автор запроса не найден',
   staff_dismissals_user_id_users_id_fk: 'Сотрудник не найден',
   staff_dismissals_dismissed_by_users_id_fk: 'Автор увольнения не найден',
   staff_rehires_dismissal_user_fk: 'Увольнение не найдено',
@@ -45,6 +61,15 @@ export const FOREIGN_KEY_MESSAGES: Record<string, string | undefined> = {
 };
 
 export const CHECK_MESSAGES: Record<string, string | undefined> = {
+  users_verified_email_present: 'Для отметки о подтверждении нужен адрес почты',
+  email_verification_tokens_email_normalized: 'Недопустимый адрес почты',
+  email_verification_tokens_hash_format: 'Недопустимый формат хеша ссылки',
+  email_verification_tokens_time: 'Недопустимое время подтверждения почты',
+  email_jobs_verification_kind:
+    'Тип почтового задания не соответствует связанному запросу',
+  password_reset_tokens_email_normalized: 'Недопустимый адрес почты',
+  password_reset_tokens_hash_format: 'Недопустимый формат хеша ссылки',
+  password_reset_tokens_time: 'Недопустимое время восстановления пароля',
   account_blocks_no_self_block: 'Нельзя заблокировать собственный вход',
   account_blocks_no_self_unblock: 'Нельзя снять собственную блокировку',
   account_blocks_unblock_pair: 'Для снятия блокировки укажите автора и время',
@@ -55,6 +80,15 @@ export const CHECK_MESSAGES: Record<string, string | undefined> = {
   admin_changes_action_state: 'Недопустимое состояние изменения полномочий',
   admin_changes_chronology:
     'Время решения не может быть раньше создания предложения',
+  email_jobs_expiry_after_creation:
+    'Задание должно истекать после времени его создания',
+  email_jobs_attempts_range: 'Недопустимое число попыток отправки',
+  email_jobs_pending_next_attempt:
+    'Время следующей попытки требуется для ожидающего задания',
+  email_jobs_processing_lease: 'Аренда требуется для задания в обработке',
+  email_jobs_sent_time: 'Недопустимое время отправки письма',
+  email_jobs_status_error_code:
+    'Причина ошибки не соответствует состоянию задания',
   academic_years_start_year_range: 'Год начала должен быть от 2001 до 2100',
   academic_years_max_class_number_range:
     'Номер выпускного класса должен быть от 1 до 11',

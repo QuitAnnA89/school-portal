@@ -8,6 +8,7 @@ import {
   hashToken,
   verifyPassword,
 } from '@/common/security/index.js';
+import { RequestLimitsService } from '@/features/request-limits/index.js';
 import { type Role } from '@/infrastructure/db/schema/index.js';
 import { SessionsService } from '@/features/sessions/index.js';
 
@@ -30,13 +31,15 @@ export class AuthService implements OnModuleInit {
     private readonly jwtService: JwtService,
     private readonly usersService: UsersService,
     private readonly sessionsService: SessionsService,
+    private readonly requestLimitsService: RequestLimitsService,
   ) {}
 
   async onModuleInit(): Promise<void> {
     this.dummyHash = await hashPassword(generateToken());
   }
 
-  async login(dto: LoginDto): Promise<IssuedTokens> {
+  async login(dto: LoginDto, ip: string | undefined): Promise<IssuedTokens> {
+    this.requestLimitsService.assertLogin(ip, dto.identifier);
     const user = await this.usersService.getCredentialsByIdentifier(
       dto.identifier,
     );
@@ -57,6 +60,8 @@ export class AuthService implements OnModuleInit {
     const session = await this.sessionsService.createSession(
       user.id,
       rememberMe,
+      passwordHash,
+      dto.identifier,
     );
     const accessToken = await this.signAccessToken(
       user.id,

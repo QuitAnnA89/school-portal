@@ -29,7 +29,6 @@ import {
 } from './utils/index.js';
 
 const day = 86_400_000;
-const email = 'sessions-teacher@school.test';
 const password = 'password';
 
 function freezeDate() {
@@ -56,12 +55,22 @@ describe('Сессии (e2e)', () => {
   let db: Database;
   let jwt: JwtService;
   let accounts: TestUsers;
+  let email: string;
 
   beforeAll(async () => {
     app = await createTestApp();
     db = app.get<Database>(DB);
     jwt = app.get(JwtService);
     accounts = await createTestUsers(app, 'sessions');
+  });
+
+  beforeEach(async () => {
+    // У каждого сценария свой адрес входа и своё окно лимита.
+    email = `sessions-teacher-${randomUUID()}@school.test`;
+    await db
+      .update(users)
+      .set({ email })
+      .where(eq(users.id, accounts.teacher.id));
   });
 
   afterAll(async () => {

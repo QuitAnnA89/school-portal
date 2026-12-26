@@ -89,7 +89,12 @@ describe('Создание пользователей (e2e)', () => {
 
   const getAccounts = (...values: string[]) =>
     db
-      .select({ id: users.id, name: users.name, role: users_roles.role })
+      .select({
+        id: users.id,
+        name: users.name,
+        role: users_roles.role,
+        passwordIsTemporary: users.password_is_temporary,
+      })
       .from(users)
       .leftJoin(users_roles, eq(users_roles.user_id, users.id))
       .where(or(inArray(users.login, values), inArray(users.email, values)));
@@ -189,7 +194,12 @@ describe('Создание пользователей (e2e)', () => {
 
     const students = await getAccounts(logins.student);
     expect(students).toEqual([
-      { id: expect.any(String), name: 'Михаил', role: 'student' },
+      {
+        id: expect.any(String),
+        name: 'Михаил',
+        role: 'student',
+        passwordIsTemporary: true,
+      },
     ]);
     const [{ id: studentId }] = students;
     const profile = {
@@ -317,7 +327,12 @@ describe('Создание пользователей (e2e)', () => {
     expect(created.get('Set-Cookie')).toBeUndefined();
     const accounts = await getAccounts(emails.teacher);
     expect(accounts).toEqual([
-      { id: expect.any(String), name: 'Мария', role: 'teacher' },
+      {
+        id: expect.any(String),
+        name: 'Мария',
+        role: 'teacher',
+        passwordIsTemporary: true,
+      },
     ]);
     const [{ id }] = accounts;
     const body: unknown = created.body;
@@ -356,7 +371,12 @@ describe('Создание пользователей (e2e)', () => {
     expect(created.get('Set-Cookie')).toBeUndefined();
     const before = await getAccounts(emails.parent);
     expect(before).toEqual([
-      { id: expect.any(String), name: 'Ирина', role: 'parent' },
+      {
+        id: expect.any(String),
+        name: 'Ирина',
+        role: 'parent',
+        passwordIsTemporary: true,
+      },
     ]);
     const profile = {
       id: before[0].id,
@@ -578,7 +598,12 @@ describe('Создание пользователей (e2e)', () => {
       ).expect(201);
       const accounts = await getAccounts(login);
       expect(accounts).toEqual([
-        { id: expect.any(String), name: studentForm.name, role: 'student' },
+        {
+          id: expect.any(String),
+          name: studentForm.name,
+          role: 'student',
+          passwordIsTemporary: true,
+        },
       ]);
       const [{ id: studentId }] = accounts;
       expect(
@@ -682,7 +707,12 @@ describe('Создание пользователей (e2e)', () => {
     );
     const accounts = await getAccounts(input.login);
     expect(accounts).toEqual([
-      { id: expect.any(String), name: input.name, role: 'student' },
+      {
+        id: expect.any(String),
+        name: input.name,
+        role: 'student',
+        passwordIsTemporary: true,
+      },
     ]);
     const [{ id: studentId }] = accounts;
     const body: unknown = created.body;
@@ -755,7 +785,12 @@ describe('Создание пользователей (e2e)', () => {
     const accounts = await getAccounts(logins.race);
     const { name, lastName } = attempts[winner];
     expect(accounts).toEqual([
-      { id: expect.any(String), name, role: 'student' },
+      {
+        id: expect.any(String),
+        name,
+        role: 'student',
+        passwordIsTemporary: true,
+      },
     ]);
     const [{ id: studentId }] = accounts;
     const body: unknown = responses[winner].body;

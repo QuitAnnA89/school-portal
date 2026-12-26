@@ -113,6 +113,34 @@
       "when": 1798130254916,
       "tag": "0015_staff_rehires",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798280971464,
+      "tag": "0016_password_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798283039521,
+      "tag": "0017_email_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798283887871,
+      "tag": "0018_email_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798284864530,
+      "tag": "0019_password_reset",
+      "breakpoints": true
     }
   ]
 }

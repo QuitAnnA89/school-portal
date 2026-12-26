@@ -12,6 +12,7 @@ const email = 'auth-user@school.test';
 const studentLogin = 'auth.student';
 const deletedUserEmail = 'auth-deleted@school.test';
 const rolelessLogin = 'auth.roleless';
+const limitedLogin = 'auth.limited';
 const password =
   ' PassWord 01234567890123456789012345678901234567890123456789012 ';
 
@@ -41,6 +42,10 @@ describe('Аутентификация (e2e)', () => {
       { ...profile, login: studentLogin },
       ['student'],
     );
+    const limited = await usersRepository.createWithRoles(
+      { ...profile, login: limitedLogin },
+      ['student'],
+    );
     const deletedUser = await usersRepository.createWithRoles(
       { ...profile, email: deletedUserEmail, deleted_at: new Date() },
       ['teacher'],
@@ -53,6 +58,7 @@ describe('Аутентификация (e2e)', () => {
     createdUserIds.push(
       activeUser.id,
       student.id,
+      limited.id,
       deletedUser.id,
       rolelessUser.id,
     );
@@ -182,4 +188,25 @@ describe('Аутентификация (e2e)', () => {
       ).toBe(sessionsBefore);
     },
   );
+
+  it('после десяти попыток отклоняет вход без сеанса и не доверяет X-Forwarded-For', async () => {
+    const sessionFilter = inArray(sessions.user_id, createdUserIds);
+    const before = await db.$count(sessions, sessionFilter);
+    for (let attempt = 1; attempt <= 10; attempt += 1) {
+      const identifier =
+        attempt % 2 === 0 ? ` ${limitedLogin.toUpperCase()} ` : limitedLogin;
+      await postLogin({ identifier, password: 'wrong-password' })
+        .set('X-Forwarded-For', `192.0.2.${attempt}`)
+        .expect(401);
+    }
+
+    const denied = await postLogin({ identifier: limitedLogin, password })
+      .set('X-Forwarded-For', '192.0.2.11')
+      .expect(429, {
+        statusCode: 429,
+        message: 'Слишком много запросов. Повторите через минуту.',
+      });
+    expect(denied.get('Set-Cookie')).toBeUndefined();
+    expect(await db.$count(sessions, sessionFilter)).toBe(before);
+  });
 });

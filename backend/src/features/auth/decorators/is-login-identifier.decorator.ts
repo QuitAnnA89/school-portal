@@ -1,4 +1,7 @@
-import { STUDENT_LOGIN_PATTERN } from '@/features/users/utils/index.js';
+import {
+  getLoginIdentifierField,
+  STUDENT_LOGIN_PATTERN,
+} from '@/features/users/utils/index.js';
 import {
   isEmail,
   registerDecorator,
@@ -21,7 +24,7 @@ export function IsLoginIdentifier(validationOptions?: ValidationOptions) {
             return false;
           }
 
-          return value.includes('@')
+          return getLoginIdentifierField(value) === 'email'
             ? isEmail(value)
             : STUDENT_LOGIN_PATTERN.test(value);
         },

@@ -119,4 +119,23 @@ describe('Вход в портал', () => {
       .poll(() => form.querySelector('[role=alert]')?.textContent)
       .toBe('Не удалось войти. Попробуйте ещё раз.');
   });
+
+  it('показывает предупреждение о лимите и остаётся на форме входа без повтора', async () => {
+    setInputValue(identifier, 'parent@school.test');
+    setInputValue(password, 'wrong');
+    form.requestSubmit();
+    http.expectOne({ method: 'POST', url: '/api/auth/login' }).flush(
+      { message: 'Произвольное сообщение сервера' },
+      {
+        status: 429,
+        statusText: 'Too Many Requests',
+      },
+    );
+
+    await expect
+      .poll(() => form.querySelector('[role=alert]')?.textContent)
+      .toBe('Слишком много попыток входа. Повторите через минуту.');
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
 });

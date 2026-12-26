@@ -4,10 +4,11 @@ import {
   classes,
   subjects,
 } from '@/infrastructure/db/schema/index.js';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { onTestFinished } from 'vitest';
 import { createTestApp, DbFilterTestController } from './utils/index.js';
 
 const subjectName = 'Фильтр-тест';
@@ -78,12 +79,26 @@ describe('Фильтр ошибок базы данных (e2e)', () => {
       });
   });
 
-  it('возвращает 500 без деталей SQL при неизвестном коде ошибки', async () => {
-    await request(app.getHttpServer())
-      .get('/db-filter-test/other')
-      .expect(500, {
-        statusCode: 500,
-        message: 'Internal server error',
+  it.each([
+    ['other', 'Необработанная ошибка базы данных (22P02)'],
+    ['non-postgres', 'Необработанная ошибка базы данных'],
+  ])(
+    'возвращает 500 и пишет в лог только разрешённое сообщение для /db-filter-test/%s',
+    async (route, logMessage) => {
+      const logError = vi
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => undefined);
+      onTestFinished(() => {
+        logError.mockRestore();
       });
-  });
+
+      await request(app.getHttpServer())
+        .get(`/db-filter-test/${route}`)
+        .expect(500, {
+          statusCode: 500,
+          message: 'Internal server error',
+        });
+      expect(logError.mock.calls).toEqual([[logMessage]]);
+    },
+  );
 });

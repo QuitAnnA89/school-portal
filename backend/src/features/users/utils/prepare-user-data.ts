@@ -15,6 +15,7 @@ export async function prepareUserData(
     last_name: lastName,
     middle_name: middleName,
     password_hash: await hashPassword(password),
+    password_is_temporary: true,
   };
 }
 

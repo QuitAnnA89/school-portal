@@ -10,7 +10,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { client, login } from './http.mjs';
 
-export async function runLoad({ output, seed, smoke }, run) {
+export async function runLoad({ output, seed, smoke, mailpitPort }, run) {
   const results = {
     start: new Date(),
     revision: execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
@@ -49,7 +49,12 @@ export async function runLoad({ output, seed, smoke }, run) {
     )[0];
     server = fork(new URL('./server.mjs', import.meta.url), [], {
       execArgv: [],
-      env: { ...process.env, LOAD_DB: url, DATABASE_URL: url },
+      env: {
+        ...process.env,
+        LOAD_DB: url,
+        DATABASE_URL: url,
+        LOAD_MAILPIT_PORT: mailpitPort ? String(mailpitPort) : '',
+      },
     });
     const message = async (command) => {
       const incoming = once(server, 'message', {

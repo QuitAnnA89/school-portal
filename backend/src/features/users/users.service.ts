@@ -21,6 +21,7 @@ import type {
 } from './interfaces/index.js';
 import { UsersRepository } from './users.repository.js';
 import {
+  getLoginIdentifierField,
   getStudentLoginBase,
   prepareUserData,
   toUserNameResponse,
@@ -190,7 +191,7 @@ export class UsersService {
   async getCredentialsByIdentifier(
     identifier: string,
   ): Promise<{ id: string; password_hash: string } | undefined> {
-    const field = identifier.includes('@') ? 'email' : 'login';
+    const field = getLoginIdentifierField(identifier);
     return this.usersRepository.findCredentialsByIdentifier(field, identifier);
   }
 }

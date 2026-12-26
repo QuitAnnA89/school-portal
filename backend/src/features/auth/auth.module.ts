@@ -1,4 +1,5 @@
 import { jwtConfig } from '@/features/auth/configs/index.js';
+import { RequestLimitsModule } from '@/features/request-limits/index.js';
 import { SessionsModule } from '@/features/sessions/index.js';
 import { UsersModule } from '@/features/users/index.js';
 import { Module } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { RolesGuard } from './guards/index.js';
   imports: [
     UsersModule,
     SessionsModule,
+    RequestLimitsModule,
     JwtModule.registerAsync({ useFactory: jwtConfig }),
   ],
   providers: [

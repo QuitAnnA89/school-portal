@@ -16,6 +16,15 @@ export { classes } from './classes.js';
 export type { NewSchoolClass, SchoolClass } from './classes.js';
 export { deputy_appointments } from './deputy-appointments.js';
 export {
+  email_jobs,
+  emailJobErrorCodeEnum,
+  emailJobKindEnum,
+  emailJobStatusEnum,
+  MAX_EMAIL_JOB_ATTEMPTS,
+} from './email-jobs.js';
+export type { EmailJob, NewEmailJob } from './email-jobs.js';
+export { email_verification_tokens } from './email-verification-tokens.js';
+export {
   academicYearStatusEnum,
   adminChangeActionEnum,
   bellBlockTypeEnum,
@@ -41,6 +50,13 @@ export { grade_types } from './grade-types.js';
 export type { GradeType, NewGradeType } from './grade-types.js';
 export { parent_students } from './parent-students.js';
 export type { NewParentStudent, ParentStudent } from './parent-students.js';
+export { password_changes } from './password-changes.js';
+export type { NewPasswordChange, PasswordChange } from './password-changes.js';
+export { password_reset_tokens } from './password-reset-tokens.js';
+export type {
+  NewPasswordResetToken,
+  PasswordResetToken,
+} from './password-reset-tokens.js';
 export { refresh_tokens } from './refresh-tokens.js';
 export type { NewRefreshToken, RefreshToken } from './refresh-tokens.js';
 export { school_breaks } from './school-breaks.js';
